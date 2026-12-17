@@ -5,6 +5,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#if TARGET_OS_MAC && !TARGET_OS_IPHONE
+#include <limits.h>
+#include <mach-o/dyld.h>
+#include <unistd.h>
+#endif
+#endif
 #ifdef __SWITCH__
 #include <sys/stat.h>
 #endif
@@ -80,6 +88,22 @@ void bgc_app_start( const char *argv0 ) {
         bgc_file_set_working_directory( dir );
         bgc_file_addp( dir );
         free( dir );
+    }
+#elif defined( __APPLE__ ) && TARGET_OS_MAC && !TARGET_OS_IPHONE
+    (void) argv0;
+    char executable[PATH_MAX];
+    uint32_t size = sizeof executable;
+    if ( _NSGetExecutablePath( executable, &size ) != 0 ) return;
+
+    const char *slash = strrchr( executable, '/' );
+    static const char bundle_dir[] = ".app/Contents/MacOS";
+    if ( !slash || (size_t) ( slash - executable ) < sizeof bundle_dir - 1 ||
+         memcmp( slash - ( sizeof bundle_dir - 1 ), bundle_dir, sizeof bundle_dir - 1 ) != 0 ) return;
+
+    char *resources = bgc_path_base();
+    if ( resources ) {
+        chdir( resources );
+        free( resources );
     }
 #else
     (void) argv0;

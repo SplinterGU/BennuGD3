@@ -3,6 +3,7 @@
 show_help() {
     echo "usage:"
     echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3|ps4] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
+    echo "    macosx builds natively on macOS. Set OSXCROSS to use the x86_64 cross-toolchain."
     exit 1
 }
 
@@ -128,12 +129,13 @@ build_target() {
     local BUILD_TYPE=Release
     local STATIC_ENABLED=0
     local LIBRARY_BUILD_TYPE=SHARED
-    local USE_SDL2=0
+    local USE_SDL2=
     local USE_SDL2_GPU=1
     local EXTRA_CFLAGS=
     local MISC_FLAGS=
     local ONE_JOB=0
     local MAKE_TARGET=
+    local MACOS_CMAKE_ARGS=()
 
     args=$@
 
@@ -255,23 +257,7 @@ build_target() {
                 ;;
 
             macosx)
-                TARGET=x86_64-apple-darwin14
-                CMAKE_EXTRA="-DCMAKE_OSX_DEPLOYMENT_TARGET=10.10 \
-                    -DSDL2_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 \
-                    -DSDL2_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib \
-                    -DSDL2_LIBRARIES=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib \
-                    -DSDL2_IMAGE_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 \
-                    -DSDL2_IMAGE_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2_image.dylib \
-                    -DSDL2_Mixer_INCLUDE_DIRS=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 \
-                    -DSDLMIXER_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2_mixer.dylib \
-                    -DCMAKE_C_COMPILER=${SDKROOT}/../../bin/o64-clang \
-                    -DCMAKE_CXX_COMPILER=${SDKROOT}/../../bin/o64-clang++ \
-                    -DCMAKE_SYSTEM_NAME=Darwin \
-                    -DCMAKE_OSX_ARCHITECTURES=x86_64 \
-                    -DCMAKE_OSX_SYSROOT=${SDKROOT}/../../SDK/MacOSX10.10.sdk"
-                CMAKE_EXTRA+=" -DCMAKE_C_FLAGS=-Wno-pointer-sign"
-                EXTRA_CFLAGS+="-I${SDKROOT}/../../macports/pkgs/opt/local/include"
-                STDLIBSFLAGS="-L${SDKROOT}/../../macports/pkgs/opt/local/lib"
+                TARGET=macosx
                 ;;
 
             android)
@@ -443,6 +429,60 @@ build_target() {
         fi
     fi
 
+    if [ "$TARGET" = macosx ]; then
+        local osxcross_sdk=
+        if [[ -n "$SDKROOT" && -x "$SDKROOT/../../bin/o64-clang" ]]; then
+            osxcross_sdk=$SDKROOT
+        fi
+        MACOS_CMAKE_ARGS=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+        if [[ $(uname -s) == Darwin && -z "${OSXCROSS:-}$osxcross_sdk" ]]; then
+            local macos_arch brew_prefix mixer_prefix readline_prefix
+            macos_arch=$(uname -m)
+            TARGET="macos-$macos_arch"
+            USE_SDL2=${USE_SDL2:-1}
+            if ! command -v brew >/dev/null; then
+                echo "The native macOS build requires Homebrew. See docs/bgd3/DEVKIT.md." >&2
+                exit 1
+            fi
+            brew_prefix=$(brew --prefix) || exit 1
+            mixer_prefix=$(brew --prefix sdl2_mixer) || exit 1
+            readline_prefix=$(brew --prefix readline) || exit 1
+            PKG_CONFIG_PATH="$readline_prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+            MACOS_CMAKE_ARGS+=(
+                "-DCMAKE_OSX_ARCHITECTURES=$macos_arch"
+                "-DCMAKE_PREFIX_PATH=$brew_prefix"
+                "-DSDLMIXER_INCLUDE_DIR=$mixer_prefix/include/SDL2"
+            )
+        else
+            TARGET=x86_64-apple-darwin14
+            export SDKROOT="${osxcross_sdk:-${OSXCROSS:-/opt/osxcross}/target/SDK/MacOSX10.10.sdk}"
+            local cross_tools="$SDKROOT/../../bin"
+            local macports="$SDKROOT/../../macports/pkgs/opt/local"
+            if [[ ! -d "$SDKROOT" || ! -x "$cross_tools/o64-clang" ]]; then
+                echo "osxcross or its macOS SDK was not found at $SDKROOT. Set OSXCROSS or SDKROOT." >&2
+                exit 1
+            fi
+            MACOS_CMAKE_ARGS+=(
+                -DCMAKE_SYSTEM_NAME=Darwin
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10
+                -DCMAKE_OSX_ARCHITECTURES=x86_64
+                "-DCMAKE_OSX_SYSROOT=$SDKROOT"
+                "-DCMAKE_C_COMPILER=$cross_tools/o64-clang"
+                "-DCMAKE_CXX_COMPILER=$cross_tools/o64-clang++"
+                -DCMAKE_C_FLAGS=-Wno-pointer-sign
+                "-DSDL2_INCLUDE_DIR=$macports/include/SDL2"
+                "-DSDL2_LIBRARY=$macports/lib/libSDL2.dylib"
+                "-DSDL2_LIBRARIES=$macports/lib/libSDL2.dylib"
+                "-DSDL2_IMAGE_INCLUDE_DIR=$macports/include/SDL2"
+                "-DSDL2_IMAGE_LIBRARY=$macports/lib/libSDL2_image.dylib"
+                "-DSDL2_Mixer_INCLUDE_DIRS=$macports/include/SDL2"
+                "-DSDLMIXER_LIBRARY=$macports/lib/libSDL2_mixer.dylib"
+            )
+            EXTRA_CFLAGS+="-I\"$macports/include\""
+            STDLIBSFLAGS="-L$macports/lib"
+        fi
+    fi
+
     if [ "$USE_SDL2" == "1" ]
     then
         EXTRA_CFLAGS+=" -DUSE_SDL2=1"
@@ -489,7 +529,7 @@ build_target() {
     echo "### Building BennuGD ($TARGET) ###"
     mkdir -p build/$TARGET 2>/dev/null
     cd build/$TARGET
-    cmake ../.. $DEBUG ${CMAKE_CXX_COMPILER} -DTARGET=${TARGET} -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DEXTRA_CFLAGS="$EXTRA_CFLAGS" $MISC_FLAGS -DLIBRARY_BUILD_TYPE=$LIBRARY_BUILD_TYPE -DSTDLIBSFLAGS="${STDLIBSFLAGS}" || exit 1
+    cmake ../.. $DEBUG ${CMAKE_CXX_COMPILER} -DTARGET=${TARGET} -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA "${MACOS_CMAKE_ARGS[@]}" $VERBOSE -DEXTRA_CFLAGS="$EXTRA_CFLAGS" $MISC_FLAGS -DLIBRARY_BUILD_TYPE=$LIBRARY_BUILD_TYPE -DSTDLIBSFLAGS="${STDLIBSFLAGS}" || exit 1
     if grep -q "CMAKE_GENERATOR:INTERNAL=Ninja" CMakeCache.txt; then
         ninja || exit 1
     elif grep -q "CMAKE_GENERATOR:INTERNAL=Unix Makefiles" CMakeCache.txt; then
