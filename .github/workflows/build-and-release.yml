@@ -2,7 +2,7 @@ name: Build and release BGD3
 
 # To launch it by hand: Actions tab, "Build and release BGD3", "Run workflow".
 # Runs when a release is created (the files are attached to it) or by hand (the files are kept as artifacts).
-# PS3, PS4 and macOS are not built here: they need toolchains or SDKs that the runners do not have.
+# PS3 and PS4 need toolchains or SDKs that the runners do not have.
 
 on:
   release:
@@ -54,6 +54,58 @@ jobs:
         with:
           name: linux
           path: packages/*.tar.gz
+
+  macos-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install packages
+        run: brew install cmake ninja pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline
+      - name: Build
+        env:
+          CMAKE_GENERATOR: Ninja
+        run: ./build.sh macosx
+      - name: Package tools and runtime
+        run: |
+          B="$PWD/build/macos-arm64/bin"
+          EXTRA="$PWD/build/macos-arm64"
+          M="$PWD/packages/bgd3"
+          SRC="$PWD"
+          mkdir -p "$M"
+          . ./bgdapps/bgdc/templates/macos-deps.sh.in
+          mac_bundle_setup
+          for binary in "$B/bgd3" "$B/bgd3c" "$B/bgd3i" "$B/moddesc" "$B"/*.dylib; do
+            bundled="$M/${binary##*/}"
+            if [ ! -f "$bundled" ]; then mac_bundle "$binary" "$bundled"; fi
+          done
+          for binary in "$M"/*; do codesign --force --sign - "$binary"; done
+          cp -a "$B/bgdn" "$B/templates" "$M/"
+          cp WhatsNew.txt LICENSE.md "$M/"
+          tar -C packages -czf packages/bgd3-macos-arm64.tar.gz bgd3
+      - name: Test the packaged runtime
+        run: |
+          smoke=$(mktemp -d "$RUNNER_TEMP/bgd3-smoke.XXXXXX")
+          tar -xzf packages/bgd3-macos-arm64.tar.gz -C "$smoke"
+          cd "$smoke"
+          test "$(lipo -archs bgd3/bgd3i)" = arm64
+          cat > smoke.prg <<'EOF'
+          import "libmod_misc";
+          process main()
+          begin
+              say("BGD3 macOS arm64 OK");
+          end
+          EOF
+          bgd3/bgd3c smoke.prg
+          output=$(bgd3/bgd3i smoke.dcb3)
+          printf '%s\n' "$output"
+          test "$output" = 'BGD3 macOS arm64 OK'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: packages/bgd3-macos-arm64.tar.gz
+          if-no-files-found: error
 
   windows:
     runs-on: ubuntu-24.04
@@ -159,7 +211,7 @@ jobs:
 
   release:
     if: github.event_name == 'release' && !cancelled()
-    needs: [linux, windows, android, switch]
+    needs: [linux, macos-arm64, windows, android, switch]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

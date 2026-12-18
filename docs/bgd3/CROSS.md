@@ -20,13 +20,15 @@ compilar/ejecutar en ella (`bgd3c.exe` bajo wine, por ejemplo).
 | Nintendo Switch | `switch` | `build/aarch64-none-elf` |
 | PS3 | `ps3` | `build/powerpc64-ps3-elf` |
 | PS4 (solo programa nativo, sin `bgd3i`) | `ps4` | `build/x86_64-ps4-elf-vulkan` |
-| macOS | `macosx` | `build/x86_64-apple-darwin14` |
+| macOS nativo (Apple Silicon) | `macosx` desde macOS | `build/macos-arm64` |
+| macOS con osxcross | `macosx` desde Linux o con `OSXCROSS` | `build/x86_64-apple-darwin14` |
 
 Las salidas van a `build/<triplete>/bin`. Requisitos de cada plataforma: `DEVKIT.md`, sección 2.
 
 ## Comandos
 
-Desde la raíz del repositorio. SDL_gpu se compila antes, una vez por plataforma y cuando cambie: `cd vendor && ./build-sdl-gpu.sh <plataforma>`.
+Desde la raíz del repositorio. Para los destinos que usan SDL_gpu, compílalo antes, una vez por plataforma y cuando cambie:
+`cd vendor && ./build-sdl-gpu.sh <plataforma>`.
 
 ```bash
 ./build.sh windows     # Windows 64
@@ -34,7 +36,7 @@ Desde la raíz del repositorio. SDL_gpu se compila antes, una vez por plataforma
 ./build.sh android     # los 4 ABI (o uno: aarch64-linux-android, ...)
 ./build.sh switch      # Nintendo Switch (estático)
 ./build.sh ps3         # PS3 (estático)
-./build.sh macosx      # macOS (osxcross)
+./build.sh macosx      # macOS nativo desde un Mac, osxcross desde Linux
 ./build.sh ps4         # PS4, motor Vulkan
 ```
 
