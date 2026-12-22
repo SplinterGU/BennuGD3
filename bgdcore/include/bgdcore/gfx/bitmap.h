@@ -129,6 +129,9 @@ typedef struct {
 BGC_API void bgc_gfx_getRGBA_mask( int bpp, uint32_t * rmask, uint32_t * gmask, uint32_t * bmask, uint32_t * amask );
 BGC_API bgc_graph * bgc_gfx_bitmap_clone( bgc_graph * map );
 BGC_API void bgc_gfx_bitmap_destroy( bgc_graph * map );
+#ifdef BGC_GFX_SDL_GPU
+BGC_API void bgc_gfx_bitmap_release_deferred( void );
+#endif
 BGC_API void bgc_gfx_bitmap_add_cpoint( bgc_graph * map, int64_t x, int64_t y );
 BGC_API void bgc_gfx_bitmap_set_cpoint( bgc_graph * map, uint64_t point, int64_t x, int64_t y );
 BGC_API int64_t bgc_gfx_bitmap_next_code(void);

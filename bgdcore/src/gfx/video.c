@@ -566,7 +566,7 @@ void bgc_gfx_video_exit() {
     if ( bgc_gfx_gWindow ) SDL_DestroyWindow( bgc_gfx_gWindow );
 #endif
 #ifdef BGC_GFX_SDL_GPU
-    if ( bgc_gfx_gRenderer ) GPU_Quit();
+    if ( bgc_gfx_gRenderer ) { bgc_gfx_bitmap_release_deferred(); GPU_Quit(); }
 #endif
 
     bgc_gfx_gRenderer = NULL;

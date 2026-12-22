@@ -298,6 +298,48 @@ void bgc_gfx_bitmap_set_cpoint( bgc_graph * map, uint64_t point, int64_t x, int6
 
 /* --------------------------------------------------------------------------- */
 
+#ifdef BGC_GFX_SDL_GPU
+/* Con OpenGL, SDL_gpu acumula los dibujados en un buffer y los ejecuta mas tarde. Si un grafico se descarga despues
+ * de usarse como origen y antes de ese vaciado (map_unload justo despues de map_put), el dibujado pendiente se pierde.
+ * Por eso con OpenGL sus recursos de GPU se liberan al terminar el fotograma, cuando ya se dibujo entero. */
+static GPU_Image ** gpu_free_queue = NULL;
+static int gpu_free_count = 0, gpu_free_cap = 0;
+
+static int gpu_is_opengl( void ) {
+    GPU_Renderer * r = GPU_GetCurrentRenderer();
+    GPU_RendererEnum id;
+    if ( !r ) return 0;
+    id = r->id.renderer;
+    return ( id >= GPU_RENDERER_OPENGL_1_BASE && id <= GPU_RENDERER_OPENGL_4 ) ||
+           ( id >= GPU_RENDERER_GLES_1 && id <= GPU_RENDERER_GLES_3 );
+}
+
+static void gpu_image_free_now( GPU_Image * tex ) {
+    if ( tex && tex->target ) GPU_FreeTarget( tex->target );
+    GPU_FreeImage( tex );
+}
+
+static void gpu_image_release( GPU_Image * tex ) {
+    if ( !tex ) return;
+    if ( !gpu_is_opengl() ) { gpu_image_free_now( tex ); return; }
+    if ( gpu_free_count == gpu_free_cap ) {
+        int cap = gpu_free_cap ? gpu_free_cap * 2 : 64;
+        GPU_Image ** q = realloc( gpu_free_queue, cap * sizeof *q );
+        if ( !q ) { gpu_image_free_now( tex ); return; }
+        gpu_free_queue = q;
+        gpu_free_cap = cap;
+    }
+    gpu_free_queue[ gpu_free_count++ ] = tex;
+}
+
+/* Libera lo pendiente: llamar cuando el fotograma ya se presento (GPU_Flip) y antes de cerrar el video. */
+void bgc_gfx_bitmap_release_deferred( void ) {
+    int i;
+    for ( i = 0; i < gpu_free_count; i++ ) gpu_image_free_now( gpu_free_queue[i] );
+    gpu_free_count = 0;
+}
+#endif
+
 void bgc_gfx_bitmap_destroy( bgc_graph * map ) {
     if ( !map ) return;
     if ( map->cpoints ) free( map->cpoints );
@@ -313,8 +355,7 @@ void bgc_gfx_bitmap_destroy( bgc_graph * map ) {
     if ( map->tex ) SDL_DestroyTexture( map->tex );
 #endif
 #ifdef BGC_GFX_SDL_GPU
-    if ( map->tex && map->tex->target ) GPU_FreeTarget( map->tex->target );
-    GPU_FreeImage( map->tex );
+    gpu_image_release( map->tex );
 #endif
     if ( map->nsegments ) {
         int i;
@@ -323,8 +364,7 @@ void bgc_gfx_bitmap_destroy( bgc_graph * map ) {
             SDL_DestroyTexture( map->segments[i].tex );
 #endif
 #ifdef BGC_GFX_SDL_GPU
-            if ( map->segments[i].tex->target ) GPU_FreeTarget( map->segments[i].tex->target );
-            GPU_FreeImage( map->segments[i].tex );
+            gpu_image_release( map->segments[i].tex );
 #endif
         }
     }

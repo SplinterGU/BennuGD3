@@ -271,6 +271,7 @@ void bgc_gfx_draw_frame() {
 #endif
 #ifdef BGC_GFX_SDL_GPU
     GPU_Flip( bgc_gfx_gRenderer );
+    bgc_gfx_bitmap_release_deferred();
 #endif
 }
 
