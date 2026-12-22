@@ -16,6 +16,8 @@ env:
   SDL2_MINGW: 2.32.10
   SDL2_IMAGE_MINGW: 2.8.8
   SDL2_MIXER_MINGW: 2.8.1
+  OSXCROSS_COMMIT: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
+  MACOS_SDK_SHA256: bfc056a5ad80403d72d7a50319bdd106545ea5936af2c343a517f96bdec4caee
 
 jobs:
   linux:
@@ -56,16 +58,10 @@ jobs:
           path: packages/*.tar.gz
 
   macos:
-    # build.sh macosx builds natively, for the runner's architecture: build/macos-$(uname -m)
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: arm64, runner: macos-15 }
-          - { arch: x86_64, runner: macos-15-intel }
+    # build.sh macosx builds natively, for the runner's architecture: build/macos-$(uname -m). Intel: macos-intel
+    runs-on: macos-15
     env:
-      ARCH: ${{ matrix.arch }}
+      ARCH: arm64
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,8 +108,94 @@ jobs:
           test "$output" = "BGD3 macOS $ARCH OK"
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}
-          path: packages/bgd3-macos-${{ matrix.arch }}.tar.gz
+          name: macos-arm64
+          path: packages/bgd3-macos-arm64.tar.gz
+          if-no-files-found: error
+
+  macos-intel:
+    # Cross-built with osxcross (SDK 10.10 and MacPorts libraries): build/x86_64-apple-darwin14
+    runs-on: ubuntu-24.04
+    env:
+      OSXCROSS: /opt/osxcross
+      SDKROOT: /opt/osxcross/target/SDK/MacOSX10.10.sdk
+      MACOSX_DEPLOYMENT_TARGET: "10.10"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake clang llvm-dev pkg-config patch python3 bzip2 xz-utils cpio openssl \
+            libssl-dev liblzma-dev libxml2-dev libbz2-dev zlib1g-dev uuid-dev
+          sudo mkdir -p "$OSXCROSS"
+          sudo chown "$(id -u):$(id -g)" "$OSXCROSS"
+      - name: Restore osxcross and the MacPorts libraries
+        id: osxcross
+        uses: actions/cache@v4
+        with:
+          path: /opt/osxcross/target
+          # change v1 to pick up newer MacPorts libraries
+          key: osxcross-v1-ubuntu-24.04-sdk10.10-${{ env.OSXCROSS_COMMIT }}
+      - name: Build osxcross and install the MacPorts libraries
+        if: steps.osxcross.outputs.cache-hit != 'true'
+        run: |
+          cd "$OSXCROSS"
+          git init -q
+          git fetch -q --depth 1 https://github.com/tpoechtrager/osxcross.git "$OSXCROSS_COMMIT"
+          git checkout -q FETCH_HEAD
+          curl -fsSL --retry 3 -o tarballs/MacOSX10.10.sdk.tar.xz \
+            https://github.com/joseluisq/macosx-sdks/releases/download/10.10/MacOSX10.10.sdk.tar.xz
+          echo "$MACOS_SDK_SHA256  tarballs/MacOSX10.10.sdk.tar.xz" | sha256sum -c
+          # build.sh takes SDKROOT and the deployment target from the SDK it unpacks
+          env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET UNATTENDED=1 ./build.sh
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          UNATTENDED=1 osxcross-macports install libsdl2 libsdl2_image libsdl2_mixer libtheora libvorbis libogg
+          rm -rf target/macports/cache
+      - name: Build
+        run: |
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          (cd vendor && ./build-sdl-gpu.sh macosx)
+          ./build.sh macosx
+      - name: Package tools and runtime
+        run: |
+          EXTRA="$PWD/build/x86_64-apple-darwin14"
+          B="$EXTRA/bin"
+          M="$PWD/packages/bgd3"
+          SRC="$PWD"
+          mkdir -p "$M"
+          . ./bgdapps/bgdc/templates/macos-deps.sh.in
+          mac_bundle_setup
+          for binary in "$B/bgd3" "$B/bgd3c" "$B/bgd3i" "$B/moddesc" "$B"/*.dylib; do
+            bundled="$M/${binary##*/}"
+            if [ ! -f "$bundled" ]; then mac_bundle "$binary" "$bundled"; fi
+          done
+          cp -a "$B/bgdn" "$B/templates" "$M/"
+          cp WhatsNew.txt LICENSE.md "$M/"
+          tar -C packages -czf packages/bgd3-macos-x86_64.tar.gz bgd3
+      - name: Test the packaged runtime
+        # Linux cannot run it: check the architecture and that every library it loads is in the package or in macOS
+        run: |
+          smoke=$(mktemp -d)
+          tar -xzf packages/bgd3-macos-x86_64.tar.gz -C "$smoke"
+          cd "$smoke/bgd3"
+          tool="$OSXCROSS/target/bin/x86_64-apple-darwin14"
+          for binary in bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib; do
+            test "$("$tool-lipo" -archs "$binary" | xargs)" = x86_64
+            id=$("$tool-otool" -D "$binary" | tail -n +2)
+            "$tool-otool" -L "$binary" | awk '/^\t/ { print $1 }' | while read -r dep; do
+              case $dep in
+                "$id"|/usr/lib/*|/System/*) ;;
+                @loader_path/*) test -f "${dep#@loader_path/}" || { echo "$binary: missing $dep"; exit 1; } ;;
+                *) echo "$binary: outside the package: $dep"; exit 1 ;;
+              esac
+            done
+          done
+          echo "BGD3 macOS x86_64 package OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-x86_64
+          path: packages/bgd3-macos-x86_64.tar.gz
           if-no-files-found: error
 
   windows:
@@ -220,7 +302,7 @@ jobs:
 
   release:
     if: github.event_name == 'release' && !cancelled()
-    needs: [linux, macos, windows, android, switch]
+    needs: [linux, macos, macos-intel, windows, android, switch]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
