@@ -70,7 +70,7 @@ if(NOT WIN32)
     set_target_properties(test_shader_types PROPERTIES ${_tests_c99})
     add_test(NAME bgdcore.shader_types COMMAND test_shader_types)
 
-/* own regex.c against the glibc re_search */
+    # own regex.c against the glibc re_search
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_executable(test_regex_glibc test_regex_glibc.c)
         target_link_libraries(test_regex_glibc bgdcore)
@@ -118,10 +118,8 @@ if(BGDCORE_DIFF_TESTS AND NOT WIN32 AND EXISTS "${_bgd2_root}/core/bgdrtm/fmath.
     target_include_directories(test_diff PRIVATE ${_bgd2_root}/modules/libmod_misc ${_bgd2_root}/core/include ${_bgd2_root}/core/bgdrtm)
     target_link_libraries(test_diff bgdcore)
     set_target_properties(test_diff PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
-/*
- * The original code is neither modified nor hardened: it is built without warnings, with xctype.c not
- * instrumented and replace_str=0 for strcpy.
- */
+# The original code is neither modified nor hardened: it is built without warnings, with xctype.c not
+# instrumented and replace_str=0 for strcpy.
     set_source_files_properties(${_orig} PROPERTIES COMPILE_OPTIONS "-w")
     set_source_files_properties(${_bgd2_root}/core/common/xctype.c PROPERTIES COMPILE_OPTIONS "-w;-fno-sanitize=address")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work_diff")
@@ -245,7 +243,7 @@ if(BGDCORE_DIFF_TESTS AND BGC_WITH_SDL2 AND NOT WIN32 AND EXISTS "${_bgd2_root2}
     target_compile_definitions(test_diff_input PRIVATE __LIBBGINPUT=1)
     target_link_libraries(test_diff_input bgdcore ${ZLIB_LIBRARIES})
     set_target_properties(test_diff_input PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
-/* original code, unmodified and without warnings */
+# original code, unmodified and without warnings
     set_source_files_properties(${_orig_in} PROPERTIES COMPILE_OPTIONS "-w;-fno-sanitize=address,undefined")
     add_test(NAME bgdcore.diff_input COMMAND test_diff_input)
     set_tests_properties(bgdcore.diff_input PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
