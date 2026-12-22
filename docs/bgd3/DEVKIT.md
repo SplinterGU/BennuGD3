@@ -77,6 +77,8 @@ Detalle por plataforma:
   `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline`. Usa SDL_Renderer por defecto.
 - **macOS con osxcross**: SDK 10.10 (`SDKROOT=/opt/osxcross/target/SDK/MacOSX10.10.sdk`) y los paquetes de MacPorts en
   `/opt/osxcross/target/macports/pkgs` (SDL2, image, mixer, ogg, vorbis, theora). SDL_gpu en `vendor/sdl-gpu/build/x86_64-apple-darwin14`.
+  Para Apple Silicon: `OSXCROSS_ARCH=arm64`, SDK 12.3 y los paquetes de MacPorts para macOS 12 (`MACOSX_DEPLOYMENT_TARGET=12.0`), en
+  otra instalación de osxcross. Los binarios arm64 hay que firmarlos después de empaquetarlos o macOS no los ejecuta.
 
 ## 3. Variables de entorno
 
@@ -132,6 +134,7 @@ Después el motor:
 | PS3 | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
 | macOS nativo (Apple Silicon) | `./build.sh macosx` desde macOS | `build/macos-arm64` |
 | macOS con osxcross | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+| macOS arm64 con osxcross | `OSXCROSS_ARCH=arm64 OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/arm64-apple-darwin21.4` |
 | PS4 | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
 
 ### Regenerar desde cero

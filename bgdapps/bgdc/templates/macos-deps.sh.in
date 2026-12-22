@@ -3,13 +3,17 @@
 
 mac_bundle_setup() {
     OX=${OSXCROSS:-/opt/osxcross}
+    case ${OSXCROSS_ARCH:-x86_64} in
+        arm64) TRIPLET=arm64-apple-darwin21.4 ;;
+        *) TRIPLET=x86_64-apple-darwin14 ;;
+    esac
     BREW_PREFIX=
     if [ "$(uname)" = Darwin ]; then
         OTOOL=otool; INT=install_name_tool; PORTS=/opt/local/lib
         if command -v brew >/dev/null; then BREW_PREFIX=$(brew --prefix); fi
     else
-        OTOOL="$OX/target/bin/x86_64-apple-darwin14-otool"
-        INT="$OX/target/bin/x86_64-apple-darwin14-install_name_tool"
+        OTOOL="$OX/target/bin/$TRIPLET-otool"
+        INT="$OX/target/bin/$TRIPLET-install_name_tool"
         PORTS="$OX/target/macports/pkgs/opt/local/lib"
     fi
 }
@@ -52,7 +56,7 @@ EOF
         printf '%s\n' "$BREW_PREFIX/opt/sdl3/lib/$base"
         exit
     fi
-    found=$(find "$EXTRA" "$PORTS" "$SRC/vendor/sdl-gpu/build/x86_64-apple-darwin14" "$SRC/dependencies/x86_64-apple-darwin14" -name "$base" 2>/dev/null | head -1)
+    found=$(find "$EXTRA" "$PORTS" "$SRC/vendor/sdl-gpu/build/$TRIPLET" "$SRC/dependencies/$TRIPLET" -name "$base" 2>/dev/null | head -1)
     [ -f "$found" ] && printf '%s\n' "$found"
 )
 

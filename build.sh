@@ -3,7 +3,7 @@
 show_help() {
     echo "usage:"
     echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3|ps4] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
-    echo "    macosx builds natively on macOS. Set OSXCROSS to use the x86_64 cross-toolchain."
+    echo "    macosx builds natively on macOS. Set OSXCROSS to use the cross-toolchain (OSXCROSS_ARCH=x86_64|arm64)."
     exit 1
 }
 
@@ -454,21 +454,26 @@ build_target() {
                 "-DSDLMIXER_INCLUDE_DIR=$mixer_prefix/include/SDL2"
             )
         else
-            TARGET=x86_64-apple-darwin14
-            export SDKROOT="${osxcross_sdk:-${OSXCROSS:-/opt/osxcross}/target/SDK/MacOSX10.10.sdk}"
+            local osxcross_arch=${OSXCROSS_ARCH:-x86_64} macos_min macos_sdk cross_cc
+            case $osxcross_arch in
+                x86_64) TARGET=x86_64-apple-darwin14; macos_sdk=10.10; macos_min=10.10; cross_cc=o64-clang ;;
+                arm64) TARGET=arm64-apple-darwin21.4; macos_sdk=12.3; macos_min=12.0; cross_cc=oa64-clang ;;
+                *) echo "OSXCROSS_ARCH must be x86_64 or arm64" >&2; exit 1 ;;
+            esac
+            export SDKROOT="${osxcross_sdk:-${OSXCROSS:-/opt/osxcross}/target/SDK/MacOSX$macos_sdk.sdk}"
             local cross_tools="$SDKROOT/../../bin"
             local macports="$SDKROOT/../../macports/pkgs/opt/local"
-            if [[ ! -d "$SDKROOT" || ! -x "$cross_tools/o64-clang" ]]; then
+            if [[ ! -d "$SDKROOT" || ! -x "$cross_tools/$cross_cc" ]]; then
                 echo "osxcross or its macOS SDK was not found at $SDKROOT. Set OSXCROSS or SDKROOT." >&2
                 exit 1
             fi
             MACOS_CMAKE_ARGS+=(
                 -DCMAKE_SYSTEM_NAME=Darwin
-                -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10
-                -DCMAKE_OSX_ARCHITECTURES=x86_64
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=$macos_min
+                -DCMAKE_OSX_ARCHITECTURES=$osxcross_arch
                 "-DCMAKE_OSX_SYSROOT=$SDKROOT"
-                "-DCMAKE_C_COMPILER=$cross_tools/o64-clang"
-                "-DCMAKE_CXX_COMPILER=$cross_tools/o64-clang++"
+                "-DCMAKE_C_COMPILER=$cross_tools/$cross_cc"
+                "-DCMAKE_CXX_COMPILER=$cross_tools/$cross_cc++"
                 -DCMAKE_C_FLAGS=-Wno-pointer-sign
                 "-DSDL2_INCLUDE_DIR=$macports/include/SDL2"
                 "-DSDL2_LIBRARY=$macports/lib/libSDL2.dylib"

@@ -22,6 +22,7 @@ compilar/ejecutar en ella (`bgd3c.exe` bajo wine, por ejemplo).
 | PS4 (solo programa nativo, sin `bgd3i`) | `ps4` | `build/x86_64-ps4-elf-vulkan` |
 | macOS nativo (Apple Silicon) | `macosx` desde macOS | `build/macos-arm64` |
 | macOS con osxcross | `macosx` desde Linux o con `OSXCROSS` | `build/x86_64-apple-darwin14` |
+| macOS arm64 con osxcross | `macosx` con `OSXCROSS_ARCH=arm64` | `build/arm64-apple-darwin21.4` |
 
 Las salidas van a `build/<triplete>/bin`. Requisitos de cada plataforma: `DEVKIT.md`, sección 2.
 
