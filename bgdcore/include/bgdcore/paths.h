@@ -19,7 +19,7 @@ BGC_API char *bgc_path_pref( const char *organization, const char *application )
 BGC_API char *bgc_system_preferred_language( void );
 
 /* Arranque de un programa: deja las rutas relativas apuntando a sus recursos. Switch: monta romfs y entra en "romfs:/".
- * PS3: usa la carpeta de argv0. En el resto no hace nada (vale el directorio de trabajo). */
+ * PS3: usa la carpeta de argv0. En un .app de macOS entra en Contents/Resources. */
 BGC_API void bgc_app_start( const char *argv0 );
 
 BGC_END_DECLS

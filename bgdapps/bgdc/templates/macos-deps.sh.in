@@ -1,0 +1,95 @@
+# Functions shared by the game packages and macOS tools.
+# B and EXTRA point to the original build, M to the destination, and SRC to the source tree.
+
+mac_bundle_setup() {
+    OX=${OSXCROSS:-/opt/osxcross}
+    BREW_PREFIX=
+    if [ "$(uname)" = Darwin ]; then
+        OTOOL=otool; INT=install_name_tool; PORTS=/opt/local/lib
+        if command -v brew >/dev/null; then BREW_PREFIX=$(brew --prefix); fi
+    else
+        OTOOL="$OX/target/bin/x86_64-apple-darwin14-otool"
+        INT="$OX/target/bin/x86_64-apple-darwin14-install_name_tool"
+        PORTS="$OX/target/macports/pkgs/opt/local/lib"
+    fi
+}
+
+mac_rpaths() {
+    awk -v loader="$1" -v exe="$B" '
+        $1 == "cmd" { rpath = ($2 == "LC_RPATH") }
+        rpath && $1 == "path" {
+            sub(/^[[:space:]]*path /, ""); sub(/ \(offset [0-9]+\)$/, "")
+            if ($0 ~ /^@loader_path(\/|$)/) $0 = loader substr($0, 13)
+            if ($0 ~ /^@executable_path(\/|$)/) $0 = exe substr($0, 17)
+            if ($0 ~ /^\//) print
+        }'
+}
+
+# Resolve dependencies from the original Mach-O before moving it into the package.
+mac_find() (
+    dep=$1; loader_dir=$2; rpaths=$3; base=${dep##*/}; candidate=
+    case $dep in
+        /*) if [ -f "$dep" ]; then printf '%s\n' "$dep"; exit; fi ;;
+        @loader_path/*) candidate="$loader_dir/${dep#@loader_path/}" ;;
+        @executable_path/*) candidate="$B/${dep#@executable_path/}" ;;
+    esac
+    if [ -f "${candidate:-}" ]; then printf '%s\n' "$candidate"; exit; fi
+    case $dep in
+        @rpath/*)
+            while IFS= read -r dir; do
+                [ -n "$dir" ] || continue
+                candidate="$dir/${dep#@rpath/}"
+                if [ -f "$candidate" ]; then printf '%s\n' "$candidate"; exit; fi
+            done <<EOF
+$rpaths
+EOF
+            ;;
+    esac
+    for dir in "$EXTRA/bin" "$EXTRA/lib" "$EXTRA" "$PORTS" ${BREW_PREFIX:+"$BREW_PREFIX/lib"}; do
+        if [ -f "$dir/$base" ]; then printf '%s\n' "$dir/$base"; exit; fi
+    done
+    if [ -n "$BREW_PREFIX" ] && [ "$base" = libSDL3.dylib ] && [ -f "$BREW_PREFIX/opt/sdl3/lib/$base" ]; then
+        printf '%s\n' "$BREW_PREFIX/opt/sdl3/lib/$base"
+        exit
+    fi
+    found=$(find "$EXTRA" "$PORTS" "$SRC/vendor/sdl-gpu/build/x86_64-apple-darwin14" "$SRC/dependencies/x86_64-apple-darwin14" -name "$base" 2>/dev/null | head -1)
+    [ -f "$found" ] && printf '%s\n' "$found"
+)
+
+mac_bundle() (
+    original=$1; bundled=$2
+    cp -L "$original" "$bundled"
+    chmod u+w "$bundled"
+    load_commands=$("$OTOOL" -arch all -l "$original")
+    rpaths="$(printf '%s\n' "$load_commands" | mac_rpaths "${original%/*}")
+${3:-}"
+    deps=$(printf '%s\n' "$load_commands" | awk '
+        $1 == "cmd" { dylib = ($2 ~ /^LC_(LOAD|LOAD_WEAK|REEXPORT|LAZY_LOAD|LOAD_UPWARD)_DYLIB$/) }
+        dylib && $1 == "name" { sub(/^[[:space:]]*name /, ""); sub(/ \(offset [0-9]+\)$/, ""); if (!seen[$0]++) print }')
+
+    while IFS= read -r dep; do
+        case $dep in ''|/usr/lib/*|/System/*) continue ;; esac
+        base=${dep##*/}
+        if [ ! -f "$M/$base" ]; then
+            if ! found=$(mac_find "$dep" "${original%/*}" "$rpaths"); then
+                echo "missing $dep (required by ${original##*/})" >&2; exit 1
+            fi
+            mac_bundle "$found" "$M/$base" "$rpaths"
+        fi
+        if [ "$dep" != "@loader_path/$base" ]; then
+            "$INT" -change "$dep" "@loader_path/$base" "$bundled"
+        fi
+    done <<EOF
+$deps
+EOF
+    # sdl2-compat loads SDL3 using dlopen, so it does not appear in the load commands.
+    case ${original##*/} in
+        libSDL2.dylib|libSDL2-2.0*.dylib)
+            if [ ! -f "$M/libSDL3.dylib" ] && strings "$original" | grep -qx SDL2COMPAT_DEBUG_LOGGING; then
+                if ! found=$(mac_find @rpath/libSDL3.dylib "${original%/*}" "$rpaths"); then
+                    echo "missing libSDL3.dylib (required by ${original##*/})" >&2; exit 1
+                fi
+                mac_bundle "$found" "$M/libSDL3.dylib" "$rpaths"
+            fi ;;
+    esac
+)

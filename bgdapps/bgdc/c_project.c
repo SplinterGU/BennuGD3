@@ -619,7 +619,10 @@ int c_project_write( const char * dir, const char * base, const char * platform,
     }
     if ( all || !strcmp( platform, "appimage" ) ) ok &= emit_template( dir, "build-appimage.sh.in", "build-appimage.sh", vars, 1 );
     if ( all || !strcmp( platform, "linux" ) )   ok &= emit_template( dir, "build-linux.sh.in", "build-linux.sh", vars, 1 );
-    if ( all || !strcmp( platform, "macos" ) )   ok &= emit_template( dir, "build-macos.sh.in", "build-macos.sh", vars, 1 );
+    if ( all || !strcmp( platform, "macos" ) ) {
+        ok &= emit_template( dir, "build-macos.sh.in", "build-macos.sh", vars, 1 );
+        ok &= emit_template( dir, "macos-deps.sh.in", "macos-deps.sh", vars, 0 );
+    }
     if ( all || !strcmp( platform, "android" ) ) { ok &= emit_template( dir, "android-README.txt.in", "android/README.txt", vars, 0 ); ok &= emit_template( dir, "build-android.sh.in", "build-android.sh", vars, 1 ); }
     if ( all || !strcmp( platform, "switch" ) )  ok &= emit_template( dir, "build-switch.sh.in", "build-switch.sh", vars, 1 );
     if ( all || !strcmp( platform, "ps4" ) )     ok &= emit_template( dir, "build-ps4.sh.in", "build-ps4.sh", vars, 1 );

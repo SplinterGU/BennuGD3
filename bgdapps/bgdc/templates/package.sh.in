@@ -76,14 +76,7 @@ windows)
     zipit "$NAME" ;;
 macos)
     APP="$OUT/$NAME.app"; fresh "$APP"; M="$APP/Contents/MacOS"; R="$APP/Contents/Resources"; mkdir -p "$M" "$R"
-    cp "$B/$NAME" "$M/$NAME-bin"; data "$R"
-    cat > "$M/$NAME" <<'S'
-#!/bin/sh
-HERE=$(cd "$(dirname "$0")" && pwd)
-cd "$HERE/../Resources" || exit 1
-exec "$HERE/@PROJECT@-bin" "$@"
-S
-    chmod +x "$M/$NAME"
+    data "$R"
     cat > "$APP/Contents/Info.plist" <<S
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -95,27 +88,16 @@ S
 <key>CFBundleShortVersionString</key><string>1.0</string>
 </dict></plist>
 S
-    OX=${OSXCROSS:-/opt/osxcross}
-    if command -v otool > /dev/null; then OTOOL=otool; INT=install_name_tool; PORTS=/opt/local/lib
-    else OTOOL="$OX/target/bin/x86_64-apple-darwin14-otool"; INT="$OX/target/bin/x86_64-apple-darwin14-install_name_tool"; PORTS="$OX/target/macports/pkgs/opt/local/lib"; fi
-    # copia las .dylib que no son del sistema, hasta que no quede ninguna por traer
-    more=1
-    while [ $more = 1 ]; do
-        more=0
-        for f in "$M/$NAME-bin" "$M"/*.dylib "$M/SDL2_gpu"; do
-            [ -f "$f" ] || continue
-            for dep in $("$OTOOL" -L "$f" | awk 'NR > 1 { print $1 }'); do
-                case $dep in /usr/lib/*|/System/*|@executable_path/*) continue ;; esac
-                base=$(basename "$dep")
-                if [ ! -f "$M/$base" ]; then
-                    found=$(find "$EXTRA" "$PORTS" "$SRC/vendor/sdl-gpu/build/x86_64-apple-darwin14" "$SRC/dependencies/x86_64-apple-darwin14" -name "$base" 2> /dev/null | head -1)
-                    [ -n "$found" ] || { echo "falta $dep (la pide $(basename "$f"))" >&2; exit 1; }
-                    cp -L "$found" "$M/$base"; chmod u+w "$M/$base"; more=1
-                fi
-                [ "$(basename "$f")" = "$base" ] || "$INT" -change "$dep" "@executable_path/$base" "$f"
-            done
+    . ./macos-deps.sh
+    mac_bundle_setup
+    mac_bundle "$B/$NAME" "$M/$NAME"
+    if [ "$(uname)" = Darwin ]; then
+        # install_name_tool invalida las firmas originales; firma primero los Mach-O internos.
+        for f in "$M"/*; do
+            if [ "$f" != "$M/$NAME" ]; then codesign --force --sign - "$f"; fi
         done
-    done
+        codesign --force --sign - "$APP"
+    fi
     zipit "$NAME.app" ;;
 android)
     ABI=$EXTRA
