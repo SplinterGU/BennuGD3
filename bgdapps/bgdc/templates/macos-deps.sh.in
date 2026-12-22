@@ -1,5 +1,5 @@
-# Funciones compartidas por los paquetes de juegos y herramientas para macOS.
-# B y EXTRA apuntan al build original, M al destino y SRC al arbol de fuentes.
+# Functions shared by the game packages and macOS tools.
+# B and EXTRA point to the original build, M to the destination, and SRC to the source tree.
 
 mac_bundle_setup() {
     OX=${OSXCROSS:-/opt/osxcross}
@@ -25,7 +25,7 @@ mac_rpaths() {
         }'
 }
 
-# Resuelve las dependencias desde el Mach-O original, antes de moverlo al paquete.
+# Resolve dependencies from the original Mach-O before moving it into the package.
 mac_find() (
     dep=$1; loader_dir=$2; rpaths=$3; base=${dep##*/}; candidate=
     case $dep in
@@ -72,7 +72,7 @@ ${3:-}"
         base=${dep##*/}
         if [ ! -f "$M/$base" ]; then
             if ! found=$(mac_find "$dep" "${original%/*}" "$rpaths"); then
-                echo "falta $dep (la pide ${original##*/})" >&2; exit 1
+                echo "missing $dep (required by ${original##*/})" >&2; exit 1
             fi
             mac_bundle "$found" "$M/$base" "$rpaths"
         fi
@@ -82,12 +82,12 @@ ${3:-}"
     done <<EOF
 $deps
 EOF
-    # sdl2-compat abre SDL3 con dlopen, por eso no aparece en los comandos de carga.
+    # sdl2-compat loads SDL3 using dlopen, so it does not appear in the load commands.
     case ${original##*/} in
         libSDL2.dylib|libSDL2-2.0*.dylib)
             if [ ! -f "$M/libSDL3.dylib" ] && strings "$original" | grep -qx SDL2COMPAT_DEBUG_LOGGING; then
                 if ! found=$(mac_find @rpath/libSDL3.dylib "${original%/*}" "$rpaths"); then
-                    echo "falta libSDL3.dylib (la pide ${original##*/})" >&2; exit 1
+                    echo "missing libSDL3.dylib (required by ${original##*/})" >&2; exit 1
                 fi
                 mac_bundle "$found" "$M/libSDL3.dylib" "$rpaths"
             fi ;;
