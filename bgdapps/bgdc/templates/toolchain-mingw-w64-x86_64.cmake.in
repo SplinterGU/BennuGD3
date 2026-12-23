@@ -1,5 +1,5 @@
-# Toolchain de CMake para compilar @PROJECT@ para Windows desde Linux con mingw-w64 (x86_64-w64-mingw32).
-# Uso: cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw-w64-x86_64.cmake -DBGDCORE_ROOT=<libbgd3core de Windows>
+# CMake toolchain to build @PROJECT@ for Windows from Linux with mingw-w64 (x86_64-w64-mingw32).
+# Usage: cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw-w64-x86_64.cmake -DBGDCORE_ROOT=<libbgd3core for Windows>
 set(CMAKE_SYSTEM_NAME Windows)
 set(COMPILER_PREFIX "x86_64-w64-mingw32")
 find_program(CMAKE_C_COMPILER NAMES ${COMPILER_PREFIX}-gcc)

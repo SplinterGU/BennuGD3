@@ -43,7 +43,7 @@
 
 int64_t libmod_gfx_define_region( INSTANCE * my, int64_t * params ) {
     bgc_gfx_region_define( params[0], params[1], params[2], params[3], params[4] ) ;
-    return params[0] ;
+    return ( params[0] >= 1 && params[0] < BGC_MAX_REGIONS ) ? params[0] : -1 ;
 }
 
 /* --------------------------------------------------------------------------- */

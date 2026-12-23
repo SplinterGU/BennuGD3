@@ -147,18 +147,20 @@ int64_t bgc_audio_load_music( const char * filename ) {
     return (( int64_t )( intptr_t )music );
 }
 
+static Mix_Music * current_music = NULL;  /* the last one started; SDL_mixer does not tell */
+
 int bgc_audio_play_music( int64_t id, int loops ) {
-    if ( audio_initialized && id ) return Mix_PlayMusic(( Mix_Music * )( intptr_t )id, loops );
+    if ( audio_initialized && id ) return Mix_PlayMusic( current_music = ( Mix_Music * )( intptr_t )id, loops );
     return( -1 );
 }
 
 int bgc_audio_fade_music_in( int64_t id, int loops, int ms ) {
-    if ( audio_initialized && id ) return( Mix_FadeInMusic(( Mix_Music * )( intptr_t )id, loops, ms ) );
+    if ( audio_initialized && id ) return( Mix_FadeInMusic( current_music = ( Mix_Music * )( intptr_t )id, loops, ms ) );
     return( -1 );
 }
 
 int bgc_audio_fade_music_in_pos( int64_t id, int loops, int ms, double position ) {
-    if ( audio_initialized && id ) return( Mix_FadeInMusicPos(( Mix_Music * )( intptr_t )id, loops, ms, position ) );
+    if ( audio_initialized && id ) return( Mix_FadeInMusicPos( current_music = ( Mix_Music * )( intptr_t )id, loops, ms, position ) );
     return( -1 );
 }
 
@@ -174,7 +176,11 @@ int bgc_audio_is_fading_music(void) {
 
 int bgc_audio_unload_music( int64_t id ) {
     if ( audio_initialized && id && audio_unregister(( void * )( intptr_t )id, 1 ) ) {
-        if ( Mix_PlayingMusic() ) Mix_HaltMusic();
+        /* halt only if it is this one (and before freeing: Mix_FreeMusic waits for a fade out to end) */
+        if ( current_music == ( Mix_Music * )( intptr_t )id ) {
+            Mix_HaltMusic();
+            current_music = NULL;
+        }
         Mix_FreeMusic(( Mix_Music * )( intptr_t )id );
     }
     return ( 0 ) ;

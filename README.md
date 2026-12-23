@@ -26,7 +26,7 @@ cd vendor && ./build-sdl-gpu.sh linux && cd ..     # SDL_gpu (Windows and Androi
 ./build.sh linux                                   # binaries end up in build/linux-gnu/bin
 ```
 
-`./build.sh` takes `linux`, `linux32`, `windows`, `windows32`, `switch`, `macosx`, `ps3` and `ps4`
+`./build.sh` takes `linux`, `linux32`, `windows`, `windows32`, `android`, `switch`, `macosx`, `ps3` and `ps4`
 (`./build.sh <platform> clean` to clean). The 64-bit versions are the tested ones. `dependencies/` ships prebuilt SDL_gpu
 for several platforms. Requirements and status of each one: `docs/bgd3/CROSS.md`.
 
@@ -36,8 +36,8 @@ To use the tools:
 export PATH=$PATH:$PWD/build/linux-gnu/bin
 ```
 
-Setting up the whole kit (requirements, environment variables, per-platform builds): `docs/bgd3/DEVKIT.md`.
-The documents under `docs/` are currently in Spanish.
+Setting up the whole kit (requirements, environment variables, per-platform builds):
+[Installing and building](docs/manual/00-building.md).
 
 ## A program
 
@@ -96,6 +96,9 @@ cmake -S bgdcore -B build-core && cmake --build build-core && ctest --test-dir b
 ```
 
 ## Documentation
+
+The **[manual](docs/manual/README.md)** (in English) covers installing, the language, every function and constant,
+programming in C, the tools and the platforms. The other documents under `docs/` are internal notes, in Spanish:
 
 - `docs/bgd3/`: design (`CAPAS.md`, `INSTANCES.md`), building (`NATIVE.md`, `PROYECTO_C.md`, `CROSS.md`,
   `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`.

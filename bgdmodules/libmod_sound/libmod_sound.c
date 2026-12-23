@@ -139,6 +139,7 @@ static int64_t libmod_sound_load_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_bgload_music( INSTANCE * my, int64_t * params ) {
+    if ( !bgc_audio_is_initialized() ) libmod_sound_init( NULL, NULL ); /* here: the load runs in another thread */
     bgload( ( int64_t ( * )( void * ) )bgc_audio_load_music, params );
     return 0;
 }
@@ -376,6 +377,7 @@ static int64_t libmod_sound_fade_music_in( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_fade_music_in_pos( INSTANCE * my, int64_t * params ) {
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
     return ( int64_t ) bgc_audio_fade_music_in_pos( params[0], ( int )params[1], ( int )params[2], *( double * ) &params[3] );
 }
 
@@ -758,6 +760,7 @@ static int64_t libmod_sound_load_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_bgload_sound( INSTANCE * my, int64_t * params ) {
+    if ( !bgc_audio_is_initialized() ) libmod_sound_init( NULL, NULL ); /* here: the load runs in another thread */
     bgload( ( int64_t ( * )( void * ) )bgc_audio_load_sound, params );
     return 0;
 }

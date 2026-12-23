@@ -40,6 +40,8 @@
 #include "bgdc.h"
 #include "dcb.h"
 
+int quiet = 0; /* -q: only warnings and errors */
+
 #define SYSPROCS_ONLY_DECLARE
 #include "sysprocs.h"
 
@@ -554,27 +556,29 @@ int dcb_save( const char * filename, int options, const char * stubname ) {
 
     /* 6. Show statistics */
 
-    printf( "\nFile %s compiled (%ld bytes):\n\n", filename, offset );
-    printf( "  Processes              %16" PRId64 "\n", procdef_count );
-    printf( "  Global data            %16" PRId64 " bytes\n", globaldata->current );
-    printf( "  Local data             %16" PRId64 " bytes\n", localdata->current );
-    printf( "  Private data           %16" PRId64 " bytes\n", SPrivate );
-    printf( "  Public data            %16" PRId64 " bytes\n", SPublic );
-    printf( "  Code                   %16" PRId64 " bytes\n", SCode );
-    printf( "  System processes       %16" PRId64 "\n", NSysProcs );
+    if ( !quiet ) {
+        printf( "\nFile %s compiled (%ld bytes):\n\n", filename, offset );
+        printf( "  Processes              %16" PRId64 "\n", procdef_count );
+        printf( "  Global data            %16" PRId64 " bytes\n", globaldata->current );
+        printf( "  Local data             %16" PRId64 " bytes\n", localdata->current );
+        printf( "  Private data           %16" PRId64 " bytes\n", SPrivate );
+        printf( "  Public data            %16" PRId64 " bytes\n", SPublic );
+        printf( "  Code                   %16" PRId64 " bytes\n", SCode );
+        printf( "  System processes       %16" PRId64 "\n", NSysProcs );
 
-    printf( "  Globals vars           %16" PRId64 "\n", global.count );
-    printf( "  Locals vars            %16" PRId64 "\n", local.count );
-    printf( "  Private vars           %16" PRId64 "\n", NPriVars );
-    printf( "  Publics vars           %16" PRId64 "\n", NPubVars );
-    printf( "  Identifiers            %16" PRId64 "\n", identifier_count );
-    printf( "  Structs                %16" PRId64 "\n", dcb_varspaces );
-    printf( "  Strings                %16" PRId64 " (%" PRId64 " bytes)\n", string_count, string_used );
+        printf( "  Globals vars           %16" PRId64 "\n", global.count );
+        printf( "  Locals vars            %16" PRId64 "\n", local.count );
+        printf( "  Private vars           %16" PRId64 "\n", NPriVars );
+        printf( "  Publics vars           %16" PRId64 "\n", NPubVars );
+        printf( "  Identifiers            %16" PRId64 "\n", identifier_count );
+        printf( "  Structs                %16" PRId64 "\n", dcb_varspaces );
+        printf( "  Strings                %16" PRId64 " (%" PRId64 " bytes)\n", string_count, string_used );
 
-    if ( dcb_filecount )
-        printf( "  Files added            %8" PRId64 " (%" PRId64 " bytes)\n", dcb_filecount, offset - OFilesTab );
+        if ( dcb_filecount )
+            printf( "  Files added            %8" PRId64 " (%" PRId64 " bytes)\n", dcb_filecount, offset - OFilesTab );
 
-    printf( "\n" );
+        printf( "\n" );
+    }
 
     return 1;
 }

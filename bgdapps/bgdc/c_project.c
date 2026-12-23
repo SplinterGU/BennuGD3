@@ -1,7 +1,7 @@
 /*
- * c_project.c - `bgd3c -t c --project <dir>`: genera, junto al .c, un proyecto que se compila con CMake o con make.
- * Las plantillas viven en bgdapps/bgdc/templates/ (el build las copia a <bin>/templates/); `@NOMBRE@` se sustituye por el valor de la variable.
- * Las directivas de construccion de los modulos (@source, @lib...) las lee c_backend.c de los .bgdn. Diseno: docs/bgd3/PROYECTO_C.md.
+ * c_project.c - `bgd3c -t c --project <dir>`: writes, next to the .c, a project that builds with CMake or with make.
+ * The templates live in bgdapps/bgdc/templates/ (the build copies them to <bin>/templates/); `@NAME@` is replaced by the value of the variable.
+ * c_backend.c reads the modules' build directives (@source, @lib...) from the .bgdn files. Design: docs/bgd3/PROYECTO_C.md.
  */
 
 #include <stdio.h>
@@ -60,7 +60,7 @@ static int exists( const char * p ) { struct stat st; return stat( p, &st ) == 0
 
 static char * dupstr( const char * s ) { size_t l = strlen( s ); char * p = malloc( l + 1 ); memcpy( p, s, l + 1 ); return p; }
 
-/* barras normales (CMake y make las aceptan tambien en Windows) */
+/* forward slashes (CMake and make accept them on Windows too) */
 static char * fwd( const char * s ) { char * r = dupstr( s ); for ( char * p = r; *p; p++ ) if ( *p == '\\' ) *p = '/'; return r; }
 
 static void mkdir_p( const char * path ) {
@@ -78,7 +78,7 @@ static char * read_file( const char * path ) {
     return t;
 }
 
-/* Carpeta de plantillas: BGDC_TEMPLATES, <bgd3c>/templates, o la del arbol de fuentes con que se compilo bgd3c. */
+/* Templates folder: BGDC_TEMPLATES, <bgd3c>/templates, or the one of the source tree bgd3c was built from. */
 static const char * templates_dir( void ) {
     static char dir[4096];
     const char * env = getenv( "BGDC_TEMPLATES" );
@@ -91,7 +91,7 @@ static const char * templates_dir( void ) {
 
 typedef struct { const char * name; const char * value; } tvar;
 
-/* `@NOMBRE@` -> valor. Lo que no es una variable conocida (p. ej. `$@` de make) se deja como esta. */
+/* `@NAME@` -> value. What is not a known variable (e.g. make's `$@`) is left as is. */
 static char * subst( const char * text, const tvar * vars ) {
     sbuf out = { 0 };
     for ( const char * p = text; *p; ) {
@@ -110,18 +110,18 @@ static char * subst( const char * text, const tvar * vars ) {
     return out.s ? out.s : dupstr( "" );
 }
 
-/* Renderiza la plantilla `tpl` y la escribe en `dir/rel`. exec = 1 para scripts. */
+/* Renders the template `tpl` and writes it to `dir/rel`. exec = 1 for scripts. */
 static int emit_template( const char * dir, const char * tpl, const char * rel, const tvar * vars, int exec ) {
     char path[4096];
     snprintf( path, sizeof path, "%s/%s", templates_dir(), tpl );
     char * text = read_file( path );
-    if ( !text ) { fprintf( stderr, "bgd3c: no encuentro la plantilla %s (BGDC_TEMPLATES=<carpeta> o la carpeta templates/ junto a bgd3c)\n", path ); return 0; }
+    if ( !text ) { fprintf( stderr, "bgd3c: template %s not found (BGDC_TEMPLATES=<dir> or the templates/ folder next to bgd3c)\n", path ); return 0; }
     char * res = subst( text, vars );
     snprintf( path, sizeof path, "%s/%s", dir, rel );
     char * slash = strrchr( path, '/' );
     if ( slash ) { *slash = 0; mkdir_p( path ); *slash = '/'; }
     FILE * f = fopen( path, "wb" );
-    if ( !f ) { fprintf( stderr, "bgd3c: no puedo escribir %s\n", path ); free( text ); free( res ); return 0; }
+    if ( !f ) { fprintf( stderr, "bgd3c: cannot write %s\n", path ); free( text ); free( res ); return 0; }
     fputs( res, f ); fclose( f );
 #ifndef _WIN32
     if ( exec ) chmod( path, 0755 );
@@ -133,7 +133,7 @@ static int emit_template( const char * dir, const char * tpl, const char * rel, 
 }
 
 /* ----------------------------------------------------------------------- */
-/* Directivas de los modulos -> CMake / make / linea de gcc                */
+/* Module directives -> CMake / make / gcc line                            */
 /* ----------------------------------------------------------------------- */
 
 static int applies( const c_dir * d, const char * plat ) {
@@ -147,7 +147,7 @@ static int applies( const c_dir * d, const char * plat ) {
     return d->neg ? !in : in;
 }
 
-/* condicion de CMake sobre BGDN_PLATFORM (vacia si la directiva vale para todas) */
+/* CMake condition on BGDN_PLATFORM (empty if the directive is valid for all) */
 static void cmake_cond( sbuf * b, const c_dir * d ) {
     if ( !d->plats ) return;
     char alt[256]; size_t o = 0;
@@ -162,7 +162,7 @@ static char * cmake_q( const char * v ) {     /* "valor" escapado */
     sb_add( &b, "\"" ); return b.s;
 }
 
-/* separa por espacios y llama a fn(token) */
+/* splits on spaces and calls fn(token) */
 static void split_words( const char * v, void ( * fn )( void *, const char * ), void * ctx ) {
     char * c = dupstr( v ); char * save = NULL;
     for ( char * t = strtok_r( c, " \t", &save ); t; t = strtok_r( NULL, " \t", &save ) ) fn( ctx, t );
@@ -206,7 +206,7 @@ static char * cmake_user_block( const c_dir * dl, int n ) {
             }
             free( c );
         }
-        /* una linea por directiva; con condicion se deja la sangria que dio la plantilla */
+        /* one line per directive; with a condition, the indentation given by the template is kept */
         if ( !d->plats ) { for ( char * p = in.s; p && *p; ) { char * e = strchr( p, '\n' ); size_t l = e ? (size_t)( e - p ) : strlen( p ); if ( !strncmp( p, "    ", 4 ) ) { p += 4; l -= 4; } char t[8192]; snprintf( t, sizeof t, "%.*s\n", (int) l, p ); sb_add( &b, t ); p += l + ( e ? 1 : 0 ); } }
         else sb_add( &b, sb_str( &in ) );
         (void) ind;
@@ -260,7 +260,7 @@ static char * make_user_block( const c_dir * dl, int n ) {
     return b.s ? b.s : dupstr( "" );
 }
 
-/* La orden de compilacion a mano para `plat`: las directivas que valen para esa plataforma. */
+/* The command to build by hand for `plat`: the directives valid for that platform. */
 static char * manual_cmd( const char * base, const char * cfile, const char * incs, const char * libdir, const c_dir * dl, int n, const char * plat ) {
     sbuf b = { 0 }; sbuf src = { 0 }, fl = { 0 }, ld = { 0 }, lb = { 0 };
     for ( int i = 0; i < n; i++ ) {
@@ -305,7 +305,7 @@ static int find_lib( const char * dir, char * out, size_t sz ) {
 
 static int has_ext( const char * p, const char * ext ) { size_t a = strlen( p ), b = strlen( ext ); return a >= b && !strcmp( p + a - b, ext ); }
 
-/* Rellena inc (lista CMake separada por ';'), lib (ruta completa) y libdir. */
+/* Fills inc (CMake list separated by ';'), lib (full path) and libdir. */
 static void locate_bgdcore( const char * root, char * inc, size_t isz, char * lib, size_t lsz, char * libdir, size_t dsz ) {
     char bin[4096], t[4096];
     inc[0] = lib[0] = libdir[0] = 0;
@@ -314,8 +314,8 @@ static void locate_bgdcore( const char * root, char * inc, size_t isz, char * li
         snprintf( t, sizeof t, "%s/include/bgdcore/native.h", r );
         if ( exists( t ) ) snprintf( inc, isz, "%s/include", r );
         else if ( snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/config.h", r ), exists( t ) && BGDC_BGDCORE_SRC_INC[0] )
-            snprintf( inc, isz, "%s;%s/bgdcore/include", BGDC_BGDCORE_SRC_INC, r );     /* carpeta de build de BGD3 (build/<destino>): las cabeceras son las del arbol de fuentes de este bgdc + config.h del build */
-        else {   /* arbol de fuentes: <raiz>/bgdcore/include; la carpeta con config.h (la del build) no se adivina: -DBGDCORE_INCLUDE_DIRS */
+            snprintf( inc, isz, "%s;%s/bgdcore/include", BGDC_BGDCORE_SRC_INC, r );     /* BGD3 build folder (build/<target>): the headers are those of this bgdc's source tree + the build's config.h */
+        else {   /* source tree: <root>/bgdcore/include; the folder with config.h (the build's) is not guessed: -DBGDCORE_INCLUDE_DIRS */
             snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/native.h", r );
             if ( exists( t ) ) snprintf( inc, isz, "%s/bgdcore/include", r );
         }
@@ -335,13 +335,13 @@ static void locate_bgdcore( const char * root, char * inc, size_t isz, char * li
 }
 
 /* ----------------------------------------------------------------------- */
-/* Recursos del programa                                                    */
+/* Program resources                                                         */
 /* ----------------------------------------------------------------------- */
 
-/* Nunca se copia la carpeta de datos entera. Entra en resources-auto.list (generado):
-     - toda cadena del programa que sea un fichero de la carpeta de datos;
-     - lo que declare resources.list (nombres formados en ejecucion): fichero, carpeta o patron (*, ?, [abc], **);
-     - menos lo que excluya resources-ignore.list (mismo formato; un patron sin '/' vale en cualquier carpeta). */
+/* The data folder is never copied whole. What goes into resources-auto.list (generated):
+     - every string of the program that is a file of the data folder;
+     - what resources.list declares (names built at run time): file, folder or pattern (*, ?, [abc], **);
+     - minus what resources-ignore.list excludes (same format; a pattern without '/' matches in any folder). */
 
 extern unsigned char * string_mem;
 extern int64_t * string_offset;
@@ -351,11 +351,11 @@ typedef struct { char ** v; size_t n, cap; } res_list;
 
 static void res_add( res_list * l, const char * s ) {
     for ( size_t i = 0; i < l->n; i++ ) if ( !strcmp( l->v[i], s ) ) return;
-    if ( l->n == l->cap ) { l->cap = l->cap ? l->cap * 2 : 64; l->v = realloc( l->v, l->cap * sizeof *l->v ); if ( !l->v ) { fprintf( stderr, "bgd3c: sin memoria\n" ); exit( 1 ); } }
+    if ( l->n == l->cap ) { l->cap = l->cap ? l->cap * 2 : 64; l->v = realloc( l->v, l->cap * sizeof *l->v ); if ( !l->v ) { fprintf( stderr, "bgd3c: out of memory\n" ); exit( 1 ); } }
     l->v[l->n++] = dupstr( s );
 }
 
-/* ruta relativa que no sale de la carpeta de datos, con '/' */
+/* relative path that does not leave the data folder, with '/' */
 static int res_norm( const char * in, char * out, size_t size ) {
     while ( in[0] == '.' && ( in[1] == '/' || in[1] == '\\' ) ) in += 2;
     size_t n = strlen( in );
@@ -366,14 +366,14 @@ static int res_norm( const char * in, char * out, size_t size ) {
     return 1;
 }
 
-static int res_kind( const char * data, const char * rel ) {   /* 0 no existe, 1 fichero, 2 carpeta */
+static int res_kind( const char * data, const char * rel ) {   /* 0 does not exist, 1 file, 2 folder */
     char path[8192]; struct stat st;
     snprintf( path, sizeof path, "%s/%s", data, rel );
     if ( stat( path, &st ) ) return 0;
     return S_ISDIR( st.st_mode ) ? 2 : S_ISREG( st.st_mode ) ? 1 : 0;
 }
 
-/* fuentes, salidas de compilacion y las propias listas: no son recursos */
+/* sources, build outputs and the lists themselves: they are not resources */
 static int res_is_source( const char * rel ) {
     static const char * ext[] = { ".prg", ".inc", ".h", ".c", ".dcb3", ".dcb", ".o", NULL };
     const char * b = strrchr( rel, '/' ); b = b ? b + 1 : rel;
@@ -382,10 +382,10 @@ static int res_is_source( const char * rel ) {
     return 0;
 }
 
-static int res_match( const char * pat, const char * s ) {     /* *, ?, [abc] no cruzan '/'; ** si */
+static int res_match( const char * pat, const char * s ) {     /* *, ?, [abc] do not cross '/'; ** does */
     if ( !*pat ) return !*s;
     if ( *pat == '*' && pat[1] == '*' ) {
-        if ( pat[2] == '/' && res_match( pat + 3, s ) ) return 1;       /* "**" + "/" tambien vale por ninguna carpeta */
+        if ( pat[2] == '/' && res_match( pat + 3, s ) ) return 1;       /* "**" + "/" also matches no folder at all */
         return res_match( pat + 2, s ) || ( *s && res_match( pat, s + 1 ) );
     }
     if ( *pat == '*' ) return res_match( pat + 1, s ) || ( *s && *s != '/' && res_match( pat, s + 1 ) );
@@ -402,7 +402,7 @@ static int res_match( const char * pat, const char * s ) {     /* *, ?, [abc] no
     return *pat == *s && res_match( pat + 1, s + 1 );
 }
 
-/* ficheros bajo data/sub (recursivo); con pat, solo los que encajan */
+/* files under data/sub (recursive); with pat, only those that match */
 static int res_walk( res_list * l, const char * data, const char * sub, const char * pat, int depth ) {
     char path[8192]; int found = 0;
     snprintf( path, sizeof path, "%s%s%s", data, *sub ? "/" : "", sub );
@@ -429,7 +429,7 @@ static void res_read_patterns( res_list * l, const char * data, const char * nam
         size_t n = strlen( s ); while ( n && isspace( (unsigned char) s[n - 1] ) ) s[--n] = 0;
         if ( !*s || *s == '#' ) continue;
         if ( res_norm( s, rel, sizeof rel ) ) res_add( l, rel );
-        else fprintf( stderr, "bgd3c: aviso: %s: '%s' ignorado (no es una ruta dentro de la carpeta)\n", name, s );
+        else fprintf( stderr, "bgd3c: warning: %s: '%s' ignored (not a path inside the folder)\n", name, s );
     }
     fclose( f );
 }
@@ -445,15 +445,15 @@ static int res_excluded( const res_list * no, const char * rel ) {
 
 static int res_cmp( const void * a, const void * b ) { return strcmp( *( char * const * ) a, *( char * const * ) b ); }
 
-/* package.ini: datos del paquete. Vive con el juego (no en el proyecto generado); se crea la plantilla al generar para consola si falta, y no se toca mas. */
-/* ID de PS3 al azar ("BGD" + 6 de A-Z0-9). Se escribe una vez en package.ini; no garantiza que sea unico entre todos los juegos. */
+/* package.ini: package data. It lives with the game (not in the generated project); the template is created when generating for a console if missing, and never touched again. */
+/* Random PS3 ID ("BGD" + 6 of A-Z0-9). Written once to package.ini; it is not guaranteed to be unique among all games. */
 static void random_title_id( char id[10] ) {
     static const char abc[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     unsigned char r[6] = { 0 };
     FILE * u = fopen( "/dev/urandom", "rb" );
     size_t got = u ? fread( r, 1, sizeof r, u ) : 0;
     if ( u ) fclose( u );
-    if ( got != sizeof r ) {   /* sin /dev/urandom (Windows) */
+    if ( got != sizeof r ) {   /* no /dev/urandom (Windows) */
         unsigned long long x = ( unsigned long long ) time( NULL ) * 1000003ULL ^ ( unsigned long long ) clock() ^ ( uintptr_t ) &r;
         for ( int i = 0; i < 6; i++ ) { x = x * 6364136223846793005ULL + 1; r[i] = ( unsigned char )( x >> 33 ); }
     }
@@ -462,7 +462,7 @@ static void random_title_id( char id[10] ) {
     id[9] = 0;
 }
 
-/* Carpeta con varios programas: cada uno lleva su <nombre>.package.ini (ID y titulo propios, o se pisarian al instalar). */
+/* Folder with several programs: each one has its <name>.package.ini (own ID and title, or they would overwrite each other when installed). */
 static int count_programs( const char * data ) {
     DIR * d = opendir( data );
     if ( !d ) return 0;
@@ -472,11 +472,13 @@ static int count_programs( const char * data ) {
     return n;
 }
 
-static unsigned ps4_number( const char * id ) {   /* 5 cifras a partir del ID al azar de PS3 */
+static unsigned ps4_number( const char * id ) {   /* 5 digits from the random PS3 ID */
     unsigned long n = 0;
     for ( const char * p = id; *p; p++ ) n = n * 36 + ( unsigned char ) *p;
     return ( unsigned )( n % 100000 );
 }
+
+extern int quiet;
 
 static void write_package_ini( const char * data, const char * title ) {
     char path[8192]; struct stat st;
@@ -487,45 +489,45 @@ static void write_package_ini( const char * data, const char * title ) {
         if ( !stat( path, &st ) ) return;
     }
     FILE * f = fopen( path, "w" );
-    if ( !f ) { fprintf( stderr, "bgd3c: aviso: no puedo crear %s\n", path ); return; }
+    if ( !f ) { fprintf( stderr, "bgd3c: warning: cannot create %s\n", path ); return; }
     char id[10]; random_title_id( id );
     fprintf( f,
-        "# Datos del paquete (.nro, .pkg, .apk). Rellenar; una linea por dato, clave=valor. Vacio = valor por defecto.\n"
-        "# Las rutas son relativas a esta carpeta. Tras cambiarlo basta con volver a compilar.\n\n"
+        "# Package data (.nro, .pkg, .apk). Fill in; one item per line, key=value. Empty = default value.\n"
+        "# Paths are relative to this folder. After changing it, just build again.\n\n"
         "title=%s\n"
         "author=\n"
         "version=1.0\n\n"
-        "# Nintendo Switch: JPG de 256x256\n"
+        "# Nintendo Switch: 256x256 JPG\n"
         "switch_icon=\n\n"
-        "# PlayStation 3: 9 caracteres A-Z 0-9. Debe ser unico entre todos los juegos de la consola: lo decide el autor.\n"
-        "# bgd3c ha puesto uno al azar; cambiarlo por el propio antes de publicar y no cambiarlo despues.\n"
+        "# PlayStation 3: 9 characters A-Z 0-9. It must be unique among all games on the console: the author decides it.\n"
+        "# bgd3c has set a random one; change it to your own before publishing and do not change it afterwards.\n"
         "ps3_title_id=%s\n"
-        "# vacio = UP0001-<title_id>_00-0000000000000000\n"
+        "# empty = UP0001-<title_id>_00-0000000000000000\n"
         "ps3_content_id=\n"
         "ps3_version=01.00\n"
-        "# PNG de 320x176 (ICON0) y de 1920x1080 (PIC1, fondo del menu)\n"
+        "# PNG 320x176 (ICON0) and 1920x1080 (PIC1, menu background)\n"
         "ps3_icon=\n"
         "ps3_background=\n"
-        "# 0 para generar solo el .self\n"
+        "# 0 to build only the .self\n"
         "ps3_pkg=1\n\n"
-        "# PlayStation 4: 4 letras A-Z y 5 cifras, unico; icono PNG de 512x512. Vacio = valor por defecto.\n"
+        "# PlayStation 4: 4 letters A-Z and 5 digits, unique; 512x512 PNG icon. Empty = default value.\n"
         "ps4_title_id=BGDN%05u\n"
         "ps4_version=01.00\n"
         "ps4_icon=\n\n"
-        "# Android. Nombre unico de la app (com.empresa.juego; no cambiarlo despues de publicar) e icono PNG de 512x512\n"
+        "# Android. Unique app name (com.company.game; do not change it after publishing) and 512x512 PNG icon\n"
         "android_package=\n"
         "android_icon=\n"
-        "# numero entero que debe subir en cada version publicada\n"
+        "# integer that must grow with every published version\n"
         "android_version_code=1\n"
-        "# Publicar (bgd3c -t android --release): clave propia. Vacio = ~/.config/bgd3/android.keystore, que se crea la primera vez.\n"
-        "# La contrasena no se escribe aqui: se pide al compilar, o va en la variable BGD_KEYSTORE_PASS\n"
+        "# Publishing (bgd3c -t android --release): your own key. Empty = ~/.config/bgd3/android.keystore, created the first time.\n"
+        "# The password is not written here: it is asked when building, or goes in the BGD_KEYSTORE_PASS variable\n"
         "android_keystore=\n"
         "android_keyalias=bgd3\n"
-        "# vacio = arm64-v8a,armeabi-v7a,x86_64 (menos = compila antes y ocupa menos)\n"
+        "# empty = arm64-v8a,armeabi-v7a,x86_64 (fewer = builds sooner and takes less space)\n"
         "android_abis=\n"
         "android_admob_app_id=\n", title, id, ps4_number( id ) );
     fclose( f );
-    fprintf( stderr, "bgd3c: creada la plantilla %s: rellenar titulo, autor, iconos...\n", path );
+    fprintf( stderr, "bgd3c: template %s created: fill in title, author, icons...\n", path );
 }
 
 static int write_resources( const char * dir, const char * data ) {
@@ -540,7 +542,7 @@ static int write_resources( const char * dir, const char * data ) {
         int ok = strpbrk( e, "*?[" ) ? res_walk( &files, data, "", e, 0 )
                : res_kind( data, e ) == 2 ? res_walk( &files, data, e, NULL, 0 )
                : res_kind( data, e ) == 1 ? ( res_add( &files, e ), 1 ) : 0;
-        if ( !ok ) fprintf( stderr, "bgd3c: aviso: resources.list: '%s' no corresponde a ningun fichero\n", e );
+        if ( !ok ) fprintf( stderr, "bgd3c: warning: resources.list: '%s' does not match any file\n", e );
     }
     size_t from_list = files.n - from_code;
     res_read_patterns( &no, data, "resources-ignore.list" );
@@ -548,16 +550,16 @@ static int write_resources( const char * dir, const char * data ) {
 
     char path[8192]; snprintf( path, sizeof path, "%s/resources-auto.list", dir );
     FILE * f = fopen( path, "w" );
-    if ( !f ) { fprintf( stderr, "bgd3c: no puedo escribir %s\n", path ); return 0; }
+    if ( !f ) { fprintf( stderr, "bgd3c: cannot write %s\n", path ); return 0; }
     size_t out = 0;
     for ( size_t i = 0; i < files.n; i++ ) if ( !res_excluded( &no, files.v[i] ) ) { fprintf( f, "%s\n", files.v[i] ); out++; }
     fclose( f );
-    fprintf( stderr, "bgd3c: %zu recursos (%zu citados en el programa, %zu solo de resources.list, %zu excluidos) de %s\n", out, from_code, from_list, files.n - out, data );
+    if ( !quiet ) fprintf( stderr, "bgd3c: %zu resources (%zu named in the program, %zu only from resources.list, %zu excluded) from %s\n", out, from_code, from_list, files.n - out, data );
     return 1;
 }
 
 /* ----------------------------------------------------------------------- */
-/* Escritura del proyecto                                                  */
+/* Writing the project                                                       */
 /* ----------------------------------------------------------------------- */
 
 static const char * plat_names[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage", NULL };
@@ -566,7 +568,7 @@ int c_project_write( const char * dir, const char * base, const char * platform,
     if ( !platform || !*platform ) platform = "linux";
     int all = !strcmp( platform, "all" ), okp = all;
     for ( int i = 0; plat_names[i]; i++ ) if ( !strcmp( platform, plat_names[i] ) ) okp = 1;
-    if ( !okp ) { fprintf( stderr, "bgd3c: --platform: '%s' desconocida (linux, appimage, windows, macos, android, switch, ps3, ps4, all)\n", platform ); return 0; }
+    if ( !okp ) { fprintf( stderr, "bgd3c: --platform: '%s' unknown (linux, appimage, windows, macos, android, switch, ps3, ps4, all)\n", platform ); return 0; }
 
     char pname[256]; { size_t o = 0; for ( const char * p = base; *p && o + 1 < sizeof pname; p++ ) pname[o++] = ( isalnum( (unsigned char) *p ) || *p == '_' || *p == '-' || *p == '.' || *p == '+' ) ? *p : '_'; pname[o] = 0; if ( !o ) strcpy( pname, "game" ); }
     char cfile[512]; snprintf( cfile, sizeof cfile, "%s.c", base );
@@ -576,21 +578,21 @@ int c_project_write( const char * dir, const char * base, const char * platform,
     char inc[8192], lib[4096], libdir[4096];
     locate_bgdcore( bgdcore, inc, sizeof inc, lib, sizeof lib, libdir, sizeof libdir );
 
-    /* -I para la linea de gcc / make */
+    /* -I for the gcc / make line */
     char incs[8192] = "";
     { char * c = dupstr( inc ); char * save = NULL; for ( char * t = strtok_r( c, ";", &save ); t; t = strtok_r( NULL, ";", &save ) ) { char r[4400]; snprintf( r, sizeof r, "%s-I\"%s\"", incs[0] ? " " : "", t ); strcat( incs, r ); } free( c ); }
 
     char * cm_user = cmake_user_block( dl, nd );
     char * mk_user = make_user_block( dl, nd );
     const char * hostplat = all || !strcmp( platform, "appimage" ) ? "linux" : platform;
-    char * gcc_cmd = manual_cmd( pname, cfile, incs, libdir[0] ? libdir : "<carpeta de libbgd3core>", dl, nd, hostplat );
+    char * gcc_cmd = manual_cmd( pname, cfile, incs, libdir[0] ? libdir : "<libbgd3core folder>", dl, nd, hostplat );
 
     char * lib_f = fwd( lib ), * libdir_f = fwd( libdir ), * data_f = fwd( data ? data : "" );
     const char * is_static = has_ext( lib, ".a" ) && !has_ext( lib, ".dll.a" ) ? "ON" : "OFF";
     char nmods[32]; snprintf( nmods, sizeof nmods, "%d", nd );
-    char usedmods[4096] = ""; { const char * last = ""; for ( int i = 0; i < nd; i++ ) if ( strcmp( last, dl[i].module ) && !strstr( usedmods, dl[i].module ) ) { strcat( usedmods, usedmods[0] ? ", " : "" ); strcat( usedmods, dl[i].module ); last = dl[i].module; } if ( !usedmods[0] ) strcpy( usedmods, "(ningun modulo de terceros)" ); }
+    char usedmods[4096] = ""; { const char * last = ""; for ( int i = 0; i < nd; i++ ) if ( strcmp( last, dl[i].module ) && !strstr( usedmods, dl[i].module ) ) { strcat( usedmods, usedmods[0] ? ", " : "" ); strcat( usedmods, dl[i].module ); last = dl[i].module; } if ( !usedmods[0] ) strcpy( usedmods, "(no third party modules)" ); }
 
-    /* raiz de las fuentes de BGD3: <raiz>/bgdapps/bgdc/templates */
+    /* root of the BGD3 sources: <root>/bgdapps/bgdc/templates */
     char srcroot[4096]; snprintf( srcroot, sizeof srcroot, "%s", BGDC_TEMPLATES_SRC );
     for ( int i = 0; i < 3; i++ ) { char * q = strrchr( srcroot, '/' ); if ( q ) *q = 0; }
 
@@ -629,8 +631,8 @@ int c_project_write( const char * dir, const char * base, const char * platform,
     if ( all || !strcmp( platform, "ps3" ) )     ok &= emit_template( dir, "build-ps3.sh.in", "build-ps3.sh", vars, 1 );
 
     if ( ok ) {
-        fprintf( stderr, "bgd3c: proyecto en %s (CMakeLists.txt, Makefile, README-build.txt%s)\n", dir, all ? ", scripts de todas las plataformas" : "" );
-        if ( !lib[0] ) fprintf( stderr, "bgd3c: aviso: no he encontrado libbgd3core junto a bgd3c; usa --bgdcore <raiz> o cmake -DBGDCORE_ROOT=<raiz> -DBGDCORE_LIBRARY=<fichero>\n" );
+        if ( !quiet ) fprintf( stderr, "bgd3c: project in %s (CMakeLists.txt, Makefile, README-build.txt%s)\n", dir, all ? ", scripts for all platforms" : "" );
+        if ( !lib[0] ) fprintf( stderr, "bgd3c: warning: libbgd3core not found next to bgd3c; use --bgdcore <root> or cmake -DBGDCORE_ROOT=<root> -DBGDCORE_LIBRARY=<file>\n" );
     }
     free( cm_user ); free( mk_user ); free( gcc_cmd ); free( lib_f ); free( libdir_f ); free( data_f );
     return ok;

@@ -62,6 +62,7 @@ int64_t libmod_gfx_load_fpg( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_unload_fpg( INSTANCE * my, int64_t * params ) {
+    if ( !bgc_gfx_grlib_get( params[0] ) ) return 0;
     bgc_gfx_grlib_destroy( params[0] ) ;
     return 1 ;
 }
@@ -83,7 +84,11 @@ int64_t libmod_gfx_fpg_add( INSTANCE * my, int64_t * params ) {
     dest = bgc_gfx_bitmap_clone( orig ) ;
     dest->code = params[1] ;
 
-    return bgc_gfx_grlib_add_map( params[0], dest );
+    if ( bgc_gfx_grlib_add_map( params[0], dest ) == -1 ) {     /* no such library */
+        bgc_gfx_bitmap_destroy( dest );
+        return -1;
+    }
+    return dest->code;
 }
 
  /* --------------------------------------------------------------------------- */

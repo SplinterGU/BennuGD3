@@ -1,7 +1,7 @@
 #!/bin/sh
-# @PROJECT@ - Windows desde Linux con mingw-w64 (ARCH=x86_64 por defecto, o ARCH=i686).
-# libbgd3core: la de BGD3 para ese ARCH, o BGDCORE_ROOT_WINDOWS=<prefijo con include/ y lib/ (o bin/)>.
-# BGD_CONSOLE=1 deja la ventana de consola (say) en el ejecutable.
+# @PROJECT@ - Windows from Linux with mingw-w64 (ARCH=x86_64 by default, or ARCH=i686).
+# libbgd3core: BGD3's for that ARCH, or BGDCORE_ROOT_WINDOWS=<prefix with include/ and lib/ (or bin/)>.
+# BGD_CONSOLE=1 keeps the console window (say) in the executable.
 set -e
 cd "$(dirname "$0")"
 ARCH=${ARCH:-x86_64}

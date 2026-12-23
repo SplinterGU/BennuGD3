@@ -29,6 +29,12 @@
 #ifndef __SCROLL_H
 #define __SCROLL_H
 
+/* flags of bgc_gfx_scroll_start */
+#define BGC_SCROLL_HWRAP        1       /* the graphic repeats horizontally */
+#define BGC_SCROLL_VWRAP        2       /* ... vertically */
+#define BGC_SCROLL_BACK_HWRAP   4       /* the background repeats horizontally */
+#define BGC_SCROLL_BACK_VWRAP   8       /* ... vertically */
+
 #include <bgdcore/export.h>
 #include <bgdcore/instance.h>
 #include <bgdcore/config.h>

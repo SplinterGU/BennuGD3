@@ -57,7 +57,7 @@ int64_t libmod_gfx_map_put_pixel( INSTANCE * my, int64_t * params ) {
     bgc_graph * graph = bgc_gfx_bitmap_get( params[ 0 ], params[ 1 ] );
     if ( !graph ) return 0;
     bgc_gfx_put_pixel( graph, params[ 2 ], params[ 3 ], params[ 4 ] );
-    return 1;
+    return params[2] >= 0 && params[3] >= 0 && params[2] < ( int64_t ) graph->width && params[3] < ( int64_t ) graph->height;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -72,11 +72,11 @@ int64_t libmod_gfx_graphic_set( INSTANCE * my, int64_t * params ) {
 
     switch ( params[2] ) {
         case G_CENTER_X:     /* g_center_x */
-            bgc_gfx_bitmap_set_cpoint( graph, 0, params[3], ( graph->ncpoints ) ? ( graph->cpoints[0].y ) : ( graph->height / 2 ) );
+            bgc_gfx_bitmap_set_cpoint( graph, 0, params[3], ( graph->ncpoints && graph->cpoints[0].y != BGC_CPOINT_UNDEFINED ) ? ( graph->cpoints[0].y ) : ( graph->height / 2 ) );
             return 1;
 
         case G_CENTER_Y:     /* g_center_y */
-            bgc_gfx_bitmap_set_cpoint( graph, 0, ( graph->ncpoints ) ? ( graph->cpoints[0].x ) : ( graph->width / 2 ), params[3] );
+            bgc_gfx_bitmap_set_cpoint( graph, 0, ( graph->ncpoints && graph->cpoints[0].x != BGC_CPOINT_UNDEFINED ) ? ( graph->cpoints[0].x ) : ( graph->width / 2 ), params[3] );
             return 1;
     }
     return 1;
@@ -117,9 +117,6 @@ int64_t libmod_gfx_graphic_info( INSTANCE * my, int64_t * params ) {
 
         case G_HEIGHT:          /* g_height */
             return graph->height;
-
-//        case G_PITCH:           /* g_pitch */
-//            return graph->pitch;
 
         case G_DEPTH:           /* g_depth */
 #ifdef USE_SDL2
@@ -314,7 +311,7 @@ int64_t libmod_gfx_remove_box( INSTANCE * my, int64_t * params ) {
     bgc_graph * graph;
 
     graph = bgc_gfx_bitmap_get( params[0], params[1] );
-    if ( !graph ) return 0;
+    if ( !graph || !bgc_gfx_bitmap_get_cbox( graph, params[2] ) ) return 0;
 
     bgc_gfx_bitmap_remove_cbox( graph, params[2] );
 
@@ -327,7 +324,7 @@ int64_t libmod_gfx_remove_box2( INSTANCE * my, int64_t * params ) {
     bgc_graph * graph;
 
     graph = instance_graph( my );
-    if ( !graph ) return 0;
+    if ( !graph || !bgc_gfx_bitmap_get_cbox( graph, params[0] ) ) return 0;
 
     bgc_gfx_bitmap_remove_cbox( graph, params[0] );
 
@@ -341,7 +338,7 @@ int64_t libmod_gfx_remove_box2( INSTANCE * my, int64_t * params ) {
 int64_t libmod_gfx_map_clear( INSTANCE * my, int64_t * params ) {
     bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( graph ) bgc_gfx_clear( graph );
-    return 1;
+    return graph != NULL;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -349,7 +346,7 @@ int64_t libmod_gfx_map_clear( INSTANCE * my, int64_t * params ) {
 int64_t libmod_gfx_map_clear2( INSTANCE * my, int64_t * params ) {
     bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( graph ) bgc_gfx_clear_as( graph, params[2] );
-    return 1;
+    return graph != NULL;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -364,7 +361,7 @@ int64_t libmod_gfx_map_clear3( INSTANCE * my, int64_t * params ) {
         region.y2 = MAX( params[3], params[5] );
         bgc_gfx_clear_region( graph, &region );
     }
-    return 1;
+    return graph != NULL;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -379,7 +376,7 @@ int64_t libmod_gfx_map_clear4( INSTANCE * my, int64_t * params ) {
         region.y2 = MAX( params[3], params[5] );
         bgc_gfx_clear_region_as( graph, &region, params[6] );
     }
-    return 1;
+    return graph != NULL;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -422,7 +419,7 @@ int64_t libmod_gfx_map_put( INSTANCE * my, int64_t * params ) {
 
     if ( !dest || !orig ) return 0;
 
-    bgc_gfx_shader_activate( bgc_gfx_map_shader );
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit(    dest,
                 NULL,
@@ -458,7 +455,7 @@ int64_t libmod_gfx_map_put2( INSTANCE * my, int64_t * params ) {
     bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
     if ( !dest || !orig ) return 0;
 
-    bgc_gfx_shader_deactivate();
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit( dest,       // dest
              NULL,       // clip
@@ -479,6 +476,7 @@ int64_t libmod_gfx_map_put2( INSTANCE * my, int64_t * params ) {
              BGC_BLEND_DISABLED,
              NULL
          );
+    bgc_gfx_shader_deactivate();
 
     return 1;
 }
@@ -493,7 +491,7 @@ int64_t libmod_gfx_map_put3( INSTANCE * my, int64_t * params ) {
     bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
     if ( !dest || !orig ) return 0;
 
-    bgc_gfx_shader_deactivate();
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit( dest,       // dest
              NULL,       // clip
@@ -514,6 +512,7 @@ int64_t libmod_gfx_map_put3( INSTANCE * my, int64_t * params ) {
              params[14], // blend_mode
              NULL
          );
+    bgc_gfx_shader_deactivate();
 
     return 1;
 }
@@ -537,7 +536,7 @@ int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
     custom_blendmode.eq_rgb     = params[19];
     custom_blendmode.eq_alpha   = params[20];
 
-    bgc_gfx_shader_deactivate();
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit( dest,       // dest
              NULL,       // clip
@@ -558,6 +557,7 @@ int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
              params[14], // blend_mode
              &custom_blendmode
          );
+    bgc_gfx_shader_deactivate();
 
     return 1;
 }
@@ -584,7 +584,7 @@ int64_t libmod_gfx_map_set_name( INSTANCE * my, int64_t * params ) {
         graph->name[sizeof( graph->name )-1] = 0;
     }
     string_discard( params[2] );
-    return 0;
+    return graph != NULL;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -652,7 +652,7 @@ static int64_t __libmod_gfx_map_block_copy(
     clip.x2 = dest_x + w - 1;
     clip.y2 = dest_y + h - 1;
 
-    bgc_gfx_shader_deactivate();
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit(    dest,
                 &clip,
@@ -673,6 +673,7 @@ static int64_t __libmod_gfx_map_block_copy(
                 blend_mode,
                 custom_blendmode
             );
+    bgc_gfx_shader_deactivate();
     return 1;
 }
 

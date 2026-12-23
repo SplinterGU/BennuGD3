@@ -1,9 +1,9 @@
 #!/bin/sh
 # @PROJECT@ - macOS.
-#   En un Mac:               ./build-macos.sh                (ARCHS="arm64;x86_64" para binario universal)
-#   Desde Linux (osxcross):  OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64)
-#                            OSXCROSS_ARCH=arm64: SDK 12.3; el .app hay que firmarlo después para que macOS lo abra
-# Hace falta libbgd3core para macOS: BGDCORE_ROOT_MACOS=<prefijo o carpeta de build>.
+#   On macOS:                 ./build-macos.sh                (ARCHS="arm64;x86_64" for a universal binary)
+#   From Linux (osxcross):    OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64)
+#                             OSXCROSS_ARCH=arm64: SDK 12.3; the .app must be signed afterward for macOS to open it
+#   libbgd3core is required for macOS: BGDCORE_ROOT_MACOS=<prefix or build directory>.
 set -e
 cd "$(dirname "$0")"
 BUILDS="@BGDCORE_LIBDIR@/../.."

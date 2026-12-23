@@ -167,8 +167,6 @@ build_target() {
                 COMPILER=""
                 SDL2GPUDIR="../../vendor/sdl-gpu/build/$ENV{TARGET}"
                 STATIC_ENABLED=1 # force STATIC
-                # video Theora desactivado: libvorbis (theoraplay) y libvorbisidec/Tremor (SDL2_mixer de devkitPro) chocan al enlazar
-                MISC_FLAGS+=" -DBGDCORE_VIDEO=OFF"
                 if [ "$MSYSTEM" = "" ]; then
                     # linux
                     CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DBUILD_TARGET=interpreter"

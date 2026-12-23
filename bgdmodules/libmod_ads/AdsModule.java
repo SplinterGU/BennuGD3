@@ -17,8 +17,8 @@ import com.google.android.gms.ads.rewarded.RewardItem;
 
 public class AdsModule {
     private static Activity activity;
-    private static InterstitialAd mInterstitialAd;
-    private static RewardedAd mRewardedAd;
+    private static volatile InterstitialAd mInterstitialAd;
+    private static volatile RewardedAd mRewardedAd;
     private static AdView bannerAd;
     private static ConsentInformation consentInformation;
     private static final String TAG = "AdsModule";
@@ -37,6 +37,9 @@ public class AdsModule {
     public static final int EVENT_CONSENT_ERROR = 7;
     public static final int EVENT_CONSENT_FORM_DISMISSED = 8;
     public static final int EVENT_CONSENT_FORM_ERROR = 9;
+    public static final int EVENT_INTERSTITIAL_LOADED = 10;
+    public static final int EVENT_INTERSTITIAL_LOAD_FAILED = 11;
+    public static final int EVENT_REWARDED_LOAD_FAILED = 12;
 
     // Método para inicializar con la actividad de SDL2
     public static void initialize(Activity act) {
@@ -153,9 +156,11 @@ public class AdsModule {
     // --- Interstitial ---
 
     public static void loadInterstitial(String adUnitId) {
-        // ... (existing code)
         activity.runOnUiThread(() -> {
-            if (!allowed()) return;
+            if (!allowed()) {
+                events.add(EVENT_INTERSTITIAL_LOAD_FAILED);
+                return;
+            }
 
             AdRequest adRequest = new AdRequest.Builder().build();
 
@@ -164,6 +169,7 @@ public class AdsModule {
                         @Override
                         public void onAdLoaded(@NonNull InterstitialAd interstitialAd) {
                             mInterstitialAd = interstitialAd;
+                            events.add(EVENT_INTERSTITIAL_LOADED);
 
                             mInterstitialAd.setFullScreenContentCallback(new FullScreenContentCallback() {
                                 @Override
@@ -191,17 +197,19 @@ public class AdsModule {
                         @Override
                         public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
                             mInterstitialAd = null;
+                            events.add(EVENT_INTERSTITIAL_LOAD_FAILED);
                         }
                     });
         });
     }
 
     public static boolean showInterstitial() {
-        if (mInterstitialAd != null) {
-            activity.runOnUiThread(() -> mInterstitialAd.show(activity));
-            return true;
-        }
-        return false;
+        // se saca aqui: la tarea del hilo de interfaz no puede encontrarlo ya a null, ni mostrarlo dos veces
+        InterstitialAd ad = mInterstitialAd;
+        if (ad == null) return false;
+        mInterstitialAd = null;
+        activity.runOnUiThread(() -> ad.show(activity));
+        return true;
     }
 
     public static boolean isInterstitialLoaded() {
@@ -212,15 +220,16 @@ public class AdsModule {
 
     public static void loadRewarded(String adUnitId) {
         activity.runOnUiThread(() -> {
-            if (!allowed()) return;
+            if (!allowed()) {
+                events.add(EVENT_REWARDED_LOAD_FAILED);
+                return;
+            }
             AdRequest adRequest = new AdRequest.Builder().build();
             RewardedAd.load(activity, adUnitId, adRequest,
                     new RewardedAdLoadCallback() {
                         @Override
                         public void onAdFailedToLoad(@NonNull LoadAdError loadAdError) {
-                            if (mRewardedAd == null) { // Only clear if we were expecting this one
-                                // ...
-                            }
+                            events.add(EVENT_REWARDED_LOAD_FAILED);
                         }
 
                         @Override
@@ -254,22 +263,21 @@ public class AdsModule {
         });
     }
 
-    public static void showRewarded() {
-        if (mRewardedAd != null) {
-            activity.runOnUiThread(() -> {
-                RewardedAd adToShow = mRewardedAd;
-                mRewardedAd = null; // Clear from "ready to show" immediately
-                adToShow.show(activity, new OnUserEarnedRewardListener() {
-                    @Override
-                    public void onUserEarnedReward(@NonNull RewardItem rewardItem) {
-                        events.add(EVENT_REWARDED_EARNED);
-                    }
-                });
-            });
-        }
+    public static boolean showRewarded() {
+        // como showInterstitial: se saca antes de encolar la tarea
+        RewardedAd ad = mRewardedAd;
+        if (ad == null) return false;
+        mRewardedAd = null;
+        activity.runOnUiThread(() -> ad.show(activity, new OnUserEarnedRewardListener() {
+            @Override
+            public void onUserEarnedReward(@NonNull RewardItem rewardItem) {
+                events.add(EVENT_REWARDED_EARNED);
+            }
+        }));
+        return true;
     }
 
-    public static boolean isRewardedLoaded() {
+public static boolean isRewardedLoaded() {
         return mRewardedAd != null;
     }
 

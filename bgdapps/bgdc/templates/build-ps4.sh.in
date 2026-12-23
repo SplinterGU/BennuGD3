@@ -1,9 +1,9 @@
 #!/bin/sh
-# @PROJECT@ - PlayStation 4. Genera el .pkg; titulo, ID e icono en package.ini (carpeta del juego).
-#   ./build-ps4.sh                        con Vulkan (la GPU); necesita scripts/bgd3/native/ps4_vulkan/build.sh de BGD3
-#   PS4_RENDERER=software ./build-ps4.sh  SDL_Renderer por software (build.sh ps4 de BGD3)
-#   BGDCORE_ROOT_PS4=<carpeta>            otra libbgd3core
-# Con Vulkan, si el juego falla queda anotado en la consola en /data/<title id>/crash.log
+# @PROJECT@ - PlayStation 4. Builds the .pkg; title, ID and icon in package.ini (game folder).
+#   ./build-ps4.sh                        with Vulkan (the GPU); needs BGD3's scripts/bgd3/native/ps4_vulkan/build.sh
+#   PS4_RENDERER=software ./build-ps4.sh  software SDL_Renderer (BGD3's build.sh ps4)
+#   BGDCORE_ROOT_PS4=<dir>                another libbgd3core
+# With Vulkan, if the game fails it is written on the console to /data/<title id>/crash.log
 set -e
 cd "$(dirname "$0")"
 BUILDS="@BGDCORE_LIBDIR@/../.."
@@ -11,7 +11,7 @@ ROOT=${BGDCORE_ROOT_PS4:-}
 if [ -z "$ROOT" ]; then
     if [ "$PS4_RENDERER" = software ]; then ROOT=$BUILDS/x86_64-pc-freebsd-elf; else ROOT=$BUILDS/x86_64-ps4-elf-vulkan; fi
 fi
-[ -d "$ROOT" ] || { echo "no existe $ROOT: construye libbgd3core para PS4 (ver la cabecera de este script)" >&2; exit 1; }
+[ -d "$ROOT" ] || { echo "$ROOT does not exist: build libbgd3core for PS4 (see the header of this script)" >&2; exit 1; }
 ROOT=$(cd "$ROOT" && pwd)
 
 if [ -f "$ROOT/bgdn-ps4-vulkan.env" ]; then
@@ -24,7 +24,7 @@ else
     export OPENORBIS=${OPENORBIS:-/opt/pacbrew/ps4/openorbis}
     export OO_PS4_TOOLCHAIN=$OPENORBIS
     LIB=$OPENORBIS/usr/lib
-    # Lo que libbgd3core necesita (SDL2 de PacBrew y sus dependencias). PS4_EXTRA_LIBS lo sustituye.
+    # What libbgd3core needs (PacBrew's SDL2 and its dependencies). PS4_EXTRA_LIBS replaces it.
     EXTRA=${PS4_EXTRA_LIBS:--L$LIB;theoradec;SDL2_mixer;vorbisfile;vorbis;ogg;modplug;mpg123;opusfile;opus;FLAC;c++;SDL2_image;png16;jpeg;webp;SDL2;samplerate;z;m;pthread;SceSystemService;SceSysUtil;SceSysmodule;SceUserService;SceAudioOut;ScePad;SceKeyboard;SceMouse;ScePigletv2VSH}
     B=build-ps4-software
     sh ./fresh.sh $B

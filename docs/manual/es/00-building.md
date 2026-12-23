@@ -1,0 +1,183 @@
+# 0. Instalar y compilar BGD3
+
+BGD3 se compila desde sus fuentes en **Linux x86_64** (probado en Manjaro); las demás plataformas se compilan de forma cruzada desde él. macOS también puede compilar para sí mismo.
+
+| Pieza | Qué es | Dónde está |
+|---|---|---|
+| `bgd3c` | Compilador; siempre se ejecuta en tu equipo | `build/linux-gnu/bin` |
+| `bgd3i` | Intérprete | `build/<triplete>/bin` |
+| `bgd3` | Lanzador | `build/linux-gnu/bin` |
+| `libbgd3core` | El motor; lo único contra lo que enlaza un programa nativo | `build/<triplete>/bin` |
+
+Cada plataforma necesita su propia `libbgd3core`, así que hay que compilarla una vez.
+
+## 0.1 Linux
+
+```sh
+git clone --recursive https://github.com/SplinterGU/BennuGD3.git
+cd BennuGD3                       # si clonaste sin --recursive: git submodule update --init
+sudo pacman -S git cmake make gcc pkgconf curl zlib sdl2 sdl2_image sdl2_mixer libtheora libogg libvorbis vulkan-headers
+cd vendor && ./build-sdl-gpu.sh linux && cd ..
+./build.sh linux
+export PATH=$PATH:$PWD/build/linux-gnu/bin
+```
+
+Los nombres de los paquetes son los de Arch; usa los equivalentes de tu distribución. `scripts/bgd3/setup.sh` dice qué falta, y con `--install` lo instala (`scripts/bgd3/setup.sh --install linux windows`).
+
+La primera compilación en Linux descarga y compila su propio SDL2 (`vendor/build-sdl2.sh`), porque muchas distribuciones solo ofrecen `sdl2-compat`. SDL2_image y SDL2_mixer son los del sistema.
+
+Compruébalo:
+
+```sh
+printf 'import "libmod_misc";\nprocess main()\nbegin\n    say("hello BGD3");\nend\n' > hello.prg
+bgd3c hello.prg && bgd3i hello.dcb3
+```
+
+## 0.2 Otras plataformas
+
+Compila primero Linux: aporta `bgd3c`. Ejecuta las órdenes desde la raíz del repositorio.
+
+| Plataforma | Antes, SDL_gpu | Motor | Salida |
+|---|---|---|---|
+| Windows 64 | `build-sdl-gpu.sh windows` | `./build.sh windows` | `build/x86_64-w64-mingw32` |
+| Windows 32 | `build-sdl-gpu.sh windows32` | `./build.sh windows32` | `build/i686-w64-mingw32` |
+| Android (4 ABI) | ver [0.3](#03-android) | `./build.sh android` | `build/<triplete>` |
+| Switch | `build-sdl-gpu.sh switch` | `./build.sh switch` | `build/aarch64-none-elf` |
+| PS3 | no se usa | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
+| PS4 | lo compila `build.sh` | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
+| macOS (en un Mac) | no se usa | `./build.sh macosx` | `build/macos-arm64` |
+| macOS (osxcross) | `build-sdl-gpu.sh macosx` | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+
+`build-sdl-gpu.sh` se ejecuta dentro de `vendor/` (`cd vendor && ./build-sdl-gpu.sh windows && cd ..`), una vez por plataforma y de nuevo cuando cambie `vendor/sdl-gpu`.
+
+Qué necesita cada plataforma:
+
+| Plataforma | Requisitos |
+|---|---|
+| Windows | `mingw-w64-gcc` y los paquetes mingw de SDL2, SDL2_image, SDL2_mixer, libtheora, libvorbis, libogg, zlib y pkg-config; `wine` para probarlo |
+| Android | NDK 27.0.12077973, SDK (`android-36`, build-tools 35 o posterior, platform-tools) y JDK 17 |
+| Switch | devkitPro: devkitA64, libnx y los portlibs de Switch (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
+| PS3 | ps3dev/PSL1GHT con los portlibs del PPU, y el parche `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch` |
+| PS4 | OpenOrbis y ps4-kit: ejecuta una vez `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` (descarga más de 1 GB) |
+| AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) en el `PATH`; usa el [runtime](https://github.com/AppImage/type2-runtime/releases) de `~/.local/share/appimage/runtime-x86_64` o lo descarga |
+| macOS (en un Mac) | Las herramientas de línea de órdenes de Xcode y `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
+| macOS (osxcross) | osxcross con el SDK 10.10 y los paquetes de MacPorts de SDL2, image, mixer, ogg, vorbis y theora |
+
+Variables, solo para las *toolchains* que tengas (en `~/.profile`, con tus rutas):
+
+```sh
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk      # Android: JDK 17, aunque el predeterminado sea otro
+export PATH=$JAVA_HOME/bin:$PATH
+export ANDROID_HOME=$HOME/Android/Sdk
+export ANDROID_NDK=$ANDROID_HOME/ndk/27.0.12077973
+export DEVKITPRO=/opt/devkitpro
+export PS3DEV=/usr/local/ps3dev
+export PSL1GHT=$PS3DEV
+export PATH=$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin
+export OSXCROSS=/opt/osxcross
+export SDKROOT=$OSXCROSS/target/SDK/MacOSX10.10.sdk
+export PATH=$PATH:$OSXCROSS/target/bin
+```
+
+**Preparar AppImage.** Las dos herramientas van en tu carpeta, sin `sudo`:
+
+```sh
+mkdir -p ~/.local/bin ~/.local/share/appimage
+curl -fL -o ~/.local/bin/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+curl -fL -o ~/.local/share/appimage/runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+chmod +x ~/.local/bin/appimagetool        # ~/.local/bin tiene que estar en el PATH
+```
+
+## 0.3 Android
+
+Los componentes del SDK se instalan con `sdkmanager "platforms;android-36" "build-tools;36.0.0"`.
+
+En este orden, una vez, y de nuevo cuando cambien las fuentes:
+
+```sh
+./vendor/build-android-deps.sh        # SDL2, image, mixer, ogg, vorbis, theora
+cd vendor
+for t in armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
+    ./build-sdl-gpu.sh $t vulkan
+done
+cd ..
+./build.sh android
+./build.sh linux
+```
+
+Después:
+
+```sh
+bgd3c -t android game.prg             # APK de depuración
+bgd3c -t android --release game.prg   # APK y AAB firmados
+adb install -r out/android/game.apk
+```
+
+* **Firma.** La primera vez con `--release` sin `android_keystore` se crea `~/.config/bgd3/android.keystore` y se pide una contraseña. Guarda copia de ambas: sin ellas no se puede actualizar lo ya publicado. La contraseña puede darse en `BGD_KEYSTORE_PASS` (`BGD_KEY_PASS` si la de la clave es otra).
+* **En el juego.** La pantalla es siempre completa; el botón atrás llega como `_ESC`; `say` sale en `adb logcat -s bgd3`; pon `screen.scale_resolution_aspectratio = SRA_PRESERVE` para mantener las proporciones.
+* **ABI.** Los APK llevan `arm64-v8a`, `armeabi-v7a` y `x86_64`; `ANDROID_ABI=arm64-v8a` compila solo una, para probar más rápido.
+* **Gradle** se usa con anuncios, compras o `--release`; la primera vez descarga sus dependencias.
+* **Tu propia clave.** `android_keystore` (ruta absoluta o relativa al juego) y `android_keyalias` en `package.ini` eligen otra, que debe existir:
+
+  ```sh
+  keytool -genkeypair -keystore game.keystore -alias bgd3 -keyalg RSA -keysize 2048 -validity 10000
+  ```
+
+  No hace falta cuenta de Google para firmar ni para instalar un APK. No subas una clave a un repositorio.
+* **Dentro del APK.** Un juego nativo lleva el motor dentro de `libmain.so`; SDL y las bibliotecas de imagen, sonido y vídeo van aparte. Solo entran los recursos del programa (ver [paquetes](04-tools.md#45-paquetes)).
+* **Android 15 o posterior.** La ventana deja libre el sitio de las barras del sistema y del recorte de la cámara. El gesto atrás mantiene `_ESC` durante 100 ms.
+* **Publicar en Google Play** exige una cuenta de desarrollador (pago único). Pon tus `android_package`, `title`, icono, `android_version_code` (mayor en cada versión) e ID de AdMob, y sube el `.aab` de `--release`.
+
+| Problema | Causa |
+|---|---|
+| Falta la plataforma `android-36` | Instálala con `sdkmanager` |
+| Falla la compilación | El detalle está en `build.log` del proyecto generado |
+| El juego no encuentra un archivo | Añádelo a `resources.list` |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Cambió la clave (depuración y `--release` usan distintas): desinstala antes, se pierden sus datos |
+
+## 0.4 El motor para otros usos
+
+**Un programa en C para otra plataforma.** El C de `bgd3c -t c` no depende de la plataforma: genéralo una vez y compílalo con el compilador de destino, usando el `config.h` y la `libbgd3core` de esa plataforma.
+
+```sh
+bgd3c -t c -o game.c game.prg
+x86_64-w64-mingw32-gcc -O2 -Ibgdcore/include -Ibuild/x86_64-w64-mingw32/bgdcore/include game.c -o game.exe \
+    -Lbuild/x86_64-w64-mingw32/bin -lbgd3core -lm
+```
+
+**Un SDK instalado.** `bgdcore` puede compilarse solo e instalarse (cabeceras, `config.h`, biblioteca y `bgdcore.pc`), que es lo que necesita un proyecto externo. El `pkg-config` de mingw ignora `PKG_CONFIG_PATH`: usa `PKG_CONFIG_PATH_CUSTOM`.
+
+```sh
+cmake -S bgdcore -B tmp/core_win64 -DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/Toolchains/Toolchain-cross-mingw32-linux.cmake \
+      -DTARGET=x86_64-w64-mingw32 -DCOMPILER=-MINGW -DBGDCORE_BUILD_TESTS=OFF -DBGDCORE_BUILD_EXAMPLES=OFF \
+      -DBGDCORE_SHARED=ON -DBGDCORE_GFX_BACKEND=SDL_GPU -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/tmp/sdk_win64
+cmake --build tmp/core_win64 -j8 && cmake --install tmp/core_win64
+PKG_CONFIG_PATH_CUSTOM=$PWD/tmp/sdk_win64/lib/pkgconfig \
+    x86_64-w64-mingw32-gcc game.c -o game.exe $(x86_64-w64-mingw32-pkg-config --cflags --libs bgdcore)
+```
+
+**Otra biblioteca.** `BGDCORE_ROOT_WINDOWS`, `_ANDROID`, `_SWITCH`, `_PS3` y `_MACOS` hacen que `bgd3c -t` use la `libbgd3core` de otra carpeta.
+
+**Probar programas de Windows con wine.**
+
+```sh
+cp build/x86_64-w64-mingw32/bin/*.exe build/x86_64-w64-mingw32/bin/*.dll dir/
+scripts/bgd3/cross/mingw_deps.sh x86_64-w64-mingw32 dir     # añade las DLL que piden
+cd dir && wine bgd3c.exe game.prg -o game.dcb3 && wine bgd3i.exe game.dcb3
+```
+
+## 0.5 Volver a compilar
+
+```sh
+./build.sh linux clean                # borra build/linux-gnu y lo compila de nuevo
+```
+
+CMake guarda las rutas de cada *toolchain*: si las cambias, compila con `clean` (en PS4, borra `build/x86_64-ps4-elf-vulkan`). Después de editar un `.bgdn` o una plantilla de paquete, ejecuta otra vez `./build.sh linux`: `bgd3c` usa las copias de su compilación.
+
+## 0.6 Límites
+
+* Las carpetas `build/<triplete>` solo funcionan junto a las fuentes. Para llevar el motor a otro sitio, instálalo con `cmake --install`.
+* En un equipo Windows no se admite `bgd3c -t`; usa WSL.
+* Los paquetes de Linux necesitan una glibc al menos tan nueva como la del equipo que los compila.
+
+Sigue en: [el lenguaje](01-language.md), [programar en C](03-c.md) o [herramientas y paquetes](04-tools.md).

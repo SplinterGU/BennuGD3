@@ -379,9 +379,9 @@ static int64_t _joy_query_button( int64_t joy, int64_t button ) {
             case SDL_CONTROLLER_BINDTYPE_AXIS:
                 value = SDL_JoystickGetAxis(joystick, bind->in.axis.axis );
                 if (bind->in.axis.axis_min < bind->in.axis.axis_max) {
-                    if ( value >= bind->in.axis.axis_min && value <= bind->in.axis.axis_max ) value = value >= bind->in.axis.threshold;
+                    value = value >= bind->in.axis.axis_min && value <= bind->in.axis.axis_max && value >= bind->in.axis.threshold;
                 } else {
-                    if ( value >= bind->in.axis.axis_max && value <= bind->in.axis.axis_min ) value = value <= bind->in.axis.threshold;
+                    value = value >= bind->in.axis.axis_max && value <= bind->in.axis.axis_min && value <= bind->in.axis.threshold;
                 }
                 break;
 

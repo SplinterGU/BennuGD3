@@ -31,6 +31,7 @@
 
 /* ----------------------------------------------------------------- */
 
+#include <bgdcore/bgload.h>
 #include "bgddl.h"
 #include "libmod_misc.h"
 
@@ -42,6 +43,9 @@
 
 DLCONSTANT  __bgdexport( libmod_misc, constants_def)[] =
 {
+    /* result of a load in the background, while it is not finished */
+    { "LOAD_WAITING"                , TYPE_INT      , BGC_LOAD_WAITING          },
+
     /* Crypt */
     { "CRYPT_NONE"                  , TYPE_QWORD    , BGC_CRYPT_NONE            },
     { "CRYPT_DES"                   , TYPE_QWORD    , BGC_CRYPT_DES             },
@@ -361,6 +365,23 @@ DLSYSFUNCS  __bgdexport( libmod_misc, functions_exports)[] =
     FUNC( "CHR"                     , "I"           , TYPE_STRING       , libmod_misc_string_chr                    ),
     FUNC( "TRIM"                    , "S"           , TYPE_STRING       , libmod_misc_string_trim                   ),
     FUNC( "STRREV"                  , "S"           , TYPE_STRING       , libmod_misc_string_strrev                 ),
+    FUNC( "UTF8_TO_LATIN1"          , "S"           , TYPE_STRING       , libmod_misc_string_utf8_to_latin1        ),
+    FUNC( "LATIN1_TO_UTF8"          , "S"           , TYPE_STRING       , libmod_misc_string_latin1_to_utf8        ),
+    FUNC( "UTF8_LEN"                      , "S"                 , TYPE_INT            , libmod_misc_string_utf8_len               ),
+    FUNC( "UTF8_SUBSTR"                   , "SII"               , TYPE_STRING         , libmod_misc_string_utf8_substr            ),
+    FUNC( "UTF8_SUBSTR"                   , "SI"                , TYPE_STRING         , libmod_misc_string_utf8_substr2           ),
+    FUNC( "UTF8_FIND"                     , "SS"                , TYPE_INT            , libmod_misc_string_utf8_find              ),
+    FUNC( "UTF8_FIND"                     , "SSI"               , TYPE_INT            , libmod_misc_string_utf8_findfrom          ),
+    FUNC( "UTF8_RFIND"                    , "SS"                , TYPE_INT            , libmod_misc_string_utf8_rfind             ),
+    FUNC( "UTF8_RFIND"                    , "SSI"               , TYPE_INT            , libmod_misc_string_utf8_rfindfrom         ),
+    FUNC( "UTF8_ASC"                      , "S"                 , TYPE_INT            , libmod_misc_string_utf8_asc               ),
+    FUNC( "UTF8_CHR"                      , "I"                 , TYPE_STRING         , libmod_misc_string_utf8_chr               ),
+    FUNC( "UTF8_UCASE"                    , "S"                 , TYPE_STRING         , libmod_misc_string_utf8_upper             ),
+    FUNC( "UTF8_LCASE"                    , "S"                 , TYPE_STRING         , libmod_misc_string_utf8_lower             ),
+    FUNC( "UTF8_LPAD"                     , "SI"                , TYPE_STRING         , libmod_misc_string_utf8_lpad              ),
+    FUNC( "UTF8_RPAD"                     , "SI"                , TYPE_STRING         , libmod_misc_string_utf8_rpad              ),
+    FUNC( "UTF8_STRREV"                   , "S"                 , TYPE_STRING         , libmod_misc_string_utf8_strrev            ),
+    FUNC( "UTF8_STRTOK"                   , "SS"                , TYPE_STRING         , libmod_misc_string_utf8_tok               ),
     FUNC( "FORMAT"                  , "I"           , TYPE_STRING       , libmod_misc_string_formatI                ),
     FUNC( "FORMAT"                  , "D"           , TYPE_STRING       , libmod_misc_string_formatF                ),
     FUNC( "FORMAT"                  , "DI"          , TYPE_STRING       , libmod_misc_string_formatFI               ),

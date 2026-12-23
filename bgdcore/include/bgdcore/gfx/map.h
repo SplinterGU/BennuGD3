@@ -59,7 +59,6 @@ BGC_END_DECLS
 #define BGC_G_X_CENTER  2
 #define BGC_G_CENTER_Y  3
 #define BGC_G_Y_CENTER  3
-#define BGC_G_PITCH     4
 #define BGC_G_DEPTH     5
 
 /* limpiar el gráfico (bgc_gfx_clear en C) */

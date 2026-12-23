@@ -36,7 +36,7 @@ if (LIBRARY_BUILD_TYPE STREQUAL "STATIC")
 
     if(NINTENDO_SWITCH)
         set(OGL_LIB -lglad -lEGL -lGLESv2 -lglapi -ldrm_nouveau -lnx -lm)
-        set(OTHER_LIBS -lpng -ljpeg -lwebp -lmpg123 -lmodplug -lopusfile -lopus -lvorbisfile -lvorbis -logg)
+        set(OTHER_LIBS -lpng -ljpeg -lwebp -lmpg123 -lmodplug -lopusfile -lopus -lvorbisidec -logg)
     endif()
 
     if(PS3_PPU)

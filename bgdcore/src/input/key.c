@@ -88,25 +88,25 @@ static int64_t equivs[] = {
     SDL_SCANCODE_AC_BACK,       1,      /* boton atras: como _ESC */
 #endif
     SDL_SCANCODE_1,             2,
-    SDL_SCANCODE_KP_1,          2,
+    SDL_SCANCODE_KP_1,          106,
     SDL_SCANCODE_2,             3,
-    SDL_SCANCODE_KP_2,          3,
+    SDL_SCANCODE_KP_2,          107,
     SDL_SCANCODE_3,             4,
-    SDL_SCANCODE_KP_3,          4,
+    SDL_SCANCODE_KP_3,          108,
     SDL_SCANCODE_4,             5,
-    SDL_SCANCODE_KP_4,          5,
+    SDL_SCANCODE_KP_4,          104,
     SDL_SCANCODE_5,             6,
-    SDL_SCANCODE_KP_5,          6,
+    SDL_SCANCODE_KP_5,          76,
     SDL_SCANCODE_6,             7,
-    SDL_SCANCODE_KP_6,          7,
+    SDL_SCANCODE_KP_6,          105,
     SDL_SCANCODE_7,             8,
-    SDL_SCANCODE_KP_7,          8,
+    SDL_SCANCODE_KP_7,          101,
     SDL_SCANCODE_8,             9,
-    SDL_SCANCODE_KP_8,          9,
+    SDL_SCANCODE_KP_8,          102,
     SDL_SCANCODE_9,             10,
-    SDL_SCANCODE_KP_9,          10,
+    SDL_SCANCODE_KP_9,          103,
     SDL_SCANCODE_0,             11,
-    SDL_SCANCODE_KP_0,          11,
+    SDL_SCANCODE_KP_0,          109,
     SDL_SCANCODE_MINUS,         12,
     SDL_SCANCODE_EQUALS,        13,
     SDL_SCANCODE_BACKSPACE,     14,
@@ -124,7 +124,7 @@ static int64_t equivs[] = {
     SDL_SCANCODE_LEFTBRACKET,   26,
     SDL_SCANCODE_RIGHTBRACKET,  27,
     SDL_SCANCODE_RETURN,        28,
-    SDL_SCANCODE_KP_ENTER,      28,
+    SDL_SCANCODE_KP_ENTER,      100,
 
     // 29 is CTRL
 
@@ -151,11 +151,11 @@ static int64_t equivs[] = {
     SDL_SCANCODE_M,             50,
     SDL_SCANCODE_COMMA,         51,
     SDL_SCANCODE_PERIOD,        52,
-    SDL_SCANCODE_KP_PERIOD,     52,
+    SDL_SCANCODE_KP_PERIOD,     110,
     SDL_SCANCODE_SLASH,         53,
-    SDL_SCANCODE_KP_DIVIDE,     53,
+    SDL_SCANCODE_KP_DIVIDE,     111,
     SDL_SCANCODE_RSHIFT,        54,
-    SDL_SCANCODE_PRINTSCREEN,   55,
+    SDL_SCANCODE_PRINTSCREEN,   112,
     SDL_SCANCODE_KP_MULTIPLY,   55,
     SDL_SCANCODE_SYSREQ,        55,
 
@@ -181,7 +181,7 @@ static int64_t equivs[] = {
     SDL_SCANCODE_KP_MINUS,      74,
     SDL_SCANCODE_LEFT,          75,
 
-    // 76 is CENTER (missing ?)
+    // 76 is the 5 of the number pad (C_CENTER)
 
     SDL_SCANCODE_RIGHT,         77,
     SDL_SCANCODE_KP_PLUS,       78,

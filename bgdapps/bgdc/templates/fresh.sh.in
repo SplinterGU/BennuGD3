@@ -1,5 +1,5 @@
 #!/bin/sh
-# Si el proyecto se ha movido o copiado, la cache de CMake apunta a la carpeta vieja y la compilacion falla: se quita la
-# cache (solo eso: se vuelve a generar). Uso: sh fresh.sh <carpeta de build>
+# If the project has been moved or copied, the CMake cache points to the old folder and the build fails: the
+# cache is removed (only that: it is generated again). Usage: sh fresh.sh <build folder>
 old=$(sed -n 's/^CMAKE_CACHEFILE_DIR:INTERNAL=//p' "$1/CMakeCache.txt" 2>/dev/null)
 [ -z "$old" ] || [ "$old" -ef "$1" ] || { rm -f "$1/CMakeCache.txt"; rm -rf "$1/CMakeFiles"; }

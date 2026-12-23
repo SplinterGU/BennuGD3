@@ -39,6 +39,7 @@ extern int64_t libmod_gfx_shader_get_max_version( INSTANCE * my, int64_t * param
 extern int64_t libmod_gfx_shader_create( INSTANCE * my, int64_t * params );
 extern int64_t libmod_gfx_shader_free(  INSTANCE * my, int64_t * params );
 extern int64_t libmod_gfx_map_shader( INSTANCE * my, int64_t * params );
+extern int64_t libmod_gfx_map_shader_params( INSTANCE * my, int64_t * params );
 
 extern int64_t libmod_gfx_shader_getattributelocation( INSTANCE * my, int64_t * params );
 extern int64_t libmod_gfx_shader_getuniformlocation( INSTANCE * my, int64_t * params );

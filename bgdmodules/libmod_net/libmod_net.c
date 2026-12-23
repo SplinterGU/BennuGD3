@@ -52,6 +52,10 @@ int64_t libmod_net_open( INSTANCE *my, int64_t *params ) {
     return ( int64_t )( intptr_t ) r;
 }
 
+int64_t libmod_net_status( INSTANCE *my, int64_t *params ) {
+    return ( int64_t ) bgc_net_status( NET( 0 ) );
+}
+
 int64_t libmod_net_wait( INSTANCE *my, int64_t *params ) {
     return ( int64_t ) bgc_net_wait( ( bgc_list * )( intptr_t ) params[ 0 ], params[ 1 ], ( bgc_list * )( intptr_t ) params[ 2 ] );
 }

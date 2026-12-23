@@ -63,6 +63,8 @@ void bgc_gfx_register_instance_ctype_hook( int64_t ctype, bgc_instance_ctype_hoo
 bgc_graph * bgc_gfx_instance_graph( bgc_instance * i ) {
     int64_t * xgraph, c;
 
+    if ( !i || !i->render ) return NULL;
+
     if (( xgraph = ( int64_t * ) ( intptr_t ) ((bgc_render *)(i)->render)->xgraph ) ) { // Get offset of XGRAPH table
         c = *xgraph++;  // Get number of graphs ids in XGRAPH table
         if ( c ) {
@@ -101,6 +103,11 @@ void bgc_gfx_instance_get_bbox( bgc_instance * i, bgc_graph * gr, bgc_region * d
     double x, y, scalex, scaley, centerx, centery;
     bgc_region *region;
     int64_t r;
+
+    if ( !i || !i->render ) {
+        dest->x = dest->y = dest->x2 = dest->y2 = 0;
+        return;
+    }
 
     r = ((bgc_render *)(i)->render)->region;
     if ( r > 0 && r < BGC_MAX_REGIONS ) region = &bgc_gfx_regions[ r ];
@@ -150,6 +157,8 @@ void bgc_gfx_draw_instance_at( bgc_instance * i, bgc_region * region, double x, 
     bgc_rect *map_clip = NULL, _map_clip;
     uint8_t alpha, color_r, color_g, color_b;
     double scalex, scaley, centerx, centery;
+
+    if ( !i || !i->render ) return;
 
     alpha = ((bgc_render *)(i)->render)->alpha;
 

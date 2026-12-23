@@ -128,7 +128,9 @@ int64_t bgc_gfx_map_save( bgc_graph * gr, const char * filename ) {
 }
 
 int64_t bgc_gfx_set_texture_quality( int64_t quality ) {
+    /* 1 = applied, 0 = unknown value or refused */
 #ifdef BGC_GFX_SDL_RENDERER
+    if ( quality != BGC_Q_NEAREST && quality != BGC_Q_LINEAR && quality != BGC_Q_BEST ) return 0;
     switch ( quality ) {
         case BGC_Q_LINEAR:  return SDL_SetHint( SDL_HINT_RENDER_SCALE_QUALITY, "linear" );
         case BGC_Q_BEST:    return SDL_SetHint( SDL_HINT_RENDER_SCALE_QUALITY, "best" );
@@ -136,13 +138,14 @@ int64_t bgc_gfx_set_texture_quality( int64_t quality ) {
     }
 #endif
 #ifdef BGC_GFX_SDL_GPU
+    if ( quality != BGC_Q_NEAREST && quality != BGC_Q_LINEAR && quality != BGC_Q_BEST && quality != BGC_Q_MIPMAP ) return 0;
     switch ( quality ) {
         case BGC_Q_LINEAR:
         case BGC_Q_BEST:    bgc_gfx_filter_mode = GPU_FILTER_LINEAR; break;
         case BGC_Q_MIPMAP:  bgc_gfx_filter_mode = GPU_FILTER_LINEAR_MIPMAP; break;
         default:            bgc_gfx_filter_mode = GPU_FILTER_NEAREST; break;
     }
-    return -1;
+    return 1;
 #endif
 }
 

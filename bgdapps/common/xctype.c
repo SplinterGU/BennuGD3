@@ -90,7 +90,7 @@ unsigned char convert( unsigned char c ) {
 }
 
 int utf8_to_iso8859_1( unsigned char * in, int inlen, unsigned char * out, int outlen ) {
-    unsigned char c;
+    unsigned int c;
     int ix, ox, is_binary = 0;
 
     ox = ix = 0;
@@ -114,7 +114,7 @@ int utf8_to_iso8859_1( unsigned char * in, int inlen, unsigned char * out, int o
             c |= d & 0x3F;
         }
 
-        out[ox++] = c;
+        out[ox++] = c > 0xFF ? '?' : c;
     }
 
     if ( is_binary ) {

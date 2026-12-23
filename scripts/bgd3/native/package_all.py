@@ -70,7 +70,7 @@ for prg in progs:
                            % (name, os.path.basename(exe)))
     os.chmod(start, 0o755)
     open(pk + '/LEEME.txt', 'w').write('%s\n\nEjecutar:  ./start.sh   (o: sh start.sh)\nRequisitos: Linux x86_64 con drivers de video/OpenGL y X11 o Wayland. Las demas bibliotecas van en lib/.\n'
-                                       'Esc cierra casi todos los programas. Compilado con bgd3c -t c (BennuGD3, rama native); fuentes en src/.\n' % name)
+                                       'Esc cierra casi todos los programas. Compilado con bgd3c -t c (BennuGD3, rama bgd3); fuentes en src/.\n' % name)
     made.append(pk)
     if dozip:
         zp = pk + '.zip'

@@ -234,7 +234,16 @@ int64_t string_compile( const unsigned char ** source ) {
 
     /* Utf8 to iso8859-1 */
 
-    if ( decode_utf8_strings ) utf8_to_iso8859_1( string_mem + string_used_back, string_used - string_used_back, string_mem + string_used_back, string_used - string_used_back );
+    if ( decode_utf8_strings ) {
+        /* a character that Latin-1 does not have becomes '?': warn when the conversion adds one */
+        int64_t marks = 0;
+        const unsigned char * q;
+        for ( q = string_mem + string_used_back; *q; q++ ) marks -= *q == '?';
+        utf8_to_iso8859_1( string_mem + string_used_back, string_used - string_used_back, string_mem + string_used_back, string_used - string_used_back );
+        for ( q = string_mem + string_used_back; *q; q++ ) marks += *q == '?';
+        if ( marks > 0 )
+            compile_warning( 1, "characters lost converting a literal to Latin-1 (replaced by '?'); consider #pragma NO_DECODE_UTF8_STRINGS" );
+    }
 
     /* Reuse strings */
 

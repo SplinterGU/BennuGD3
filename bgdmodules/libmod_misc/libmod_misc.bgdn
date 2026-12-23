@@ -17,6 +17,13 @@ static inline char * bgdn_tok(const char *s, const char *delim) {       /* STRTO
 }
 @end
 
+@helper bgdn_utf8_tok
+static inline char * bgdn_utf8_tok(const char *s, const char *delim) {
+    const char *r = bgc_text_utf8_tok( ( s && *s ) ? s : NULL, delim );
+    return r ? bgc_nstr_dup( r ) : NULL;
+}
+@end
+
 @helper bgdn_strrev
 static inline char * bgdn_strrev(const char *s) {
     char *r = bgc_nstr_dup( s ); size_t n = strlen( r );
@@ -104,11 +111,17 @@ static inline char * bgdn_dir_read( bgc_dir * dh ) {      /* DIRREAD / GLOB: sig
     *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.hidden) )    = dif->attributes & DIR_FI_ATTR_HIDDEN    ? 1 : 0;
     *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.readonly) )  = dif->attributes & DIR_FI_ATTR_READONLY  ? 1 : 0;
     *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.size) )      = dif->size;
-    /* fechas: como en el modulo (created solo en Windows) */
-    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.created) ), "" );
-    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->crtime ); bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.modified) ), buffer );
+    /* fechas: como en el modulo (created solo si el sistema la da) */
+    buffer[ 0 ] = '\0';
+    if ( dif->crtime.tm_mday ) strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->crtime );
+    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.created) ), buffer );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->mtime );  bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.modified) ), buffer );
     strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->atime );  bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.accessed) ), buffer );
+#ifdef _WIN32
+    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.statechg) ), "" );
+#else
     strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->ctime );  bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.statechg) ), buffer );
+#endif
     return ( char * )( intptr_t ) *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.name) );
 }
 @end
@@ -1099,6 +1112,23 @@ ASC                        S                        : *( const unsigned char * )
 CHR                        I                        : bgdn_chr2str( $0 )
 TRIM                       S                        : bgdn_str_take( bgc_text_strip( $s0 ) )
 STRREV                     S                        : bgdn_strrev( $s0 )
+UTF8_TO_LATIN1             S                        : bgdn_str_take( bgc_text_utf8_to_latin1( $s0 ) )
+LATIN1_TO_UTF8             S                        : bgdn_str_take( bgc_text_latin1_to_utf8( $s0 ) )
+UTF8_LEN                   S                        : bgc_text_utf8_len( $s0 )
+UTF8_SUBSTR                SII                      : bgdn_str_take( bgc_text_utf8_substr( $s0, $1, $2 < 0 ? $2 - 1 : $2 ) )
+UTF8_SUBSTR                SI                       : bgdn_str_take( bgc_text_utf8_substr( $s0, $1, -1 ) )
+UTF8_FIND                  SS                       : bgc_text_utf8_find( $s0, $s1, 0 )
+UTF8_FIND                  SSI                      : bgc_text_utf8_find( $s0, $s1, $2 )
+UTF8_RFIND                 SS                       : bgc_text_utf8_rfind( $s0, $s1, 0 )
+UTF8_RFIND                 SSI                      : bgc_text_utf8_rfind( $s0, $s1, $2 )
+UTF8_ASC                   S                        : bgc_text_utf8_asc( $s0 )
+UTF8_CHR                   I                        : bgdn_str_take( bgc_text_utf8_chr( $0 ) )
+UTF8_UCASE                 S                        : bgdn_str_take( bgc_text_utf8_upper( $s0 ) )
+UTF8_LCASE                 S                        : bgdn_str_take( bgc_text_utf8_lower( $s0 ) )
+UTF8_LPAD                  SI                       : bgdn_str_take( bgc_text_utf8_pad( $s0, $1, 0 ) )
+UTF8_RPAD                  SI                       : bgdn_str_take( bgc_text_utf8_pad( $s0, $1, 1 ) )
+UTF8_STRREV                S                        : bgdn_str_take( bgc_text_utf8_reverse( $s0 ) )
+UTF8_STRTOK                SS                       : bgdn_utf8_tok( $s0, $s1 )
 FORMAT                     I                        : bgdn_str_take( bgc_text_format( $0, 0, '.', ',' ) )
 FORMAT                     D                        : bgdn_str_take( bgc_text_format( $0, -1, '.', ',' ) )
 FORMAT                     DI                       : bgdn_str_take( bgc_text_format( $0, $1, '.', ',' ) )

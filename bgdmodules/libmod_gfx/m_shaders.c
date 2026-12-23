@@ -81,6 +81,15 @@ int64_t libmod_gfx_shader_free(  INSTANCE * my, int64_t * params ) {
 /* Shader con el que pinta map_put a partir de ahora; 0 lo quita */
 int64_t libmod_gfx_map_shader( INSTANCE * my, int64_t * params ) {
     bgc_gfx_map_shader = ( bgc_shader * ) ( intptr_t ) params[ 0 ];
+    bgc_gfx_map_shader_params = NULL;
+    return 1;
+}
+
+/* --------------------------------------------------------------------------- */
+
+int64_t libmod_gfx_map_shader_params( INSTANCE * my, int64_t * params ) {
+    bgc_gfx_map_shader = ( bgc_shader * ) ( intptr_t ) params[ 0 ];
+    bgc_gfx_map_shader_params = ( bgc_shader_parameters * ) ( intptr_t ) params[ 1 ];
     return 1;
 }
 
@@ -205,7 +214,10 @@ int64_t libmod_gfx_shader_getparam( INSTANCE *my, int64_t *params ) {
     if (bgc_gfx_shader_get_param((bgc_shader_parameters *)param, location, &type, NULL, &values, NULL, NULL, NULL, NULL, NULL) == 0) {
         if ( params[2] ) *(int64_t *)(intptr_t)params[2] = type;
         if ( !bgc_gfx_shader_type_is_scalar( type ) ) return -1;
-        *(void **)(intptr_t)params[3] = values;
+        /* write the size of the variable: a float has 4 bytes, the integers 8 */
+        if ( type == BGC_UNIFORM_FLOAT )     *(int32_t *)(intptr_t)params[3] = (int32_t)(intptr_t)values;     /* its bits */
+        else if ( type == BGC_UNIFORM_UINT ) *(int64_t *)(intptr_t)params[3] = (int64_t)(uintptr_t)values;
+        else                                 *(int64_t *)(intptr_t)params[3] = (int64_t)(intptr_t)values;
         return 0;
     } else {
         return -1;

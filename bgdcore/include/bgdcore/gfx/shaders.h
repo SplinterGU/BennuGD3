@@ -155,7 +155,11 @@ BGC_API const char * bgc_gfx_shader_get_message( void );
 
 BGC_API void bgc_gfx_shader_activate( bgc_shader * shader );
 BGC_API void bgc_gfx_shader_deactivate( void );
-BGC_API extern bgc_shader * bgc_gfx_map_shader;    /* shader de map_put (map_shader), NULL: ninguno */
+/* shader of map_put and map_block_copy (map_shader), NULL: none; its parameters, NULL: none */
+BGC_API extern bgc_shader * bgc_gfx_map_shader;
+BGC_API extern bgc_shader_parameters * bgc_gfx_map_shader_params;
+/* activates it and applies the parameters (or deactivates, if there is none); deactivate after drawing */
+BGC_API void bgc_gfx_map_shader_begin( void );
 
 #if 0
 BGC_API int shader_getattributelocation( bgc_shader * shader, const char * name );

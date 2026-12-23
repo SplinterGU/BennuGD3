@@ -13,7 +13,7 @@ else()
 endif()
 
 option(BGDCORE_WITH_SDL2 "Plataforma, input y audio sobre SDL2/SDL2_mixer (se desactivan solos si no se encuentran)" ON)
-option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" OFF)
+option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" ON)
 set(ENABLE_MULTIDRAW ${BGDCORE_MULTIDRAW})
 option(BGDCORE_GFX "Graficos 2D (necesita SDL2 y un backend de render)" ON)
 # Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3 y Apple no tienen Vulkan.
@@ -157,7 +157,12 @@ set(BGC_VIDEO_LIBS "")
 set(BGC_THEORAPLAY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/theoraplay")
 option(BGDCORE_VIDEO "Reproduccion de video Ogg Theora (necesita theora, vorbis y ogg)" ON)
 if(BGDCORE_VIDEO AND BGC_WITH_SDL2 AND PKG_CONFIG_FOUND AND EXISTS "${BGC_THEORAPLAY_DIR}/theoraplay.c")
-    pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbis ogg)
+    if(NINTENDO_SWITCH)
+        # SDL2_mixer of devkitPro links Tremor (libvorbisidec), which has the symbols of libvorbis: the video uses it too
+        pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbisidec ogg)
+    else()
+        pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbis ogg)
+    endif()
     if(BGC_PC_THEORA_FOUND)
         set(BGC_VIDEO_LIBS ${BGC_PC_THEORA_LDFLAGS})
         set(BGC_WITH_VIDEO ON)
@@ -247,7 +252,7 @@ set(_bgc_sources
     src/base/list.c
     src/base/file.c
     src/base/regex.c src/base/strregex.c src/base/crypt.c src/base/text.c
-    src/base/dirs.c src/base/store.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
+    src/base/dirs.c src/base/store.c src/base/steam.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
 )
 if(BGC_WITH_SDL2)
     list(APPEND _bgc_sources
@@ -266,6 +271,9 @@ if(NOT BGC_WITH_GFX)
     set(BGC_WITH_VIDEO OFF)
 endif()
 if(BGC_WITH_VIDEO)
+    if(NINTENDO_SWITCH)
+        set_property(SOURCE "${BGC_THEORAPLAY_DIR}/theoraplay.c" APPEND PROPERTY COMPILE_DEFINITIONS THEORAPLAY_TREMOR)
+    endif()
     list(APPEND _bgc_gfx_sources src/gfx/media.c src/gfx/media_theora.c "${BGC_THEORAPLAY_DIR}/theoraplay.c")
 else()
     # sin video (consolas, plataformas sin theora): MEDIA_* existen pero siempre fallan
@@ -363,6 +371,10 @@ endif()
 target_include_directories(bgdcore PRIVATE ${ZLIB_INCLUDE_DIRS})
 target_link_libraries(bgdcore PUBLIC ${ZLIB_LIBRARIES})
 set(BGC_NET_LIBS "")
+if(PS3_PPU)
+    set(BGC_NET_LIBS net sysmodule)
+    target_link_libraries(bgdcore PUBLIC ${BGC_NET_LIBS})
+endif()
 if(WIN32 OR MINGW)
     set(BGC_NET_LIBS ws2_32)
     target_link_libraries(bgdcore PUBLIC ${BGC_NET_LIBS})

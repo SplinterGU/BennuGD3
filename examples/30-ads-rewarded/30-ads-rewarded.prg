@@ -25,7 +25,7 @@ BEGIN
         // Limpiar pantalla de texto
         write_delete(0);
 
-        write(0, 160, 10, ALIGN_CENTER, "BennuGD2 Rewarded Ads Demo");
+        write(0, 160, 10, ALIGN_CENTER, "BennuGD3 Rewarded Ads Demo");
         write(0, 160, 30, ALIGN_CENTER, "Coins: " + coins);
 
         IF (ADS_IS_REWARDED_LOADED())

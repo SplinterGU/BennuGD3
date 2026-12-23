@@ -131,7 +131,7 @@ typedef struct bgc_touch_point {
 } bgc_touch_point;
 #pragma pack(pop)
 
-#define BGC_TOUCH_AUTO   0   /* solo Android, y solo si hay dispositivos tactiles (como BGD2) */
+#define BGC_TOUCH_AUTO   0   /* Android and Nintendo Switch, when there is a touch device */
 #define BGC_TOUCH_ON     1
 #define BGC_TOUCH_OFF    2
 /* Hay que llamarla antes de bgc_input_init para que tenga efecto. */
@@ -232,7 +232,7 @@ BGC_API int bgc_joy_has_rumble(void);
 BGC_API int bgc_joy_has_rumble_triggers_specific(int64_t joy);
 BGC_API int bgc_joy_has_rumble_triggers(void);
 BGC_API int64_t bgc_joy_num(void);                       /* mandos presentes en el sistema (SDL_NumJoysticks) */
-BGC_API int64_t bgc_joy_select(int64_t joy);             /* mando "actual" para las funciones sin _specific; devuelve el anterior */
+BGC_API int64_t bgc_joy_select(int64_t joy);             /* mando "actual" para las funciones sin _specific; lo devuelve, o -1 si no es valido */
 BGC_API int64_t bgc_joy_is_attached_specific(int64_t joy);
 BGC_API char   *bgc_joy_name_specific(int64_t joy);
 BGC_API int64_t bgc_joy_buttons_specific(int64_t joy);
