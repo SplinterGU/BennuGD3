@@ -170,6 +170,7 @@ int bgc_gfx_init(void) {
     bgc_gfx_media_init();                      /* audio de SDL, como libbggfx */
 #endif
     bgc_platform_enable_event(SDL_WINDOWEVENT);
+    bgc_platform_enable_event(SDL_QUIT);          /* close button, SIGINT, SIGTERM: wm_info.exit_status */
 
     bgc__render_detach_hook = detach_on_destroy;
     bgc__render_pre_exec_hook = bgc_gfx_collision_reset;     /* el recorrido de colision empieza de cero en cada ejecucion */

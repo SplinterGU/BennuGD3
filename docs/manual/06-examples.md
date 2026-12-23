@@ -39,5 +39,6 @@ bgd3c 01-helloworld.prg && bgd3i 01-helloworld.dcb3
 | `29-ads-consent` | Consent before showing ads |
 | `30-ads-rewarded` | Rewarded ads |
 | `31-iap-test` | In-app purchases |
+| `32-shader-rain` | Rain shader applied to `map_put`: by image or by screen coordinates |
 
 A complete game is in `games/core`.

@@ -39,5 +39,6 @@ bgd3c 01-helloworld.prg && bgd3i 01-helloworld.dcb3
 | `29-ads-consent` | Consentimiento antes de mostrar anuncios |
 | `30-ads-rewarded` | Anuncios con recompensa |
 | `31-iap-test` | Compras dentro de la aplicación |
+| `32-shader-rain` | Shader de lluvia aplicado a `map_put`: por coordenadas de la imagen o del destino |
 
 Hay un juego completo en `games/core`.
