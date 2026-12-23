@@ -384,6 +384,9 @@ static void test_text(void) {
     t = bgc_text_substr("abc", 10, 2);             CHECK(t && !*t, "substr fuera de rango es vacio"); free(t);
     CHECK(bgc_text_find("abcabcabc", "bc", 2) == 4 && bgc_text_find("abc", "x", 0) == -1 && bgc_text_find("abc", "c", -1) == 2, "find");
     CHECK(bgc_text_rfind("abcabcabc", "bc", 0) == 7 && bgc_text_rfind("abcabcabc", "abc", 4) == 3, "rfind: %d", (int)bgc_text_rfind("abcabcabc", "abc", 4));
+    CHECK(bgc_text_rfind("a", "a", -14) == 0 && bgc_text_rfind("abcabc", "abc", -100) == 3, "rfind: start past the end");
+    CHECK(bgc_text_rfind("abc", "", 0) == -1 && bgc_text_rfind("", "", 0) == -1 && bgc_text_rfind("", "a", -3) == -1, "rfind: empty");
+    CHECK(bgc_text_rfind("ab", "abc", 0) == -1 && bgc_text_rfind("ab", "abc", -9) == -1, "rfind: longer text");
     t = bgc_text_upper("hola ñ");   CHECK(t && !strncmp(t, "HOLA ", 5), "upper"); free(t);
     t = bgc_text_lower("HoLa");     CHECK(t && !strcmp(t, "hola"), "lower"); free(t);
     t = bgc_text_strip(" \t x y \n"); CHECK(t && !strcmp(t, "x y"), "strip: '%s'", t ? t : "(null)"); free(t);

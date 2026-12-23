@@ -73,6 +73,8 @@ int64_t bgc_text_rfind(const char *s, const char *needle, int first) {
     else if (first < len_str2) first = (int)(len_str1 - len_str2);
     else first = (int)(len_str1 - first);
 
+    if (!len_str2) return -1;
+    if (first > len_str1 - len_str2) first = (int)(len_str1 - len_str2);   /* never past the end */
     if (first < 0) return -1;
 
     p = str1 + first;
