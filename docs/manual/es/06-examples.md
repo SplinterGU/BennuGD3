@@ -23,8 +23,8 @@ bgd3c 01-helloworld.prg && bgd3i 01-helloworld.dcb3
 | `13-hierarchies` | Familias de procesos y señales a ellas |
 | `14-scroll` | *Scrolls* |
 | `15-collision-boxes` | Cajas de colisión |
-| `16-network` | Servidor y cliente, con TCP y con UDP |
-| `17-simpleplayer` | Reproducir un vídeo |
+| `16-network` | Servidor y cliente, con TCP y con UDP; `client_async` conecta sin congelar el juego; `web_clock` muestra una página web y un reloj en línea |
+| `17-simpleplayer` | Reproducir un vídeo, con el teclado o con un mando |
 | `18-shaders` | *Shaders* sobre un proceso y sobre un mapa |
 | `19-processes` | Miles de procesos, y cuánto cuesta cada efecto |
 | `20-keyboard` | Todo lo que envían el teclado y el ratón |
@@ -40,5 +40,6 @@ bgd3c 01-helloworld.prg && bgd3i 01-helloworld.dcb3
 | `30-ads-rewarded` | Anuncios con recompensa |
 | `31-iap-test` | Compras dentro de la aplicación |
 | `32-shader-rain` | Shader de lluvia aplicado a `map_put`: por coordenadas de la imagen o del destino |
+| `33-utf8` | Texto UTF-8: contar, cortar y dibujar por caracteres, nombres de archivo con tildes |
 
 Hay un juego completo en `games/core`.

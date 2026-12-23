@@ -148,8 +148,24 @@ begin
     media_play( mh );
 
     int t, v;
+    int was_a, was_x, was_y;
 
-    while(!key(_ESC))
+    while(!key(_ESC) && !joy_getbutton(0, JOY_BUTTON_START) && !wm_info.exit_status)
+        // Game pad: start exits, A pauses, X shows the time, Y restarts
+        if ( (joy_getbutton(0, JOY_BUTTON_A) && !was_a) )
+            media_pause( mh, media_get_status( mh ) == MEDIA_STATUS_PAUSED ? 0 : 1 );
+        end
+        if ( (joy_getbutton(0, JOY_BUTTON_Y) && !was_y) || media_get_status( mh ) == MEDIA_STATUS_ENDED )
+            media_stop( mh );
+            media_play( mh );
+        end
+        if ( (joy_getbutton(0, JOY_BUTTON_X) && !was_x) )
+            display_time();
+        end
+        was_a = joy_getbutton(0, JOY_BUTTON_A);
+        was_x = joy_getbutton(0, JOY_BUTTON_X);
+        was_y = joy_getbutton(0, JOY_BUTTON_Y);
+
         // Pause/Resume
         if ( keydown( _SPACE ) )
             media_pause( mh, media_get_status( mh ) == MEDIA_STATUS_PAUSED ? 0 : 1 );
