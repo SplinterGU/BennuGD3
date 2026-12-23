@@ -1,9 +1,9 @@
 #!/bin/sh
-# @PROJECT@ - Android con el NDK (probado en emulador x86_64, API 36). Genera libmain.so; mira android/README.txt para empaquetarla en el APK.
+# @PROJECT@ - Android with the NDK (tested on an x86_64 emulator, API 36). Builds libmain.so; see android/README.txt to package it in the APK.
 set -e
 cd "$(dirname "$0")"
-: "${ANDROID_NDK:?define ANDROID_NDK (carpeta del NDK)}"
-# package.ini del juego (o <nombre>.package.ini): datos de la app y claves. Las variables BGD_* ya definidas mandan.
+: "${ANDROID_NDK:?define ANDROID_NDK (NDK folder)}"
+# the game's package.ini (or <name>.package.ini): app data and keys. BGD_* variables already set take precedence.
 DATA="@ASSETS_DIR@"
 INI=
 for f in "$DATA/@PROJECT@.package.ini" "$DATA/package.ini"; do if [ -f "$f" ]; then INI=$f; break; fi; done
@@ -13,20 +13,20 @@ export BGD_APP_NAME="${BGD_APP_NAME:-$(ini title)}" BGD_VERSION="${BGD_VERSION:-
 export BGD_VERSION_CODE="${BGD_VERSION_CODE:-$(ini android_version_code)}" BGD_ANDROID_PACKAGE="${BGD_ANDROID_PACKAGE:-$(ini android_package)}"
 export BGD_ICON="${BGD_ICON:-$(rel "$(ini android_icon)")}" BGD_ADMOB_APP_ID="${BGD_ADMOB_APP_ID:-$(ini android_admob_app_id)}"
 export BGD_KEYALIAS="${BGD_KEYALIAS:-$(ini android_keyalias)}" BGD_KEYSTORE_NEW=
-# Depuracion salvo que se pida publicar (bgd3c --release, o BGD_RELEASE=1). La clave es del usuario: la que diga package.ini o
-# BGD_KEYSTORE; si no, ~/.config/bgd3/android.keystore, que se crea la primera vez
+# Debug unless publishing is asked for (bgd3c --release, or BGD_RELEASE=1). The key is the user's: the one in package.ini or
+# BGD_KEYSTORE; otherwise ~/.config/bgd3/android.keystore, created the first time
 if [ -n "$BGD_RELEASE" ]; then
     BGD_KEYSTORE="${BGD_KEYSTORE:-$(rel "$(ini android_keystore)")}"
     if [ -z "$BGD_KEYSTORE" ]; then BGD_KEYSTORE="${XDG_CONFIG_HOME:-$HOME/.config}/bgd3/android.keystore"; BGD_KEYSTORE_NEW=1; fi
 else BGD_KEYSTORE=; fi
 export BGD_KEYSTORE
-# las arquitecturas de los telefonos (32 y 64 bits) y de los emuladores
+# the architectures of phones (32 and 64 bits) and emulators
 ABIS=${ANDROID_ABI:-$(ini android_abis)}
 ABIS=${ABIS:-arm64-v8a,armeabi-v7a,x86_64}
 BUILDS="@BGDCORE_LIBDIR@/../.."
 FIRST=
 for ABI in $(echo "$ABIS" | tr ',' ' '); do
-    case $ABI in arm64-v8a) TR=aarch64-linux-android ;; armeabi-v7a) TR=armv7a-linux-androideabi ;; x86_64) TR=x86_64-linux-android ;; x86) TR=i686-linux-android ;; *) echo "ABI desconocido: $ABI" >&2; exit 1 ;; esac
+    case $ABI in arm64-v8a) TR=aarch64-linux-android ;; armeabi-v7a) TR=armv7a-linux-androideabi ;; x86_64) TR=x86_64-linux-android ;; x86) TR=i686-linux-android ;; *) echo "unknown ABI: $ABI" >&2; exit 1 ;; esac
     ROOT=${BGDCORE_ROOT_ANDROID:-$BUILDS/$TR}
     case $ROOT in *-linux-android*) ROOT=$(dirname "$ROOT")/$TR ;; esac
     sh ./fresh.sh build-android-$ABI

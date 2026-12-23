@@ -1,3 +1,4 @@
+#include <bgdcore/text.h>
 /*
  * libbgdcore - tests de base/: fmath, geometria, xctype, list, file, endian.
  * Uso: test_base <directorio temporal de trabajo>
@@ -82,6 +83,14 @@ static void test_ctype(void) {
     CHECK(BGC_TOUPPER('a') == 'A' && BGC_TOLOWER('Q') == 'q' && BGC_TOUPPER(0xE9) == 0xC9 && BGC_TOLOWER(0xC9) == 0xE9 && BGC_TOUPPER('1') == '1', "mayus/minus (incluye latin-1)");
     unsigned char out[16];
     CHECK(bgc_utf8_to_iso8859_1((unsigned char *)"caf\xC3\xA9", 5, out, 4) == 4 && !memcmp(out, "caf\xE9", 5), "utf8 -> latin1");
+    CHECK(bgc_utf8_to_iso8859_1((unsigned char *)"\xE2\x82\xAC" "a", 4, out, 4) == 2 && !memcmp(out, "?a", 3), "utf8 above 255 -> ?");
+    {
+        char *a = bgc_text_utf8_to_latin1("a\xC3\xB1o \xE2\x82\xAC \xF0\x9F\x98\x80 \xE9t\xE9 \xC3");
+        char *b = bgc_text_latin1_to_utf8("a\xF1o \xFF");
+        CHECK(a && !strcmp(a, "a\xF1o ? ? \xE9t\xE9 \xC3"), "text utf8 -> latin1, invalid bytes kept");
+        CHECK(b && !strcmp(b, "a\xC3\xB1o \xC3\xBF"), "text latin1 -> utf8");
+        free(a); free(b);
+    }
     CHECK(bgc_cp850_to_latin1(0x82) == 0xE9 && bgc_cp850_to_latin1('A') == 'A', "cp850 -> latin1");
     CHECK(bgc_iso8859_1_to_cp850[0xE9] == 0x82, "latin1 -> cp850");
     printf("ok   xctype\n");

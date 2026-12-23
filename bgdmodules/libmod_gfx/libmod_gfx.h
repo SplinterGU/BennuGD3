@@ -62,7 +62,6 @@
 #define G_X_CENTER      BGC_G_X_CENTER
 #define G_CENTER_Y      BGC_G_CENTER_Y
 #define G_Y_CENTER      BGC_G_Y_CENTER
-#define G_PITCH         BGC_G_PITCH
 #define G_DEPTH         BGC_G_DEPTH
 
 #define B_CLEAR         BGC_B_CLEAR

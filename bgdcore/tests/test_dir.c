@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
     int n = list(P("*"), out, sizeof out, &info, "a.txt");
     CHECK(n >= 5 && strstr(out, "|a.txt|") && strstr(out, "|b.TXT|") && strstr(out, "|c.dat|") && strstr(out, "|sub|") && strstr(out, "|.hidden|"),
           "listado de '*' (n=%d): %s", n, out);
-    CHECK(info.size == 5 && info.attributes == BGC_DIR_ATTR_NORMAL, "tamano 5 y atributos normales de a.txt (size=%ld attr=%ld)", info.size, info.attributes);
+    CHECK(info.size == 5 && info.attributes == BGC_DIR_ATTR_NORMAL, "tamano 5 y atributos normales de a.txt (size=%ld attr=%ld)", (long) info.size, info.attributes);
     size_t fl = strlen(info.path);
     /* path = directory with a trailing slash, also in opendir mode; the full path is fullpath + filename */
     CHECK(fl > 0 && (info.path[fl - 1] == '/' || info.path[fl - 1] == '\\') && strstr(info.path, "dirtest") != NULL, "path = directorio con barra final: '%s'", info.path);

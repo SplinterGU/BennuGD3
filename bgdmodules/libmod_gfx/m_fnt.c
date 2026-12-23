@@ -74,8 +74,9 @@ int64_t libmod_gfx_load_fnt( INSTANCE * my, int64_t * params ) {
  */
 
 int64_t libmod_gfx_unload_fnt( INSTANCE * my, int64_t * params ) {
-    if ( params[0] > 0 ) bgc_gfx_font_destroy( params[0] );
-    return 0;
+    if ( params[0] <= 0 || !bgc_gfx_font_get( params[0] ) ) return 0;
+    bgc_gfx_font_destroy( params[0] );
+    return 1;
 }
 
 /* --------------------------------------------------------------------------- */

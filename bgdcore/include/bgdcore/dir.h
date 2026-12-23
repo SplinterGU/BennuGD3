@@ -13,6 +13,7 @@
 #ifndef BGDCORE_DIR_H
 #define BGDCORE_DIR_H
 
+#include <stdint.h>
 #include <time.h>
 #include <bgdcore/export.h>
 #include <bgdcore/file.h>
@@ -28,8 +29,8 @@ typedef struct bgc_dir_info {
     char path[BGC_MAX_PATH];        /* directorio que contiene la entrada, absoluto y con la barra final (en BGDScript: fileinfo.path) */
     char filename[BGC_MAX_PATH];
     long attributes;
-    long size;
-    struct tm crtime;               /* creacion (solo Windows) */
+    int64_t size;
+    struct tm crtime;               /* creacion; tm_mday == 0 si el sistema no la da */
     struct tm mtime;                /* ultima modificacion */
     struct tm atime;                /* ultimo acceso */
     struct tm ctime;                /* ultimo cambio de estado (no en Windows) */

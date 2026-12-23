@@ -13,7 +13,7 @@ else()
 endif()
 
 option(BGDCORE_WITH_SDL2 "Plataforma, input y audio sobre SDL2/SDL2_mixer (se desactivan solos si no se encuentran)" ON)
-option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" OFF)
+option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" ON)
 set(ENABLE_MULTIDRAW ${BGDCORE_MULTIDRAW})
 option(BGDCORE_GFX "Graficos 2D (necesita SDL2 y un backend de render)" ON)
 # Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3 y Apple no tienen Vulkan.
@@ -247,7 +247,7 @@ set(_bgc_sources
     src/base/list.c
     src/base/file.c
     src/base/regex.c src/base/strregex.c src/base/crypt.c src/base/text.c
-    src/base/dirs.c src/base/store.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
+    src/base/dirs.c src/base/store.c src/base/steam.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
 )
 if(BGC_WITH_SDL2)
     list(APPEND _bgc_sources

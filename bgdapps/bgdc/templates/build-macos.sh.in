@@ -1,8 +1,8 @@
 #!/bin/sh
 # @PROJECT@ - macOS.
-#   En un Mac:               ./build-macos.sh                (ARCHS="arm64;x86_64" para binario universal)
-#   Desde Linux (osxcross):  OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64; como el build.sh de BGD2)
-# Hace falta libbgd3core para macOS: BGDCORE_ROOT_MACOS=<prefijo o carpeta de build>.
+#   On a Mac:                ./build-macos.sh                (ARCHS="arm64;x86_64" for a universal binary)
+#   From Linux (osxcross):   OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64; like BGD2's build.sh)
+# libbgd3core for macOS is needed: BGDCORE_ROOT_MACOS=<prefix or build folder>.
 set -e
 cd "$(dirname "$0")"
 BUILDS="@BGDCORE_LIBDIR@/../.."

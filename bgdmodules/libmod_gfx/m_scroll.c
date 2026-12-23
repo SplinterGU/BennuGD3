@@ -45,26 +45,27 @@
 
 int64_t libmod_gfx_scroll_start( INSTANCE * my, int64_t * params ) {
     bgc_gfx_scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], 0, 0 );
-    return 1;
+    return params[0] >= 0 && params[0] < BGC_MAX_SCROLLS;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_start2( INSTANCE * my, int64_t * params ) {
     bgc_gfx_scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], params[7], params[8] );
-    return 1;
+    return params[0] >= 0 && params[0] < BGC_MAX_SCROLLS;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_start3( INSTANCE * my, int64_t * params ) {
     bgc_gfx_scroll_start( params[0], params[1], params[2], params[1], params[3], params[4], params[5], 0, 0 );
-    return 1;
+    return params[0] >= 0 && params[0] < BGC_MAX_SCROLLS;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_stop( INSTANCE * my, int64_t * params ) {
+    if ( params[0] < 0 || params[0] >= BGC_MAX_SCROLLS || !bgc_gfx_scrolls[ params[0] ].active ) return 0;
     bgc_gfx_scroll_stop( params[0] );
     return 1;
 }

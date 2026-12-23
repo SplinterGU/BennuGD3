@@ -67,6 +67,7 @@ DLCONSTANT  __bgdexport( libmod_sound, constants_def )[] = {
     { "MUSIC_TYPE_FLAC"             , TYPE_INT, BGC_MUSIC_TYPE_FLAC                    },
     { "MUSIC_TYPE_MODPLUG_UNUSED"   , TYPE_INT, BGC_MUSIC_TYPE_MODPLUG_UNUSED          },
     { "MUSIC_TYPE_OPU"              , TYPE_INT, BGC_MUSIC_TYPE_OPUS                    },
+    { "MUSIC_TYPE_OPUS"             , TYPE_INT, BGC_MUSIC_TYPE_OPUS                    },
 
     { "ALL_SOUND"                   , TYPE_INT, BGC_ALL_SOUND                          },
 

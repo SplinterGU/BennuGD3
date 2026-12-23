@@ -61,6 +61,7 @@
 #include <errno.h>
 #include <time.h>
 
+#include <stdint.h>
 #include "files_st.h"
 
 /* ------------------------------------------------------------------------------------ */
@@ -78,8 +79,8 @@ typedef struct __DIR_FILEINFO_ST {
     char path[__MAX_PATH];     /* directorio de la entrada, con barra final (BGDScript: fileinfo.path) */
     char filename[__MAX_PATH];
     long attributes;
-    long size;
-    struct tm crtime; /* creation time (unix not available) */
+    int64_t size;
+    struct tm crtime; /* creation time; tm_mday == 0 if not available */
     struct tm mtime; /* last modification time */
     struct tm atime; /* last access time */
     struct tm ctime; /* last status change time (windows not available) */

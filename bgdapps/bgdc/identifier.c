@@ -189,6 +189,7 @@ int64_t identifier_next_code() {
 
 int identifier_is_basic_type(int64_t id) {
 	return (
+        id == identifier_void       || /* only as "void pointer" */
         id == identifier_int64 		||
 		id == identifier_int32 		||
 		id == identifier_int16 		||

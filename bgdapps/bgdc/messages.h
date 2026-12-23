@@ -38,11 +38,14 @@
 #define MSG_READ_ERROR                          "%s: file reading error"
 #define MSG_DIRECTORY_MISSING                   "You must specify a directory"
 #define MSG_TOO_MANY_FILES                      "Too many files specified"
+#define MSG_DCL_MISSING                         "%s: library not found"
+#define MSG_NOT_A_LIBRARY                       "%s: not a BennuGD library (.dcl)"
 #define MSG_DCBL_DCB_VERSION_ERROR              "%s isn't 7.10 DCB version, you need a 7.10 version or greater for use this feature\n"
 
 #define MSG_USAGE                               "Usage: %s [options] filename\n\n"
 
-#define MSG_OPTION_D                            "   -d              Debugging mode\n"
+#define MSG_OPTION_D                            "   -d              Debugging mode\n" \
+                                                "   -q              Quiet: only warnings and errors\n"
 #define MSG_OPTIONS                             "   -o ouputfile    Ouput DCB file\n" \
                                                 "   -i dir          Adds the directory to the PATH\n" \
                                                 "   -a              Automaticaly adds all files to the DCB\n" \
@@ -132,6 +135,10 @@
 #define MSG_QUESTION_INC                        "Incompatible types at the sides of ? operator"
 #define MSG_UNKNOWN_PREP                        "Unknown preprocessor directive"
 #define MSG_PTR_CONVERSION                      "Invalid conversion of non-pointer to pointer"
+#define MSG_STRING_NOT_NUMBER   "the string \"%s\" is not a number; its conversion loses the text"
+#define MSG_VOID_NO_POINTER     "\"void\" is only valid in \"void pointer\" (or \"void *\")"
+#define MSG_VOID_DEREF          "a void pointer cannot be read or moved: convert it first, as in ((int pointer) p)[0]"
+#define MSG_CAST_SUFFIX                         "the conversion applies after the '.', '[]', '++' or '--' that follows; use () if you meant another order"
 #define MSG_CONVERSION                          "Unsupported data type cast"
 #define MSG_PROC_ALREADY_DEFINED                "Process/function already defined"
 #define MSG_PROC_ALREADY_DECLARED               "Process/function already declared"
@@ -156,10 +163,10 @@
 #define MSG_TYPE_REDECLARE                      "Type redeclared"
 
 #define MSG_PARAM_TYPE_ADJUSTED \
-"Parameter '%s' declared as '%s' conflicts with local variable of type '%s'; using '%s' for parameter and private storage"
+"Parameter '%s' declared as '%s' conflicts with %s variable of type '%s'; using '%s' for parameter and private storage"
 
-#define MSG_PARAM_LOCAL_TYPE_CONFLICT \
-"Parameter '%s' declared as '%s' conflicts with local variable of type '%s'"
+#define MSG_PARAM_VARIABLE_TYPE_CONFLICT \
+"Parameter '%s' declared as '%s' conflicts with %s variable of type '%s'"
 
 #define MSG_PARAM_CONTRACT_TYPE_CONFLICT \
 "Parameter '%s' declared as '%s', but previously declared as '%s'"

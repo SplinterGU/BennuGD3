@@ -38,10 +38,10 @@
 /* --------------------------------------------------------------------------- */
 
 /* Indicadores de bloqueo */
-#define GRAPH_HWRAP 1
-#define GRAPH_VWRAP 2
-#define BACK_HWRAP 4
-#define BACK_VWRAP 8
+#define GRAPH_HWRAP BGC_SCROLL_HWRAP
+#define GRAPH_VWRAP BGC_SCROLL_VWRAP
+#define BACK_HWRAP BGC_SCROLL_BACK_HWRAP
+#define BACK_VWRAP BGC_SCROLL_BACK_VWRAP
 
 /* --------------------------------------------------------------------------- */
 
@@ -291,7 +291,7 @@ void bgc_gfx_scroll_draw( int64_t n, bgc_region * clipping ) {
     if ( dest ) bgc_gfx_clear( dest );
 
     if ( back ) {
-        if ( back->ncpoints > 0 && back->cpoints[0].x >= 0 ) {
+        if ( back->ncpoints > 0 && back->cpoints[0].x != BGC_CPOINT_UNDEFINED ) {
             cx = back->cpoints[0].x;
             cy = back->cpoints[0].y;
         }
@@ -334,7 +334,7 @@ void bgc_gfx_scroll_draw( int64_t n, bgc_region * clipping ) {
     /* Dibuja el primer plano */
 
     if ( graph ) {
-        if ( graph->ncpoints > 0 && graph->cpoints[0].x >= 0 ) {
+        if ( graph->ncpoints > 0 && graph->cpoints[0].x != BGC_CPOINT_UNDEFINED ) {
             cx = graph->cpoints[0].x;
             cy = graph->cpoints[0].y;
         }

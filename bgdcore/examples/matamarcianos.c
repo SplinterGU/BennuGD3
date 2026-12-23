@@ -7,7 +7,7 @@
  *   matamarcianos [--assets <examples/ directory>] [--demo [frames]]
  *     --demo: plays by itself and ends; prints a summary (for tests).
  *
- * The "HUECO n" comments mark what is missing or awkward from C; list in docs/bgd3/historico/HUECOS_C.md.
+ * The "HUECO n" comments mark what is missing or awkward from C.
  */
 #include <stdio.h>
 #include <stdlib.h>

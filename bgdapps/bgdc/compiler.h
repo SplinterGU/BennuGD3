@@ -82,6 +82,15 @@ extern expresion_result compile_clausule();
 extern expresion_result compile_comparison();
 extern expresion_result compile_subexpresion();
 extern expresion_result compile_expresion(int need_constant, int need_lvalue, int discart_code, BASETYPE t);
+extern void compile_convert_constant(expresion_result * res, BASETYPE t);
+
+/* Variables of the prototype of the process being compiled */
+typedef struct {
+    VARSPACE * vars;
+    int first, end;
+} PROTOTYPE_VARS;
+
+extern PROTOTYPE_VARS prototype_vars[2];
 extern expresion_result convert_result_type(expresion_result res, BASETYPE t);
 
 extern CODEBLOCK * code;
@@ -105,7 +114,7 @@ extern int64_t
     identifier_jmp,         identifier_call,
     identifier_on,          identifier_exit,        identifier_error,
     identifier_sizeof,      identifier_bandoffset,
-    identifier_offset,      identifier_pointer,     identifier_type,
+    identifier_offset,      identifier_pointer,     identifier_type,        identifier_void,
     identifier_and,         identifier_or ,         identifier_xor,         identifier_not,
     identifier_band,        identifier_bor,         identifier_bxor,        identifier_bnot,
     identifier_plus,        identifier_minus,       identifier_plusplus,    identifier_minusminus,

@@ -29,6 +29,7 @@
 /* --------------------------------------------------------------------------- */
 
 #include <bgdcore/gfx.h>
+#include <bgdcore/text.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
 #include <string.h>
@@ -607,6 +608,20 @@ void bgc_gfx_text_destroy( int64_t textid ) {
 
 /* --------------------------------------------------------------------------- */
 
+/* The glyphs of a font are Latin-1 (or CP850) ones. A string with UTF-8 sequences is converted before drawing it, whatever the
+   font; a font of charset UTF8 holds Latin-1 glyphs. Returns the charset to draw with; *tmp, if set, is the converted text,
+   to be freed by the caller. */
+static int64_t text_charset( const bgc_font * f, const unsigned char ** text, char ** tmp ) {
+    *tmp = NULL;
+    if ( bgc_text_has_utf8( ( const char * ) *text ) ) {
+        *tmp = bgc_text_utf8_to_latin1( ( const char * ) *text );
+        if ( *tmp ) *text = ( const unsigned char * ) *tmp;
+    }
+    return f->charset == BGC_CHARSET_UTF8 ? BGC_CHARSET_ISO8859 : f->charset;
+}
+
+/* --------------------------------------------------------------------------- */
+
 int64_t bgc_gfx_text_width( int64_t fontid, const unsigned char * text ) {
     int stop = 0, dummy;
     int64_t l = 0;
@@ -615,7 +630,10 @@ int64_t bgc_gfx_text_width( int64_t fontid, const unsigned char * text ) {
     if ( !text || !*text ) return 0;
     if ( !( f = bgc_gfx_font_get( fontid ) ) ) return 0; // Incorrect font type
 
-    switch ( f->charset ) {
+    char * tmp;
+    int64_t charset = text_charset( f, &text, &tmp );
+
+    switch ( charset ) {
         case BGC_CHARSET_ISO8859:
             while ( *text ) {
                 SKIP_ANSI();
@@ -632,6 +650,7 @@ int64_t bgc_gfx_text_width( int64_t fontid, const unsigned char * text ) {
             break;
     }
 
+    free( tmp );
     return l;
 }
 
@@ -644,7 +663,10 @@ int64_t bgc_gfx_text_margintop( int64_t fontid, const unsigned char * text ) {
     if ( !text || !*text ) return 0;
     if ( !( f = bgc_gfx_font_get( fontid ) ) ) return 0; // Incorrect font type
 
-    switch ( f->charset ) {
+    char * tmp;
+    int64_t charset = text_charset( f, &text, &tmp );
+
+    switch ( charset ) {
         case BGC_CHARSET_ISO8859:
             while ( *text ) {
 //                if ( minyoffset > ( t = f->glyph[cp850_to_iso8859_1[*text]].yoffset ) ) minyoffset = t;
@@ -661,6 +683,7 @@ int64_t bgc_gfx_text_margintop( int64_t fontid, const unsigned char * text ) {
             break;
     }
 
+    free( tmp );
     return minyoffset;
 }
 
@@ -673,8 +696,11 @@ int64_t bgc_gfx_text_height_no_margin( int64_t fontid, const unsigned char * tex
     if ( !text || !*text ) return 0;
     if ( !( f = bgc_gfx_font_get( fontid ) ) ) return 0; // Incorrect font type
 
+    char * tmp;
+    int64_t charset = text_charset( f, &text, &tmp );
+
     if ( f->fontmap ) {
-        switch ( f->charset ) {
+        switch ( charset ) {
             case BGC_CHARSET_ISO8859:
                 while ( *text ) {
 //                    if ( l < ( t = f->glyph[cp850_to_iso8859_1[*text]].yoffset + ( int64_t )f->glyph[cp850_to_iso8859_1[*text]].fontsource.h ) ) l = t;
@@ -692,7 +718,7 @@ int64_t bgc_gfx_text_height_no_margin( int64_t fontid, const unsigned char * tex
         }
     }
     else {
-        switch ( f->charset ) {
+        switch ( charset ) {
             case BGC_CHARSET_ISO8859:
                 while ( *text ) {
 //                    if ( f->glyph[cp850_to_iso8859_1[*text]].glymap && l < ( t = f->glyph[cp850_to_iso8859_1[*text]].yoffset + ( int64_t )f->glyph[cp850_to_iso8859_1[*text]].glymap->height ) ) l = t;
@@ -709,6 +735,7 @@ int64_t bgc_gfx_text_height_no_margin( int64_t fontid, const unsigned char * tex
                 break;
         }
     }
+    free( tmp );
     return l;
 }
 
@@ -758,8 +785,11 @@ int64_t bgc_gfx_text_put( bgc_graph * dest, void * ptext, bgc_region * clip, int
     else
         bgc_gfx_shader_deactivate();
 
+    char * tmp;
+    int64_t charset = text_charset( f, &text, &tmp );
+
     if ( f->fontmap ) {
-        switch ( f->charset ) {
+        switch ( charset ) {
             case BGC_CHARSET_ISO8859:
 //                WRITE_TEXT_FNT_CHARMAP(cp850_to_iso8859_1[*text]);
                 WRITE_TEXT_FNT_CHARMAP(*text);
@@ -772,7 +802,7 @@ int64_t bgc_gfx_text_put( bgc_graph * dest, void * ptext, bgc_region * clip, int
     } else {
         bgc_graph * ch;
 
-        switch ( f->charset ) {
+        switch ( charset ) {
             case BGC_CHARSET_ISO8859:
 //                WRITE_TEXT_FNT_MAP(cp850_to_iso8859_1[*text]);
                 WRITE_TEXT_FNT_MAP(*text);
@@ -784,6 +814,7 @@ int64_t bgc_gfx_text_put( bgc_graph * dest, void * ptext, bgc_region * clip, int
         }
     }
 
+    free( tmp );
     return 1;
 }
 
@@ -919,8 +950,9 @@ int64_t bgc_gfx_text_getrgba( int64_t textid, uint8_t * r, uint8_t * g, uint8_t 
         if ( g ) * g = bgc_gfx_texts[textid].color_g;
         if ( b ) * b = bgc_gfx_texts[textid].color_b;
         if ( a ) * a = bgc_gfx_texts[textid].alpha;
+        return 0;
     }
-    return 0;
+    return -1;
 }
 
 /* --------------------------------------------------------------------------- */

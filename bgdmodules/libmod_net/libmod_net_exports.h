@@ -42,6 +42,7 @@
 DLCONSTANT  __bgdexport( libmod_net, constants_def )[] = {
     { "NET_MODE_SERVER"             , TYPE_INT  , NET_MODE_SERVER               },
     { "NET_MODE_CLIENT"             , TYPE_INT  , NET_MODE_CLIENT               },
+    { "NET_MODE_CLIENT_ASYNC"       , TYPE_INT  , BGC_NET_MODE_CLIENT_ASYNC     },
 
     { "NET_PROTO_UDP"               , TYPE_INT  , NET_PROTO_UDP                 },
     { "NET_PROTO_TCP"               , TYPE_INT  , NET_PROTO_TCP                 },
@@ -49,6 +50,8 @@ DLCONSTANT  __bgdexport( libmod_net, constants_def )[] = {
     { "NET_ERROR"                   , TYPE_INT  , BGC_NET_ERROR                     },
     { "NET_TIMEOUT"                 , TYPE_INT  , BGC_NET_TIMEOUT                   },
     { "NET_DISCONNECTED"            , TYPE_INT  , BGC_NET_DISCONNECTED              },
+    { "NET_CONNECTING"              , TYPE_INT  , BGC_NET_CONNECTING            },
+    { "NET_CONNECTED"               , TYPE_INT  , BGC_NET_CONNECTED             },
 
     { NULL                          , 0         , 0                             }
 } ;
@@ -68,6 +71,8 @@ DLSYSFUNCS  __bgdexport( libmod_net, functions_exports )[] = {
     FUNC( "NET_GETREMOTEADDR"           , "P"           , TYPE_STRING   , libmod_net_getremoteaddr              ),
     FUNC( "NET_IS_NEW_CONNECTION"       , "P"           , TYPE_INT      , libmod_net_is_new_connection          ),
     FUNC( "NET_IS_MESSAGE_INCOMING"     , "P"           , TYPE_INT      , libmod_net_is_message_incoming        ),
+
+    FUNC( "NET_STATUS"                  , "P"           , TYPE_INT      , libmod_net_status                     ),
 
     FUNC( 0                             , 0             , 0             , 0                                     )
 };

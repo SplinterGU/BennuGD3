@@ -30,6 +30,9 @@
  * libbgdcore - directories. Based on bgdapps/bgdrtm/dirs.c from BGD2, without the bgdrtm/xstrings dependencies;
  * bgc_* names and an opaque structure.
  */
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE                     /* statx: creation date */
+#endif
 #if !defined(_WIN32) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700
 #endif
@@ -43,6 +46,9 @@
 #endif
 #include <sys/types.h>
 #include <sys/stat.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <fcntl.h>                      /* AT_FDCWD */
+#endif
 #ifdef USE_OPENDIR
 #include <dirent.h>
 #endif
@@ -282,6 +288,9 @@ int bgc_dir_deletefile( const char * filename )
 
 bgc_dir * bgc_dir_open( const char * path )
 {
+#ifndef _WIN32
+    tzset();                            /* for the localtime_r() of bgc_dir_read */
+#endif
     bgc_dir * hDir;
 
     if ( !path ) return NULL;
@@ -500,8 +509,9 @@ void bgc_dir_close( bgc_dir * hDir )
 #ifdef _WIN32
 static void filetime_to_tm( const FILETIME * ft, struct tm * out )
 {
-    SYSTEMTIME time;
-    FileTimeToSystemTime( ft, &time );
+    SYSTEMTIME utc, time;
+    FileTimeToSystemTime( ft, &utc );
+    if ( !SystemTimeToTzSpecificLocalTime( NULL, &utc, &time ) ) time = utc;    /* local time, as on the other platforms */
     out->tm_sec    = time.wSecond;
     out->tm_min    = time.wMinute;
     out->tm_hour   = time.wHour;
@@ -518,14 +528,42 @@ static void fill_stat( bgc_dir_info * info, const struct stat * s )
     info->attributes = ( ( S_ISDIR( s->st_mode )         ) ? BGC_DIR_ATTR_DIRECTORY : 0 ) |
                        ( ( info->filename[0] == '.'      ) ? BGC_DIR_ATTR_HIDDEN    : 0 ) |
                        ( ( !( s->st_mode & 0444 )        ) ? BGC_DIR_ATTR_READONLY  : 0 );
-    info->size  = ( long ) s->st_size;
+    info->size  = ( int64_t ) s->st_size;
 
-    {   time_t t;
-        struct tm * tmp;
-        t = s->st_mtime; if ( ( tmp = localtime( &t ) ) ) info->mtime = *tmp;
-        t = s->st_atime; if ( ( tmp = localtime( &t ) ) ) info->atime = *tmp;
-        t = s->st_ctime; if ( ( tmp = localtime( &t ) ) ) info->ctime = *tmp;
+    {   time_t t;                       /* localtime() checks the time zone file on every call; localtime_r() does not */
+        t = s->st_mtime; localtime_r( &t, &info->mtime );
+        t = s->st_atime; localtime_r( &t, &info->atime );
+        t = s->st_ctime; localtime_r( &t, &info->ctime );
     }
+}
+
+/* stat() plus the creation date where the system and the file system give it; otherwise info->crtime stays zeroed */
+static int stat_entry( const char * path, struct stat * s, bgc_dir_info * info )
+{
+#if defined(__linux__) && !defined(__ANDROID__) && defined(STATX_BTIME)
+    struct statx x;
+    if ( statx( AT_FDCWD, path, 0, STATX_BASIC_STATS | STATX_BTIME, &x ) == 0 ) {      /* one call instead of stat() */
+        s->st_mode  = x.stx_mode;
+        s->st_size  = x.stx_size;
+        s->st_mtime = x.stx_mtime.tv_sec;
+        s->st_atime = x.stx_atime.tv_sec;
+        s->st_ctime = x.stx_ctime.tv_sec;
+        if ( x.stx_mask & STATX_BTIME ) {
+            time_t t = x.stx_btime.tv_sec;
+            localtime_r( &t, &info->crtime );
+        }
+        return 0;
+    }
+#endif
+    if ( stat( path, s ) != 0 ) return -1;
+#if defined(__APPLE__)
+    {   time_t t = s->st_birthtime;
+        localtime_r( &t, &info->crtime );
+    }
+#else
+    ( void ) info;
+#endif
+    return 0;
 }
 #endif
 
@@ -545,7 +583,7 @@ bgc_dir_info * bgc_dir_read( bgc_dir * hDir )
         snprintf( hDir->info.path, sizeof( hDir->info.path ), "%.*s", ( int ) ( name - entry ), entry );
         hDir->info.attributes = BGC_DIR_ATTR_READONLY;
         if ( ( rw = SDL_RWFromFile( entry, "rb" ) ) ) {
-            hDir->info.size = ( long ) SDL_RWsize( rw );
+            hDir->info.size = ( int64_t ) SDL_RWsize( rw );
             SDL_RWclose( rw );
         } else
             hDir->info.attributes |= BGC_DIR_ATTR_DIRECTORY;
@@ -585,7 +623,7 @@ bgc_dir_info * bgc_dir_read( bgc_dir * hDir )
                                (( hDir->data.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN    ) ? BGC_DIR_ATTR_HIDDEN    : 0 ) |
                                (( hDir->data.dwFileAttributes & FILE_ATTRIBUTE_READONLY  ) ? BGC_DIR_ATTR_READONLY  : 0 );
 
-    hDir->info.size          = hDir->data.nFileSizeLow;
+    hDir->info.size          = ( int64_t )( ( ( uint64_t ) hDir->data.nFileSizeHigh << 32 ) | hDir->data.nFileSizeLow );
 
     filetime_to_tm( &hDir->data.ftCreationTime,   &hDir->info.crtime );
     filetime_to_tm( &hDir->data.ftLastWriteTime,  &hDir->info.mtime );
@@ -621,7 +659,7 @@ bgc_dir_info * bgc_dir_read( bgc_dir * hDir )
         snprintf( hDir->info.path, sizeof( hDir->info.path ), "%s%s", abs, ( n && abs[n - 1] == '/' ) ? "" : "/" );
 
         snprintf( path, sizeof( path ), "%s/%s", hDir->dirname, entry->d_name );
-        if ( stat( path, &s ) != 0 ) memset( &s, 0, sizeof( s ) );
+        if ( stat_entry( path, &s, &hDir->info ) != 0 ) memset( &s, 0, sizeof( s ) );
     }
 
     fill_stat( &hDir->info, &s );
@@ -637,7 +675,7 @@ bgc_dir_info * bgc_dir_read( bgc_dir * hDir )
     memset( &s, 0, sizeof( s ) );
 
     entry = hDir->globd.gl_pathv[ hDir->currFile ];
-    if ( stat( entry, &s ) != 0 ) memset( &s, 0, sizeof( s ) );
+    if ( stat_entry( entry, &s, &hDir->info ) != 0 ) memset( &s, 0, sizeof( s ) );
 
     if ( !getcwd( cwd, sizeof( cwd ) ) ) cwd[0] = '\0';
 

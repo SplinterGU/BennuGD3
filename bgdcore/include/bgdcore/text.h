@@ -39,6 +39,26 @@ BGC_API char *bgc_text_pad(const char *s, int total, int align);
  * siguiente trozo o NULL; el puntero vale hasta la siguiente llamada. No es reentrante. */
 BGC_API const char *bgc_text_tok(const char *s, const char *delimiters);
 
+/* UTF-8 <-> ISO-8859-1, the encoding of BennuGD strings. Characters above 255 become '?'; bytes that are not valid UTF-8 are
+ * kept as ISO-8859-1. */
+BGC_API char *bgc_text_utf8_to_latin1(const char *s);
+BGC_API char *bgc_text_latin1_to_utf8(const char *s);
+
+/* The operations above by character instead of by byte. A valid UTF-8 sequence is one character, any other byte is one
+   Latin-1 character, and characters are compared by code. Strings returned are released with free(). */
+BGC_API int bgc_text_has_utf8(const char *s);      /* 1 if s has at least one UTF-8 sequence of several bytes */
+BGC_API int64_t bgc_text_utf8_len(const char *s);
+BGC_API char *bgc_text_utf8_substr(const char *s, int first, int len);
+BGC_API int64_t bgc_text_utf8_find(const char *s, const char *needle, int first);
+BGC_API int64_t bgc_text_utf8_rfind(const char *s, const char *needle, int first);
+BGC_API char *bgc_text_utf8_upper(const char *s);  /* Latin-1 letters; the rest are not changed */
+BGC_API char *bgc_text_utf8_lower(const char *s);
+BGC_API char *bgc_text_utf8_pad(const char *s, int total, int align);
+BGC_API char *bgc_text_utf8_reverse(const char *s);
+BGC_API int64_t bgc_text_utf8_asc(const char *s);  /* code of the first character, 0 if s is empty */
+BGC_API char *bgc_text_utf8_chr(int64_t code);
+BGC_API const char *bgc_text_utf8_tok(const char *s, const char *delimiters); /* s NULL continues, as bgc_text_tok */
+
 BGC_END_DECLS
 
 #endif

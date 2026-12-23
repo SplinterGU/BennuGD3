@@ -247,7 +247,6 @@ DLCONSTANT __bgdexport( libmod_gfx, constants_def )[] = {
     { "G_X_CENTER"                      , TYPE_INT      , BGC_G_X_CENTER                            },
     { "G_CENTER_Y"                      , TYPE_INT      , BGC_G_CENTER_Y                            },
     { "G_Y_CENTER"                      , TYPE_INT      , BGC_G_Y_CENTER                            },
-    { "G_PITCH"                         , TYPE_INT      , BGC_G_PITCH                               },
     { "G_DEPTH"                         , TYPE_INT      , BGC_G_DEPTH                               },
 
     { "B_CLEAR"                         , TYPE_INT      , BGC_B_CLEAR                               },
@@ -262,6 +261,13 @@ DLCONSTANT __bgdexport( libmod_gfx, constants_def )[] = {
 #endif
     { "CHARSET_ISO8859"                 , TYPE_INT      , BGC_CHARSET_ISO8859                       },
     { "CHARSET_CP850"                   , TYPE_INT      , BGC_CHARSET_CP850                         },
+    { "CHARSET_UTF8"                    , TYPE_INT      , BGC_CHARSET_UTF8                          },
+
+    /* flags of scroll_start */
+    { "SCROLL_HWRAP"                    , TYPE_INT      , BGC_SCROLL_HWRAP                          },
+    { "SCROLL_VWRAP"                    , TYPE_INT      , BGC_SCROLL_VWRAP                          },
+    { "SCROLL_BACK_HWRAP"               , TYPE_INT      , BGC_SCROLL_BACK_HWRAP                     },
+    { "SCROLL_BACK_VWRAP"               , TYPE_INT      , BGC_SCROLL_BACK_VWRAP                     },
 
     { "NFB_VARIABLEWIDTH"               , TYPE_INT      , BGC_NFB_VARIABLEWIDTH                     },
     { "NFB_FIXEDWIDTH"                  , TYPE_INT      , BGC_NFB_FIXEDWIDTH                        },
@@ -750,6 +756,7 @@ DLSYSFUNCS  __bgdexport( libmod_gfx, functions_exports )[] = {
     FUNC( "SHADER_CREATE"               , "SS"             , TYPE_POINTER    , libmod_gfx_shader_create                ),
     FUNC( "SHADER_FREE"                 , "P"              , TYPE_INT        , libmod_gfx_shader_free                  ),
     FUNC( "MAP_SHADER"                  , "P"              , TYPE_INT        , libmod_gfx_map_shader                   ),
+    FUNC( "MAP_SHADER"                  , "PP"             , TYPE_INT        , libmod_gfx_map_shader_params            ),
     FUNC( "SHADER_GET_MESSAGE"          , ""               , TYPE_STRING     , libmod_gfx_shader_get_message           ),
 
 #if 0

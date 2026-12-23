@@ -42,6 +42,11 @@ extern char *joy_name_specific(int64_t);
 static unsigned rng = 20240607;
 static unsigned rnd(void) { rng = rng * 1664525u + 1013904223u; return rng >> 8; }
 
+/* keys whose code differs from BGD2 on purpose: the number pad has its own codes, and so has PrintScreen */
+static int changed_on_purpose(int sc) {
+    return sc == SDL_SCANCODE_PRINTSCREEN || sc == SDL_SCANCODE_KP_DIVIDE || (sc >= SDL_SCANCODE_KP_ENTER && sc <= SDL_SCANCODE_KP_PERIOD);
+}
+
 /* ---------------- eventos de un paso ---------------- */
 typedef struct { int type; int scancode; int sym; } kev;
 static void push_events(const kev *ev, int n) {
@@ -76,6 +81,7 @@ static void diff_keyboard(void) {
         for (int i = 0; i < n; i++) {
             ev[i].type = (rnd() & 3) == 0 ? SDL_KEYUP : SDL_KEYDOWN;
             ev[i].scancode = (int)(rnd() % ((rnd() & 7) == 0 ? SDL_NUM_SCANCODES : 120));   /* algunas fuera de la tabla */
+            if (changed_on_purpose(ev[i].scancode)) ev[i].scancode = SDL_SCANCODE_A;
             ev[i].sym = (rnd() & 7) == 0 ? SDLK_F5 : (int)(0x20 + rnd() % 0x60);
             if (ev[i].sym == SDLK_F5) ev[i].scancode = SDL_SCANCODE_F5;
         }

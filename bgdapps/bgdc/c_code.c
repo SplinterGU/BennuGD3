@@ -45,6 +45,19 @@ extern int bgdc_onerror_used;
     } while ( 0 )
 
 /* ---------------------------------------------------------------------- */
+
+static int is_void_pointer( TYPEDEF t ) {
+    return typedef_is_pointer( t ) && t.chunk[1].type == TYPE_UNDEFINED;
+}
+
+/* what a pointer points to, to read it or move over it */
+static TYPEDEF pointee( TYPEDEF t ) {
+    TYPEDEF r = typedef_reduce( t );
+    if ( typedef_is_undefined( r ) ) compile_error( MSG_VOID_DEREF );
+    return r;
+}
+
+/* ---------------------------------------------------------------------- */
 /* Returns the code that needs to be appended to a mnemonic to produce    */
 /* a variant of it suitable for the specific data type                    */
 /* ---------------------------------------------------------------------- */
@@ -590,6 +603,13 @@ uint64_t compile_sizeof( VARSPACE * here, int64_t * content_size, int64_t * cont
     else if ( token.code == identifier_uint16 )     base = 2;
     else if ( token.code == identifier_char )       base = 1;
     else if ( token.code == identifier_uint8 )      base = 1;
+    else if ( token.code == identifier_void ) {
+        tok_pos pos = token_pos();
+        token_next();
+        if ( token.type != IDENTIFIER || ( token.code != identifier_pointer && token.code != identifier_multiply ) ) compile_error( MSG_VOID_NO_POINTER );
+        token_set_pos( pos );
+        base = 8;
+    }
     else {
         usertype = typedef_by_name( token.code );
         if ( usertype ) base = typedef_size( *usertype );
@@ -778,6 +798,20 @@ uint64_t compile_sizeof( VARSPACE * here, int64_t * content_size, int64_t * cont
     return typedef_size( type );
 
 }
+
+/* a literal like 'H' used as a number silently becomes 0 */
+static void check_number_literal( expresion_result res ) {
+    const char * text;
+    char * end;
+
+    if ( res.constant != 1 ) return;
+    text = ( const char * ) string_get( res.value );
+    ( void ) strtod( text, &end );
+    if ( end != text ) while ( *end == ' ' ) end++;
+    if ( end == text || *end ) compile_warning( 1, MSG_STRING_NOT_NUMBER, text );
+}
+
+/* ---------------------------------------------------------------------- */
 
 /*
  *  FUNCTION : convert_result_type
@@ -996,6 +1030,7 @@ expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
                     res.lvalue = 0;
                     res.constant = 0;
                 } else if ( typedef_is_string( res.type ) ) {
+                    check_number_literal( res );
                     codeblock_add( code, MN_STR2INT, 0 );
                     if ( res.constant == 1 ) res.value = atoi( string_get( res.value ) );
                 } else if ( typedef_base( res.type ) != TYPE_CHAR ) //{
@@ -1006,6 +1041,7 @@ expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
 
             case TYPE_DOUBLE:
                 if ( typedef_is_string( res.type ) ) {
+                    check_number_literal( res );
                     codeblock_add( code, MN_STR2DOUBLE, 0 );
                     if ( res.constant == 1 ) res.fvalue = ( double )atof( string_get( res.value ) );
                 } else {
@@ -1015,6 +1051,7 @@ expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
 
             case TYPE_FLOAT:
                 if ( typedef_is_string( res.type ) ) {
+                    check_number_literal( res );
                     codeblock_add( code, MN_STR2FLOAT, 0 );
                     if ( res.constant == 1 ) res.fvalue = ( float )atof( string_get( res.value ) );
                 } else {
@@ -1443,6 +1480,14 @@ int compile_paramlist( BASETYPE * types, const char * paramtypes ) {
     return count;
 }
 
+static int compile_factor_recursion_level = 0;
+
+/* Level of the factor a cast applies to, and whether it took a suffix (see compile_cast) */
+static int cast_operand_level = 0;
+static int cast_operand_suffix = 0;
+
+expresion_result compile_factor();
+
 /*
  *  FUNCTION : compile_cast_cstr
  *
@@ -1510,7 +1555,7 @@ expresion_result compile_cast() {
 
     if ( identifier_is_basic_type(token.code) ) {
         type = typedef_basic_type_by_name( token.code, sign_prefix );
-        if ( typedef_is_undefined( type ) ) compile_error( MSG_INVALID_TYPE );
+        if ( typedef_is_undefined( type ) && token.code != identifier_void ) compile_error( MSG_INVALID_TYPE );
         token_next();
     }
     else {
@@ -1531,13 +1576,25 @@ expresion_result compile_cast() {
         token_next();
     }
 
+    if ( typedef_is_undefined( type ) ) compile_error( MSG_VOID_NO_POINTER );
+
     /* Check for the right parent */
 
     if ( token.type != IDENTIFIER || token.code != identifier_rightp ) compile_error( MSG_EXPECTED, ")" ); /* ")" */
 
     /* I have the cast type, do the cast */
 
-    res = compile_value();
+    /* As in C, the suffixes ('.', '[]', '++', '--') bind tighter than the cast. Older versions applied them to the result of
+     * the cast: warn when it makes a difference */
+    int saved_level = cast_operand_level, saved_suffix = cast_operand_suffix;
+    cast_operand_level = compile_factor_recursion_level + 1;
+    cast_operand_suffix = 0;
+
+    res = compile_factor();
+
+    if ( cast_operand_suffix ) compile_warning( 1, MSG_CAST_SUFFIX );
+    cast_operand_level = saved_level;
+    cast_operand_suffix = saved_suffix;
 
     if ( typedef_is_equal( res.type, type ) ) return res;
 
@@ -1949,7 +2006,7 @@ expresion_result compile_value() {
 
             if ( res.lvalue ) codeblock_add( code, mntype( res.type, 0 ) | MN_PTR, 0 );
 
-            res.type = typedef_reduce( res.type );
+            res.type = pointee( res.type );
             token_next();
 
             if ( token.type != IDENTIFIER || token.code != identifier_rightb ) compile_error( MSG_EXPECTED, "]" ) ; /* "]" */
@@ -1964,7 +2021,7 @@ expresion_result compile_value() {
 
             if ( res.lvalue ) codeblock_add( code, mntype( res.type, 0 ) | MN_PTR, 0 );
 
-            res.type = typedef_reduce( res.type );
+            res.type = pointee( res.type );
             res.lvalue = 1;
             return res;
         }
@@ -2167,8 +2224,6 @@ expresion_result compile_value() {
 
 }
 
-static int compile_factor_recursion_level = 0;
-
 /* Step 14 */
 expresion_result compile_factor() {
     expresion_result res, part;
@@ -2252,7 +2307,7 @@ expresion_result compile_factor() {
             if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
             if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
             if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
-            if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_INC, typedef_size( typedef_reduce( part.type ) ) );
+            if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_INC, typedef_size( pointee( part.type ) ) );
             else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_INC, 1 );
             res.asignation = 1;
             res.lvalue = 1;
@@ -2264,7 +2319,7 @@ expresion_result compile_factor() {
             if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
             if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
             if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
-            if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_DEC, typedef_size( typedef_reduce( part.type ) ) );
+            if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_DEC, typedef_size( pointee( part.type ) ) );
             else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_DEC, 1 );
             res.asignation = 1;
             res.lvalue = 1;
@@ -2284,6 +2339,7 @@ expresion_result compile_factor() {
 
         if ( token.type == IDENTIFIER ) {
             if ( token.code == identifier_point ) { /* "." */ /* Operator "." */
+                if ( compile_factor_recursion_level == cast_operand_level ) cast_operand_suffix = 1;
                 if ( typedef_is_array( part.type ) ) {
                     while ( typedef_is_array ( part.type = typedef_reduce( part.type ) ) );
                 }
@@ -2311,19 +2367,21 @@ expresion_result compile_factor() {
                 }
                 continue;
             } else if ( token.code == identifier_plusplus ) { /* Postfix ++ operator */
+                if ( compile_factor_recursion_level == cast_operand_level ) cast_operand_suffix = 1;
                 if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
                 if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
-                if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTINC, typedef_size( typedef_reduce( part.type ) ) );
+                if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTINC, typedef_size( pointee( part.type ) ) );
                 else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_POSTINC, 1 );
                 part.asignation = 1;
                 part.lvalue = 0;
                 continue;
             } else if ( token.code == identifier_minusminus ) { /* Postfix -- operator */
+                if ( compile_factor_recursion_level == cast_operand_level ) cast_operand_suffix = 1;
                 if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
                 if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
-                if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTDEC, typedef_size( typedef_reduce( part.type ) ) );
+                if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTDEC, typedef_size( pointee( part.type ) ) );
                 else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_POSTDEC, 1 );
                 part.asignation = 1;
                 part.lvalue = 0;
@@ -2334,9 +2392,10 @@ expresion_result compile_factor() {
         /* Indexed via [...] */
 
         if ( token.type == IDENTIFIER && token.code == identifier_leftb ) { /* "[" */
+            if ( compile_factor_recursion_level == cast_operand_level ) cast_operand_suffix = 1;
             if ( typedef_is_pointer( part.type ) ) { /* Of pointers */
                 if ( part.lvalue ) codeblock_add( code, mntype( part.type, 0 ) | MN_PTR, 0 );
-                part.type = typedef_reduce( part.type );
+                part.type = pointee( part.type );
 
                 res = compile_subexpresion();
                 if ( !typedef_is_integer( res.type ) ) compile_error( MSG_INTEGER_REQUIRED );
@@ -2498,7 +2557,7 @@ expresion_result compile_operation() {
         /* Integer addition (or subtraction) to a pointer */
 
         if ( typedef_is_pointer( left.type ) && token.type == IDENTIFIER && ( token.code == identifier_plus || token.code == identifier_minus ) ) { /* "+" o "-" */
-            TYPEDEF ptr_t = typedef_reduce( left.type );
+            TYPEDEF ptr_t = pointee( left.type );
 
             op = token.code == identifier_plus ? MN_ADD : MN_SUB;
             if ( left.lvalue ) codeblock_add( code, mntype( left.type, 0 ) | MN_PTR, 0 );
@@ -3151,7 +3210,8 @@ expresion_result compile_subexpresion() {
                 }
 
                 /* A "void" pointer can be assigned to any other */
-                if ( !typedef_is_equal( right.type, base.type ) ) compile_warning( 1, MSG_CAST_POINTER_INCOMPATIBLE );
+                if ( !typedef_is_equal( right.type, base.type ) && !is_void_pointer( right.type ) && !is_void_pointer( base.type ) )
+                    compile_warning( 1, MSG_CAST_POINTER_INCOMPATIBLE );
 
                 codeblock_add( code, MN_QWORD | MN_LET, 0 );
 
@@ -3246,7 +3306,7 @@ expresion_result compile_subexpresion() {
             TYPEDEF pointer_type;
 
             op = ( token.code == identifier_plusequal ? MN_VARADD : MN_VARSUB );
-            pointer_type = typedef_reduce( base.type );
+            pointer_type = pointee( base.type );
             if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
             if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
 
@@ -3476,6 +3536,18 @@ expresion_result compile_subexpresion() {
 
     return base;
 }
+
+/* Converts a constant already compiled to another type, without emitting code */
+
+void compile_convert_constant( expresion_result * res, BASETYPE t ) {
+    CODEBLOCK_POS pos = { 0 };
+
+    if ( code ) pos = codeblock_pos( code );
+    *res = convert_result_type( *res, t );
+    if ( code ) codeblock_setpos( code, pos );
+}
+
+/* ---------------------------------------------------------------------- */
 
 expresion_result compile_expresion( int need_constant, int need_lvalue, int discart_code, BASETYPE t ) {
     expresion_result res;

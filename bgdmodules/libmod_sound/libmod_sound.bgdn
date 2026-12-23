@@ -36,6 +36,7 @@ static inline int64_t bgdn_sound_fade_music_in( int64_t p0, int64_t p1, int64_t 
 
 @helper bgdn_sound_fade_music_in_pos
 static inline int64_t bgdn_sound_fade_music_in_pos( int64_t p0, int64_t p1, int64_t p2, double p3 ) {
+    if ( !bgc_audio_is_initialized() && bgdn_sound_init() == -1 ) return -1;
     return ( int64_t ) bgc_audio_fade_music_in_pos( p0, ( int )p1, ( int )p2, p3 );
 }
 @end
@@ -136,7 +137,7 @@ static inline int64_t bgdn_sound_get_num_music_decoders( void ) {
 SOUNDSYS_INIT              -                        : bgdn_sound_init(  )
 SOUNDSYS_QUIT              -                        : ( bgc_audio_quit(), 0 )
 MUSIC_LOAD                 S                        : bgdn_snd_ready() ? bgc_audio_load_music( $s0 ) : 0
-MUSIC_LOAD                 SP                       : (bgc_load_async( bgc_audio_load_music, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+MUSIC_LOAD                 SP                       : (bgdn_snd_ready(), bgc_load_async( bgc_audio_load_music, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
 MUSIC_UNLOAD               I                        : ( int64_t ) bgc_audio_unload_music( $0 )
 MUSIC_UNLOAD               P                        : bgdn_sound_unload_music_and_free( $0 )
 MUSIC_PLAY                 II                       : ( int64_t ) bgc_audio_play_music( $0, ( int )$1 )
@@ -166,7 +167,7 @@ MUSIC_GET_LOOP_END         -                        : bgdn_sound_get_music_loop_
 MUSIC_GET_LOOP_LEN         I                        : bgdn_sound_get_music_loop_length_time( $0 )
 MUSIC_GET_LOOP_LEN         -                        : bgdn_sound_get_music_loop_length_time_current(  )
 SOUND_LOAD                 S                        : bgdn_snd_ready() ? bgc_audio_load_sound( $s0 ) : 0
-SOUND_LOAD                 SP                       : (bgc_load_async( bgc_audio_load_sound, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+SOUND_LOAD                 SP                       : (bgdn_snd_ready(), bgc_load_async( bgc_audio_load_sound, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
 SOUND_UNLOAD               I                        : ( int64_t ) bgc_audio_unload_sound( $0 )
 SOUND_UNLOAD               P                        : bgdn_sound_unload_sound_and_free( $0 )
 SOUND_PLAY                 II                       : ( int64_t ) bgc_audio_play_sound( $0, ( int )$1, -1 )

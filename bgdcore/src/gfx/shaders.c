@@ -204,6 +204,12 @@ void bgc_gfx_shader_activate( bgc_shader * shader ) {
  */
 
 bgc_shader * bgc_gfx_map_shader = NULL;
+bgc_shader_parameters * bgc_gfx_map_shader_params = NULL;
+
+void bgc_gfx_map_shader_begin( void ) {
+    bgc_gfx_shader_activate( bgc_gfx_map_shader );
+    if ( bgc_gfx_map_shader && bgc_gfx_map_shader_params ) bgc_gfx_shader_apply_parameters( bgc_gfx_map_shader_params );
+}
 
 void bgc_gfx_shader_deactivate( void ) {
 #ifdef BGC_GFX_SDL_GPU
@@ -370,6 +376,7 @@ bgc_shader_parameters * bgc_gfx_shader_create_parameters( int num_params ) {
  */
 
 void bgc_gfx_shader_free_parameters( bgc_shader_parameters* params ) {
+    if ( params == bgc_gfx_map_shader_params ) bgc_gfx_map_shader_params = NULL;
 #if defined( BGC_GFX_SDL_GPU )
     if ( params && params->params ) {
         free( params->params );

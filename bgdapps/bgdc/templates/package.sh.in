@@ -1,6 +1,6 @@
 #!/bin/sh
-# @PROJECT@ - deja el distribuible en $BGDN_OUT/<plataforma>/ (por defecto out/ dentro del proyecto).
-# Lo llaman los build-<plataforma>.sh:  package.sh <plataforma> <carpeta de compilacion> [libbgd3core | ABI]
+# @PROJECT@ - leaves the package in $BGDN_OUT/<platform>/ (out/ inside the project by default).
+# Called by the build-<platform>.sh scripts:  package.sh <platform> <build folder> [libbgd3core | ABI]
 set -e
 PLAT=$1; B=$(cd "$2" && pwd); EXTRA=$3
 cd "$(dirname "$0")"
@@ -9,13 +9,19 @@ SRC="@BGD3_SRC@"
 mkdir -p "${BGDN_OUT:-out}/$PLAT"
 OUT=$(cd "${BGDN_OUT:-out}/$PLAT" && pwd)
 
-# carpeta del paquete: solo se vacia si la creo este script
+# package folder: it is only emptied if this script created it
 fresh() {
-    if [ -e "$1" ] && [ ! -f "$OUT/.$(basename "$1").bgd3" ]; then echo "ya existe $1 y no es un paquete de BGD3: muevela" >&2; exit 1; fi
+    if [ -e "$1" ] && [ ! -f "$OUT/.$(basename "$1").bgd3" ]; then echo "$1 already exists and is not a BGD3 package: move it away" >&2; exit 1; fi
     rm -rf "$1"; mkdir -p "$1"; : > "$OUT/.$(basename "$1").bgd3"
 }
+# games that use Steam ship libsteam_api, taken from the Steamworks SDK ($STEAMWORKS_SDK = its "sdk" folder)
+steam() {   # $1: redistributable_bin file, $2: destination folder
+    grep -qs 'bgc_steam_' ./*.c || return 0
+    if [ -f "$STEAMWORKS_SDK/redistributable_bin/$1" ]; then cp "$STEAMWORKS_SDK/redistributable_bin/$1" "$2/"
+    else echo "steam: set STEAMWORKS_SDK, or copy $(basename "$1") into $2 by hand" >&2; fi
+}
 data() { if [ -d "$B/bgd_data" ]; then cp -R "$B/bgd_data/." "$1/"; fi; }
-# $1: destino, $2: carpeta de libbgd3core. Todo lo que pide el programa menos lo que pone el sistema (libc, graficos, X11)
+# $1: destination, $2: libbgd3core folder. Everything the program asks for except what the system provides (libc, graphics, X11)
 libs() {
     DEPS=$(LD_LIBRARY_PATH="$2" ldd "$B/$NAME")
     if echo "$DEPS" | grep 'not found' >&2; then exit 1; fi
@@ -30,6 +36,7 @@ linux)
     D="$OUT/$NAME"; fresh "$D"; mkdir -p "$D/lib" "$D/data"
     cp "$B/$NAME" "$D/"; data "$D/data"
     libs "$D/lib" "$EXTRA"
+    steam linux64/libsteam_api.so "$D/lib"
     cat > "$D/start.sh" <<'S'
 #!/bin/sh
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -41,10 +48,11 @@ S
     zipit "$NAME" ;;
 appimage)
     TOOL=${APPIMAGETOOL:-$(command -v appimagetool || true)}
-    [ -n "$TOOL" ] || { echo "falta appimagetool (en el PATH o en APPIMAGETOOL): https://github.com/AppImage/appimagetool" >&2; exit 1; }
+    [ -n "$TOOL" ] || { echo "appimagetool not found (in PATH or in APPIMAGETOOL): https://github.com/AppImage/appimagetool" >&2; exit 1; }
     A="$B/$NAME.AppDir"; rm -rf "$A"; mkdir -p "$A/usr/bin" "$A/usr/lib" "$A/usr/share/data"
     cp "$B/$NAME" "$A/usr/bin/"; data "$A/usr/share/data"; libs "$A/usr/lib" "$EXTRA"
-    # la imagen es de solo lectura: se ejecuta en una carpeta del usuario con enlaces a los recursos; lo que el juego escriba queda alli
+    steam linux64/libsteam_api.so "$A/usr/lib"
+    # the image is read only: it runs in a user folder with links to the resources; what the game writes stays there
     cat > "$A/AppRun" <<'S'
 #!/bin/sh
 HERE=$(dirname "$(readlink -f "$0")")
@@ -59,7 +67,7 @@ S
     chmod +x "$A/AppRun"
     printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=%s\nCategories=Game;\n' "$NAME" "$NAME" "$NAME" > "$A/$NAME.desktop"
     cp "${BGD_ICON:-$SRC/android_template/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png}" "$A/$NAME.png"
-    # con un runtime local appimagetool no descarga nada al empaquetar
+    # with a local runtime appimagetool downloads nothing when packaging
     RT=${APPIMAGE_RUNTIME:-$HOME/.local/share/appimage/runtime-x86_64}
     if [ -f "$RT" ]; then set -- --runtime-file "$RT"; else set --; fi
     ARCH=x86_64 "$TOOL" --no-appstream "$@" "$A" "$OUT/$NAME-x86_64.AppImage" ;;
@@ -68,8 +76,9 @@ windows)
     cp "$B/$NAME.exe" "$D/"; data "$D"
     CORE=
     for f in "$EXTRA/bin/libbgd3core.dll" "$EXTRA/libbgd3core.dll"; do if [ -f "$f" ]; then CORE=$f; fi; done
-    [ -n "$CORE" ] || { echo "no encuentro libbgd3core.dll en $EXTRA" >&2; exit 1; }
+    [ -n "$CORE" ] || { echo "libbgd3core.dll not found in $EXTRA" >&2; exit 1; }
     cp "$CORE" "$D/"
+    case $(basename "$B") in *i686*) steam steam_api.dll "$D" ;; *) steam win64/steam_api64.dll "$D" ;; esac
     T=$(basename "$B"); T=${T#build-windows-}-w64-mingw32
     bash "$SRC/scripts/bgd3/cross/mingw_deps.sh" "$T" "$D" 2> "$B/deps.log" || { cat "$B/deps.log" >&2; exit 1; }
     if grep -q AVISO "$B/deps.log"; then cat "$B/deps.log" >&2; exit 1; fi
@@ -77,6 +86,7 @@ windows)
 macos)
     APP="$OUT/$NAME.app"; fresh "$APP"; M="$APP/Contents/MacOS"; R="$APP/Contents/Resources"; mkdir -p "$M" "$R"
     data "$R"
+    steam osx/libsteam_api.dylib "$R"    # SDL_GetBasePath() is Resources inside an app
     cat > "$APP/Contents/Info.plist" <<S
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -92,7 +102,7 @@ S
     mac_bundle_setup
     mac_bundle "$B/$NAME" "$M/$NAME"
     if [ "$(uname)" = Darwin ]; then
-        # install_name_tool invalida las firmas originales; firma primero los Mach-O internos.
+        # install_name_tool invalidates the original signatures; sign the internal Mach-O files first.
         for f in "$M"/*; do
             if [ "$f" != "$M/$NAME" ]; then codesign --force --sign - "$f"; fi
         done
@@ -104,12 +114,12 @@ android)
     ID=$(echo "$NAME" | tr -c 'A-Za-z0-9_\n' '_'); case $ID in [0-9]*|_*) ID=g$ID ;; esac
     mkdir -p "$B/apk/assets"
     data "$B/apk/assets"
-    # anuncios o compras: el APK se construye con Gradle
+    # ads or purchases: the APK is built with Gradle
     if grep -qsE 'bgc_(ads|iap)_' ./*.c; then export BGD_STORE=1; fi
     WORK="$B/apk" bash "$SRC/scripts/bgd3/cross/android_apk.sh" "$ABI" "${BGD_ANDROID_PACKAGE:-com.bgd3.$ID}" "$ID" "$(dirname "$B")/build-android-{abi}/libmain.so" "$OUT/$NAME.apk" "$B/apk/assets" ;;
 switch) cp "$B/$NAME.nro" "$OUT/" ;;
 ps3) cp "$B/$NAME.pkg" "$B/$NAME.self" "$OUT/" ;;
 ps4) cp "$(ls -t "$B"/*.pkg | head -1)" "$OUT/$NAME.pkg" ;;
-*) echo "plataforma desconocida: $PLAT" >&2; exit 1 ;;
+*) echo "unknown platform: $PLAT" >&2; exit 1 ;;
 esac
-echo "paquete en $OUT"
+echo "package in $OUT"

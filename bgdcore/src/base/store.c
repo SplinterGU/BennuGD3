@@ -77,9 +77,8 @@ int64_t bgc_ads_load_rewarded(const char *id) {
 
 int64_t bgc_ads_show_rewarded(void) {
     if (!g_ads_ready) return 0;
-    ADS("showRewarded", "()V", 0);
-    (*env)->CallStaticVoidMethod(env, cls, m);
-    return 1;
+    ADS("showRewarded", "()Z", 0);
+    return (*env)->CallStaticBooleanMethod(env, cls, m);
 }
 
 int64_t bgc_ads_is_rewarded_loaded(void) {
@@ -201,7 +200,7 @@ const char *bgc_iap_get_last_purchase_token(void) {
 
 #else
 
-int64_t bgc_ads_initialize(void) { return 1; }
+int64_t bgc_ads_initialize(void) { return 0; }
 int64_t bgc_ads_load_interstitial(const char *id) { (void)id; return 0; }
 int64_t bgc_ads_show_interstitial(void) { return 0; }
 int64_t bgc_ads_is_interstitial_loaded(void) { return 0; }

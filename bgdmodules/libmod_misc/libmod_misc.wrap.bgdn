@@ -336,25 +336,33 @@ static int bgdn_misc_keyoffset = 0;
 
 @helper bgdn_misc_compare_qword
 static int bgdn_misc_compare_qword( const uint64_t * a, const uint64_t * b ) {
-    return *( bgdn_u64 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_u64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    uint64_t x = *( bgdn_u64 * )(( uint8_t * )a + bgdn_misc_keyoffset );
+    uint64_t y = *( bgdn_u64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    return x < y ? -1 : x > y;
 }
 @end
 
 @helper bgdn_misc_compare_int64
 static int bgdn_misc_compare_int64( const int64_t * a, const int64_t * b ) {
-    return *( bgdn_i64 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_i64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    int64_t x = *( bgdn_i64 * )(( uint8_t * )a + bgdn_misc_keyoffset );
+    int64_t y = *( bgdn_i64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    return x < y ? -1 : x > y;
 }
 @end
 
 @helper bgdn_misc_compare_dword
 static int bgdn_misc_compare_dword( const uint32_t * a, const uint32_t * b ) {
-    return *( bgdn_u32 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_u32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    uint32_t x = *( bgdn_u32 * )(( uint8_t * )a + bgdn_misc_keyoffset );
+    uint32_t y = *( bgdn_u32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    return x < y ? -1 : x > y;
 }
 @end
 
 @helper bgdn_misc_compare_int32
 static int bgdn_misc_compare_int32( const int32_t * a, const int32_t * b ) {
-    return *( bgdn_i32 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_i32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    int32_t x = *( bgdn_i32 * )(( uint8_t * )a + bgdn_misc_keyoffset );
+    int32_t y = *( bgdn_i32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+    return x < y ? -1 : x > y;
 }
 @end
 
@@ -390,13 +398,17 @@ static int bgdn_misc_compare_string( const int * a, const int * b ) {
 
 @helper bgdn_misc_compare_double
 static int bgdn_misc_compare_double( const double * a, const double * b ) {
-    return bgdn_dbl( bgdn_ld8( (( uint8_t * )a + bgdn_misc_keyoffset ) ) ) - bgdn_dbl( bgdn_ld8( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+    double x = bgdn_dbl( bgdn_ld8( (( uint8_t * )a + bgdn_misc_keyoffset ) ) );
+    double y = bgdn_dbl( bgdn_ld8( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+    return x < y ? -1 : x > y;
 }
 @end
 
 @helper bgdn_misc_compare_float
 static int bgdn_misc_compare_float( const float * a, const float * b ) {
-    return bgdn_f( bgdn_ldf( (( uint8_t * )a + bgdn_misc_keyoffset ) ) ) - bgdn_f( bgdn_ldf( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+    float x = bgdn_f( bgdn_ldf( (( uint8_t * )a + bgdn_misc_keyoffset ) ) );
+    float y = bgdn_f( bgdn_ldf( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+    return x < y ? -1 : x > y;
 }
 @end
 

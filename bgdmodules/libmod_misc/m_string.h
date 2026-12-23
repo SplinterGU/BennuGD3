@@ -50,6 +50,8 @@ extern int64_t libmod_misc_string_asc( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_chr( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_trim( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_strrev( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_to_latin1( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_latin1_to_utf8( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_formatI( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_formatF( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_string_formatFI( INSTANCE * my, int64_t * params );
@@ -69,5 +71,21 @@ extern int64_t modstring_string_iswordchar( INSTANCE * my, int64_t * params );
 extern int64_t modstring_string_iswordfirst( INSTANCE * my, int64_t * params );
 extern int64_t modstring_string_toupper( INSTANCE * my, int64_t * params );
 extern int64_t modstring_string_tolower( INSTANCE * my, int64_t * params );
+
+extern int64_t libmod_misc_string_utf8_len( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_substr( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_substr2( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_find( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_findfrom( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_rfind( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_rfindfrom( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_asc( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_chr( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_upper( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_lower( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_lpad( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_rpad( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_strrev( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_string_utf8_tok( INSTANCE * my, int64_t * params );
 
 #endif

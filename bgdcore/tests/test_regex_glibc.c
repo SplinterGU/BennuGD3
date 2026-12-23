@@ -81,7 +81,7 @@ int main(void) {
         "((a)(b))", "a**", "*a", "+a", "a|", "|a", "(a", "a)", "[a", "a{2", "a{3,2}", "[z-a]", "\\", "a\\", "[[:foo:]]", ".*", ".+?", "\\<a", "a\\>",
         "\\w+", "\\W", "\\bfoo\\b", "(((((((((((a)))))))))))", "a{1,300}", "[]a]", "[^]a]", "[a-]", "\\{", "a\\{2\\}", "A", "[A-Z]+", "(foo|foobar)", "(a*)*", "(a*)+" };
     static const char *strs[] = { "", "a", "abc", "xabcx", "aaa", "ab", "abab", "abcabc", "ABC", "Abc", "foo bar", "foobar", "12345", "a1b2", "zzz", "aab", "ba", "a-c", "]a", "a\nb", "xyz abc" };
-    /* las dos que usa BGDScript: REGEX() (con REG_ICASE mezclado en la sintaxis, ver docs/bgd3/historico/REVISION.md) y REGEX_REPLACE() */
+    /* las dos que usa BGDScript: REGEX() (con REG_ICASE mezclado en la sintaxis) y REGEX_REPLACE() */
     static const reg_syntax_t syns[] = { RE_SYNTAX_POSIX_MINIMAL_EXTENDED | REG_ICASE, RE_SYNTAX_POSIX_MINIMAL_EXTENDED,
                                          RE_SYNTAX_POSIX_EXTENDED, RE_SYNTAX_POSIX_BASIC, RE_SYNTAX_POSIX_EGREP, RE_SYNTAX_GREP, RE_SYNTAX_AWK, RE_SYNTAX_EMACS };
     long total = 0, bad = 0, shown = 0, known = 0;

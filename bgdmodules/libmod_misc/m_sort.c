@@ -45,19 +45,27 @@ static int keyoffset = 0;
  */
 
 static int compare_int64( const int64_t * a, const int64_t * b ) {
-    return *( int64_t * )(( uint8_t * )a + keyoffset ) - *( int64_t * )(( uint8_t * )b + keyoffset );
+    int64_t x = *( int64_t * )(( uint8_t * )a + keyoffset );
+    int64_t y = *( int64_t * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_qword( const uint64_t * a, const uint64_t * b ) {
-    return *( uint64_t * )(( uint8_t * )a + keyoffset ) - *( uint64_t * )(( uint8_t * )b + keyoffset );
+    uint64_t x = *( uint64_t * )(( uint8_t * )a + keyoffset );
+    uint64_t y = *( uint64_t * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_int32( const int32_t * a, const int32_t * b ) {
-    return *( int32_t * )(( uint8_t * )a + keyoffset ) - *( int32_t * )(( uint8_t * )b + keyoffset );
+    int32_t x = *( int32_t * )(( uint8_t * )a + keyoffset );
+    int32_t y = *( int32_t * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_dword( const uint32_t * a, const uint32_t * b ) {
-    return *( uint32_t * )(( uint8_t * )a + keyoffset ) - *( uint32_t * )(( uint8_t * )b + keyoffset );
+    uint32_t x = *( uint32_t * )(( uint8_t * )a + keyoffset );
+    uint32_t y = *( uint32_t * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_word( const uint16_t * a, const uint16_t * b ) {
@@ -77,11 +85,15 @@ static int compare_sbyte( const int8_t * a, const int8_t * b ) {
 }
 
 static int compare_double( const double * a, const double * b ) {
-    return *( double * )(( uint8_t * )a + keyoffset ) - *( double * )(( uint8_t * )b + keyoffset );
+    double x = *( double * )(( uint8_t * )a + keyoffset );
+    double y = *( double * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_float( const float * a, const float * b ) {
-    return *( float * )(( uint8_t * )a + keyoffset ) - *( float * )(( uint8_t * )b + keyoffset );
+    float x = *( float * )(( uint8_t * )a + keyoffset );
+    float y = *( float * )(( uint8_t * )b + keyoffset );
+    return x < y ? -1 : x > y;
 }
 
 static int compare_string( const int * a, const int * b ) {

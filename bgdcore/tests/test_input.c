@@ -84,10 +84,10 @@ static void test_keyboard(void) {
     CHECK(bgc_key_pressed(30) == 0 && bgc_key_pressed(-1) == 0 && bgc_key_pressed(0) == 0, "key_pressed sin tecla fisica");
     CHECK(bgc_key_down(-5) == 0 && bgc_key_down(9999) == 0 && bgc_key_up(9999) == 0, "codigos fuera de rango");
 
-    /* teclas equivalentes: 1 y KP_1 son el mismo codigo BGD (2) */
+    /* the number pad has its own codes: KP_1 is _C_END (106), not '1' (2) */
     push_key(SDL_KEYDOWN, SDL_SCANCODE_KP_1, SDLK_KP_1);
     bgc_input_update();
-    CHECK(S->keyboard.scancode == 2 && bgc_key_down(2) == 1, "KP_1 -> codigo 2 (equivale a '1')");
+    CHECK(S->keyboard.scancode == 106 && bgc_key_down(106) == 1 && bgc_key_down(2) == 0, "KP_1 -> code 106 (_C_END), not '1'");
 
     /* dos teclas en el mismo frame: la segunda queda en cola para el siguiente */
     bgc_input_update();

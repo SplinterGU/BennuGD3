@@ -84,7 +84,7 @@ int64_t identifier_uint64,      identifier_int64,       identifier_double,
         identifier_return,
         identifier_process,     identifier_function,
 
-        identifier_bandoffset,  identifier_offset,      identifier_sizeof,      identifier_pointer,
+        identifier_bandoffset,  identifier_offset,      identifier_sizeof,      identifier_pointer,     identifier_void,
 
         identifier_and,         identifier_or,          identifier_xor,         identifier_not,
 
@@ -218,6 +218,7 @@ void compile_init() {
     identifier_sizeof       = identifier_add( "SIZEOF" );
     identifier_offset       = identifier_add( "OFFSET" );
     identifier_pointer      = identifier_add( "POINTER" );
+    identifier_void         = identifier_add( "VOID" );
     identifier_type         = identifier_add( "TYPE" );
 
     identifier_bandoffset   = identifier_add( "&" );
@@ -674,6 +675,192 @@ void compile_constants() {
 
 /* ---------------------------------------------------------------------- */
 
+typedef struct {
+    int64_t          name;
+    BASETYPE         type;
+    TYPEDEF          ctype;
+    int              type_implicit;
+    int              has_default;
+    expresion_result def;
+    PROCDEF        * external_proc;
+    struct _token    token;         /* for the position of error messages */
+    int              line;
+} PARAMDEF;
+
+/* Second pass over the parameters of a process/function, done when its public
+   variables are already known. A parameter named as a local or public variable
+   is received in a hidden private slot and copied into that variable. */
+
+static void compile_params( PROCDEF * proc, PARAMDEF * pdef, int count ) {
+    struct _token end_token = token;
+    int end_line = line_count;
+
+    for ( int params = 0; params < count; params++ ) {
+        PARAMDEF * pd = &pdef[ params ];
+        BASETYPE type = pd->type;
+        TYPEDEF ctype = pd->ctype;
+        VARIABLE * slot = &proc->privars->vars[ params ];
+
+        token = pd->token;
+        line_count = pd->line;
+
+        /* Check if the parameter is a local or a public variable, which have
+           priority over the explicitly declared parameter type. */
+
+        int mnemonic = MN_LOCAL;
+        const char * kind = "local";
+        VARIABLE * var = varspace_search( &local, pd->name );
+
+        if ( !var && ( var = varspace_search( proc->pubvars, pd->name ) ) ) {
+            mnemonic = MN_PUBLIC;
+            kind = "public";
+        }
+
+        if ( var ) {
+            if ( pd->type_implicit ) {
+                type = typedef_base( var->type );
+                ctype = var->type;
+            }
+
+            BASETYPE var_type = typedef_base( var->type );
+
+            if ( var_type != type ) {
+                int var_numeric =
+                    typedef_is_integer( var->type ) ||
+                    var_type == TYPE_FLOAT ||
+                    var_type == TYPE_DOUBLE;
+
+                int parameter_numeric =
+                    typedef_is_integer( ctype ) ||
+                    type == TYPE_FLOAT ||
+                    type == TYPE_DOUBLE;
+
+                char *declared_name = typedef_describe( ctype );
+                char *var_name = typedef_describe( var->type );
+
+                if ( !var_numeric || !parameter_numeric )
+                    compile_error( MSG_PARAM_VARIABLE_TYPE_CONFLICT, identifier_name( pd->name ), declared_name, kind, var_name );
+
+                compile_warning( 1, MSG_PARAM_TYPE_ADJUSTED, identifier_name( pd->name ), declared_name, kind, var_name, var_name );
+
+                free( declared_name );
+                free( var_name );
+
+                type = var_type;
+                ctype = var->type;
+            }
+            else
+            if ( type == TYPE_POINTER && !typedef_is_equal( ctype, var->type ) ) {
+                /* Same criterion as in a pointer assignment */
+                char *declared_name = typedef_describe( ctype );
+                char *var_name = typedef_describe( var->type );
+
+                compile_warning( 1, MSG_PARAM_VARIABLE_TYPE_CONFLICT, identifier_name( pd->name ), declared_name, kind, var_name );
+
+                free( declared_name );
+                free( var_name );
+            }
+        }
+
+        if ( !var ) {
+            if ( !proc->declared ) {
+                slot->type = ctype;
+                if ( pd->external_proc ) slot->type.varspace = pd->external_proc->pubvars;
+                if ( type == TYPE_STRING ) varspace_varstring( proc->privars, slot->offset );
+            }
+        }
+        else if ( slot->code != -1 ) {
+            /* A public variable added after a prototype which did not have it */
+            if ( proc->declared && mnemonic == MN_PUBLIC ) compile_error( MSG_PROTO_ERROR );
+
+            if ( !proc->declared ) {
+                /* The argument moves from the private slot to the variable */
+                codeblock_add( &proc->code, mnemonic, var->offset );
+                codeblock_add( &proc->code, MN_PRIVATE, slot->offset );
+                codeblock_add( &proc->code, MN_PTR, 0 );
+
+                if ( typedef_base( var->type ) == TYPE_STRING )
+                    codeblock_add( &proc->code, MN_LET | MN_STRING, 0 );
+                else
+                    codeblock_add( &proc->code, MN_LET, 0 );
+
+                codeblock_add( &proc->code, MN_POP, 0 );
+
+                slot->type = ctype;
+                slot->code = -1; // Private and remote accesses must find the variable, not the slot
+            }
+        }
+
+        if ( proc->declared ) {
+            if ( proc->paramname[params] != pd->name )
+                compile_error(
+                    MSG_PARAM_CONTRACT_NAME_CONFLICT,
+                    identifier_name( pd->name ),
+                    identifier_name( proc->paramname[params] )
+                );
+
+            if ( proc->paramtype[params] != type ) {
+                char *current_name = typedef_describe( ctype );
+                char *previous_name = typedef_describe( typedef_new( proc->paramtype[params] ) );
+
+                compile_error(
+                    MSG_PARAM_CONTRACT_TYPE_CONFLICT,
+                    identifier_name( pd->name ),
+                    current_name,
+                    previous_name
+                );
+            }
+        }
+
+        if ( proc->params != -1 ) {
+            /* The process was used previously */
+            if ( proc->paramtype[params] == TYPE_UNDEFINED ) proc->paramtype[params] = type;
+            else if (( proc->paramtype[params] == TYPE_QWORD || proc->paramtype[params] == TYPE_INT ) &&
+                     (  type == TYPE_QWORD ||
+                        type == TYPE_INT   ||
+                        type == TYPE_DWORD ||
+                        type == TYPE_INT32 ||
+                        type == TYPE_BYTE  ||
+                        type == TYPE_WORD  ||
+                        type == TYPE_SHORT ||
+                        type == TYPE_SBYTE
+                     ) ) proc->paramtype[params] = type;
+            else if ( type == TYPE_QWORD && ( proc->paramtype[params] == TYPE_BYTE || proc->paramtype[params] == TYPE_WORD || proc->paramtype[params] == TYPE_DWORD ) ) proc->paramtype[params] = type;
+            else if ( proc->paramtype[params] != type ) compile_error( MSG_INVALID_PARAMT );
+        } else
+            proc->paramtype[params] = type;
+
+        proc->paramname[params] = pd->name;
+
+        if ( pd->has_default ) {
+            expresion_result res = pd->def;
+            if ( pd->type_implicit ) compile_convert_constant( &res, type );
+
+            if ( type == TYPE_DOUBLE ) {
+                double d = res.fvalue;
+                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramfvalue[params] != d ) compile_error( MSG_PROTO_ERROR );
+                proc->paramfvalue[params] = d;
+            }
+            else
+            if ( type == TYPE_FLOAT ) {
+                float f = ( float ) res.fvalue;
+                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramfvalue[params] != f ) compile_error( MSG_PROTO_ERROR );
+                proc->paramfvalue[params] = f;
+            }
+            else
+            {
+                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramivalue[params] != res.value ) compile_error( MSG_PROTO_ERROR );
+                proc->paramivalue[params] = res.value;
+            }
+        }
+    }
+
+    token = end_token;
+    line_count = end_line;
+}
+
+/* ---------------------------------------------------------------------- */
+
 LevelStack lvlstk = { .top = -1 } ;
 
 void compile_process() {
@@ -715,7 +902,7 @@ void compile_process() {
 
     if ( identifier_is_basic_type(token.code) ) {
         BASETYPE btype = typedef_basic_type_basetype_by_name( token.code, sign_prefix );
-        if ( btype == TYPE_UNDEFINED ) compile_error( MSG_INVALID_TYPE );
+        if ( btype == TYPE_UNDEFINED && token.code != identifier_void ) compile_error( MSG_INVALID_TYPE );
         proc_type = typedef_new( btype );
         token_next();
         sign_prefix = 0;
@@ -742,6 +929,8 @@ void compile_process() {
         proc_type = typedef_pointer( proc_type );
         token_next();
     }
+
+    if ( typedef_is_undefined( proc_type ) ) compile_error( MSG_VOID_NO_POINTER );
 
     /* Check if the process name is valid */
     if ( token.type != IDENTIFIER || token.code < reserved_words ) compile_error( MSG_PROCESS_NAME_EXP );
@@ -774,6 +963,7 @@ void compile_process() {
     token_next();
 
     int params = 0, minparams = -1;
+    PARAMDEF pdef[MAX_PARAMS];
     type = TYPE_INT;
     type_last = TYPE_INT;
     type_implicit = 1;
@@ -798,7 +988,7 @@ void compile_process() {
         if ( token.type == IDENTIFIER && identifier_is_basic_type(token.code) ) {
             ctype = typedef_basic_type_by_name( token.code, sign_prefix );
             type = typedef_base( ctype );
-            if ( typedef_is_undefined( ctype ) ) compile_error( MSG_INVALID_TYPE );
+            if ( typedef_is_undefined( ctype ) && token.code != identifier_void ) compile_error( MSG_INVALID_TYPE );
             token_next();
             type_implicit = 0;
             external_proc = NULL;
@@ -827,6 +1017,8 @@ void compile_process() {
             token_next();
         }
 
+        if ( type == TYPE_UNDEFINED ) compile_error( MSG_VOID_NO_POINTER );
+
         if ( type == TYPE_STRUCT ) {
             type_implicit = 0;
             type = TYPE_POINTER;
@@ -837,187 +1029,45 @@ void compile_process() {
 
         if ( constants_search( token.code ) ) compile_error( MSG_CONSTANT_REDECLARED_AS_VARIABLE );
 
-        /* Check if the parameter conflicts with a global local variable.
-           Local variables have priority over the explicitly declared
-           parameter type. */
-
         if ( local_name_is_readonly( token.code ) ) compile_error( MSG_READONLY_NAME );
 
-        var = varspace_search( &local, token.code );
+        /* The private slot of the parameter is reserved now, as the parameters
+           go first in the private data. What it finally is (private, or the
+           temporary of a local/public variable) is decided after the sections,
+           once the public variables are known. */
 
-        if ( var ) {
-            /* The parameter is actually a local variable */
-
-            if ( type_implicit ) {
-                type = typedef_base( var->type );
-                ctype = var->type;
-            }
-
-            BASETYPE local_type = typedef_base( var->type );
-
-            if ( local_type != type ) {
-                int local_numeric =
-                    typedef_is_integer( var->type ) ||
-                    local_type == TYPE_FLOAT ||
-                    local_type == TYPE_DOUBLE;
-
-                int parameter_numeric =
-                    typedef_is_integer( ctype ) ||
-                    type == TYPE_FLOAT ||
-                    type == TYPE_DOUBLE;
-
-                if ( local_numeric && parameter_numeric ) {
-                    char *declared_name = typedef_describe( ctype );
-                    char *local_name = typedef_describe( var->type );
-
-                    compile_warning(
-                        token.code,
-                        MSG_PARAM_TYPE_ADJUSTED,
-                        identifier_name( token.code ),
-                        declared_name,
-                        local_name,
-                        local_name
-                    );
-
-                    free( declared_name );
-                    free( local_name );
-
-                    type = local_type;
-                    ctype = var->type;
-                } else {
-                    char *declared_name = typedef_describe( ctype );
-                    char *local_name = typedef_describe( var->type );
-
-                    compile_error(
-                        MSG_PARAM_LOCAL_TYPE_CONFLICT,
-                        identifier_name( token.code ),
-                        declared_name,
-                        local_name
-                    );
-                }
-            }
-        }
+        PARAMDEF * pd = &pdef[ params ];
+        pd->name          = token.code;
+        pd->type          = type;
+        pd->ctype         = ctype;
+        pd->type_implicit = type_implicit;
+        pd->has_default   = 0;
+        pd->external_proc = external_proc;
+        pd->token         = token;
+        pd->line          = line_count;
 
         if ( !proc->declared ) {
-            if ( var ) {
-                codeblock_add( &proc->code, MN_LOCAL, var->offset );
-                codeblock_add( &proc->code, MN_PRIVATE, proc->pridata->current );
-                codeblock_add( &proc->code, MN_PTR, 0 );
+            if ( !varspace_search( &local, token.code ) && varspace_search( proc->privars, token.code ) )
+                compile_error( MSG_VARIABLE_REDECLARE );
 
-                if ( typedef_base( var->type ) == TYPE_STRING )
-                    codeblock_add( &proc->code, MN_LET | MN_STRING, 0 );
-                else
-                    codeblock_add( &proc->code, MN_LET, 0 );
+            if ( proc->privars->reserved == proc->privars->count )
+                varspace_alloc( proc->privars, 16 );
 
-                codeblock_add( &proc->code, MN_POP, 0 );
+            proc->privars->vars[proc->privars->count].type   = ctype;
+            proc->privars->vars[proc->privars->count].offset = proc->pridata->current;
+            proc->privars->vars[proc->privars->count].code   = token.code;
+            proc->privars->count++;
 
-                if ( proc->privars->reserved == proc->privars->count )
-                    varspace_alloc( proc->privars, 16 );
-
-                proc->privars->vars[proc->privars->count].type   = ctype;
-                proc->privars->vars[proc->privars->count].offset = proc->pridata->current;
-                proc->privars->vars[proc->privars->count].code   = -1; // Prevent the variable from being found in a remote access,
-                                                                       // since it is a private variable of the process.
-                                                                       // Those parameters that are public take the initial
-                                                                       // value (the argument's value) of the private variable.
-
-                proc->privars->count++;
-
-                segment_add_qword( proc->pridata, 0 );
-            } else {
-                var = varspace_search( proc->privars, token.code );
-
-                if ( var )
-                    compile_error( MSG_VARIABLE_REDECLARE );
-
-                /* Create the private variable */
-
-                if ( proc->privars->reserved == proc->privars->count )
-                    varspace_alloc( proc->privars, 16 );
-
-                if ( type == TYPE_STRING )
-                    varspace_varstring( proc->privars, proc->pridata->current );
-
-                proc->privars->vars[proc->privars->count].type   = ctype;
-                proc->privars->vars[proc->privars->count].offset = proc->pridata->current;
-                proc->privars->vars[proc->privars->count].code   = token.code;
-
-                if ( external_proc )
-                    proc->privars->vars[proc->privars->count].type.varspace = external_proc->pubvars;
-
-                proc->privars->count++;
-
-                segment_add_qword( proc->pridata, 0 );
-            }
+            segment_add_qword( proc->pridata, 0 );
         }
-        else if ( proc->paramname[params] != token.code ) {
-            /* The parameter name differs from the previously registered one */
-
-            compile_error(
-                MSG_PARAM_CONTRACT_NAME_CONFLICT,
-                identifier_name( token.code ),
-                identifier_name( proc->paramname[params] )
-            );
-        }
-        else if ( proc->paramtype[params] != type ) {
-            /* The parameter name matches, but its type differs */
-
-            char *current_name = typedef_describe( ctype );
-            char *previous_name =
-                typedef_describe( typedef_new( proc->paramtype[params] ) );
-
-            compile_error(
-                MSG_PARAM_CONTRACT_TYPE_CONFLICT,
-                identifier_name( token.code ),
-                current_name,
-                previous_name
-            );
-
-            free( current_name );
-            free( previous_name );
-        }
-
-        if ( proc->params != -1 ) {
-            /* The process was used previously */
-            if ( proc->paramtype[params] == TYPE_UNDEFINED ) proc->paramtype[params] = type;
-            else if (( proc->paramtype[params] == TYPE_QWORD || proc->paramtype[params] == TYPE_INT ) &&
-                     (  type == TYPE_QWORD ||
-                        type == TYPE_INT   ||
-                        type == TYPE_DWORD ||
-                        type == TYPE_INT32 ||
-                        type == TYPE_BYTE  ||
-                        type == TYPE_WORD  ||
-                        type == TYPE_SHORT ||
-                        type == TYPE_SBYTE
-                     ) ) proc->paramtype[params] = type;
-            else if ( type == TYPE_QWORD && ( proc->paramtype[params] == TYPE_BYTE || proc->paramtype[params] == TYPE_WORD || proc->paramtype[params] == TYPE_DWORD ) ) proc->paramtype[params] = type;
-            else if ( proc->paramtype[params] != type ) compile_error( MSG_INVALID_PARAMT );
-        } else
-            proc->paramtype[params] = type;
-
-        proc->paramname[params] = token.code;
 
         token_next();
 
         if ( token.type == IDENTIFIER && token.code == identifier_equal ) {
-            expresion_result res = compile_expresion( 1, 0, 1, type );
-
-            if ( type == TYPE_DOUBLE ) {
-                double d = res.fvalue;
-                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramfvalue[params] != d ) compile_error( MSG_PROTO_ERROR );
-                proc->paramfvalue[params] = d;
-            }
-            else
-            if ( type == TYPE_FLOAT ) {
-                float f = ( float ) res.fvalue;
-                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramfvalue[params] != f ) compile_error( MSG_PROTO_ERROR );
-                proc->paramfvalue[params] = f;
-            }
-            else
-            {
-                if ( proc->minparams != -1 && proc->minparams <= params && proc->paramivalue[params] != res.value ) compile_error( MSG_PROTO_ERROR );
-                proc->paramivalue[params] = res.value;
-            }
+            /* With an implicit type, the parameter may take the type of a public
+               variable declared later: keep the constant with its own type. */
+            pd->def = compile_expresion( 1, 0, 1, type_implicit ? TYPE_UNDEFINED : type );
+            pd->has_default = 1;
 
             if ( minparams == -1 ) minparams = params;
 
@@ -1037,16 +1087,19 @@ void compile_process() {
 
     } /* END while (token.type != IDENTIFIER || token.code != identifier_rightp) */
 
-    if ( proc->minparams == -1 || proc->minparams > minparams ) proc->minparams = minparams;
-    if ( proc->params == -1 ) proc->params = params;
-    else if ( proc->params != params ) compile_error( MSG_INCORRECT_PARAMC, identifier_name( proc->identifier ), proc->params );
-
     token_next();
 
     if ( !is_declare && token.type == IDENTIFIER && token.code == identifier_semicolon ) token_next();
 
     int wait_for_end = !is_declare;
     int wait_semicolon = is_declare;
+
+    /* Variables already given by a prototype: repeating them is not reported
+       (the private slots of the parameters are not part of them) */
+    if ( proc->declared ) {
+        prototype_vars[0] = ( PROTOTYPE_VARS ) { proc->pubvars, 0, proc->pubvars->count };
+        prototype_vars[1] = ( PROTOTYPE_VARS ) { proc->privars, params, proc->privars->count };
+    }
 
     /* Compile LOCAL/PRIVATE/PUBLIC sections on process/function.
        NOTE: LOCAL section here considere as PUBLIC section */
@@ -1062,7 +1115,17 @@ void compile_process() {
             /* Local declarations are only local to the process but visible from every process */
             /* It is allowed to declare a variable as local/public that has been declared as global; it's a local variable, not the global one */
             VARSPACE * v[] = {&local, proc->privars, NULL};
+
+            /* A parameter may name a public variable: hide the parameter slots meanwhile */
+            int64_t slot_code[MAX_PARAMS];
+            for ( int i = 0; i < params; i++ ) {
+                slot_code[i] = proc->privars->vars[i].code;
+                proc->privars->vars[i].code = -1;
+            }
+
             compile_varspace( proc->pubvars, proc->pubdata, 1, 1, v, DEFAULT_ALIGNMENT, 1, 0, 0, 0 );
+
+            for ( int i = 0; i < params; i++ ) proc->privars->vars[i].code = slot_code[i];
         }
         else
         if ( token.code == identifier_private ) {
@@ -1074,7 +1137,15 @@ void compile_process() {
         token_next();
     }
 
-    /* Manages processes whose parameters are local variables */
+    memset( prototype_vars, 0, sizeof( prototype_vars ) );
+
+    /* Manages processes whose parameters are local or public variables */
+
+    compile_params( proc, pdef, params );
+
+    if ( proc->minparams == -1 || proc->minparams > minparams ) proc->minparams = minparams;
+    if ( proc->params == -1 ) proc->params = params;
+    else if ( proc->params != params ) compile_error( MSG_INCORRECT_PARAMC, identifier_name( proc->identifier ), proc->params );
 
     if ( !is_declare ) {
         if ( token.type != IDENTIFIER || token.code != identifier_begin ) compile_error( MSG_NO_BEGIN );

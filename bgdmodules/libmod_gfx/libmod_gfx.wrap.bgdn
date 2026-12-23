@@ -156,7 +156,7 @@ static int64_t bgdn_gfx___libmod_gfx_map_block_copy(
     clip.x2 = dest_x + w - 1;
     clip.y2 = dest_y + h - 1;
 
-    bgc_gfx_shader_deactivate();
+    bgc_gfx_map_shader_begin();
 
     bgc_gfx_blit(    dest,
                 &clip,
@@ -177,6 +177,7 @@ static int64_t bgdn_gfx___libmod_gfx_map_block_copy(
                 blend_mode,
                 custom_blendmode
             );
+    bgc_gfx_shader_deactivate();
     return 1;
 }
 @end

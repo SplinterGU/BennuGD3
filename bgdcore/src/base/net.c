@@ -27,6 +27,7 @@ int bgc_net_init( void ) { return -1; }
 void bgc_net_exit( void ) {}
 bgc_net * bgc_net_open( int mode, int proto, const char * addr, int port ) { ( void ) mode; ( void ) proto; ( void ) addr; ( void ) port; return NULL; }
 void bgc_net_close( bgc_net * n ) { ( void ) n; }
+int bgc_net_status( bgc_net * n ) { ( void ) n; return -1; }
 int bgc_net_wait( bgc_list * s, int t, bgc_list * e ) { ( void ) s; ( void ) t; ( void ) e; return -1; }
 int bgc_net_send( bgc_net * n, const void * b, size_t l ) { ( void ) n; ( void ) b; ( void ) l; return -1; }
 int bgc_net_recv( bgc_net * n, void * b, size_t l ) { ( void ) n; ( void ) b; ( void ) l; return -1; }
@@ -52,6 +53,7 @@ int bgc_net_is_message_incoming( const bgc_net * n ) { ( void ) n; return 0; }
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <unistd.h>
+#include <errno.h>
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
@@ -80,7 +82,11 @@ struct bgc_net {
     struct sockaddr_storage srcaddr;
     socklen_t srcaddrlen;
     int is_new_connection;
+    int status;                             /* BGC_NET_CONNECTING, _CONNECTED or _ERROR */
+    struct addrinfo * addrs, * next_addr;   /* async connect: the addresses still to be tried */
 };
+
+#define NO_SOCKET ( ( SOCKET ) -1 )
 
 static void no_sigpipe( SOCKET s ) {
 #ifdef SO_NOSIGPIPE
@@ -119,14 +125,64 @@ void bgc_net_exit( void ) {
 #endif
 }
 
+static void set_options( SOCKET s, int proto ) {
+    int one = 1;
+    setsockopt( s, SOL_SOCKET, SO_REUSEADDR, ( const char * ) &one, sizeof one );
+    if ( proto == BGC_NET_PROTO_TCP ) {
+        setsockopt( s, SOL_SOCKET, SO_KEEPALIVE, ( const char * ) &one, sizeof one );
+        setsockopt( s, IPPROTO_TCP, TCP_NODELAY, ( const char * ) &one, sizeof one );
+    }
+    no_sigpipe( s );
+}
+
+static int connect_in_progress( void ) {
+#ifdef _WIN32
+    return WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+    return errno == EINPROGRESS;
+#endif
+}
+
+/* Starts connecting to the next address; without any left, the connection has failed. */
+static void connect_next( bgc_net * n ) {
+    while ( n->next_addr ) {
+        struct addrinfo * p = n->next_addr;
+        n->next_addr = p->ai_next;
+
+        n->sock = socket( p->ai_family, p->ai_socktype, p->ai_protocol );
+        if ( n->sock == NO_SOCKET ) continue;
+        set_options( n->sock, n->proto );
+        set_nonblocking( n->sock );
+
+        memcpy( &n->srcaddr, p->ai_addr, p->ai_addrlen );
+        n->srcaddrlen = ( socklen_t ) p->ai_addrlen;
+
+        if ( connect( n->sock, p->ai_addr, p->ai_addrlen ) == 0 ) n->status = BGC_NET_CONNECTED;
+        else if ( connect_in_progress() ) n->status = BGC_NET_CONNECTING;
+        else {
+            closesocket( n->sock );
+            n->sock = NO_SOCKET;
+            continue;
+        }
+        return;
+    }
+    n->sock = NO_SOCKET;
+    n->status = BGC_NET_ERROR;
+}
+
 bgc_net * bgc_net_open( int mode, int proto, const char * addr, int port ) {
     struct addrinfo hints, * res, * p;
+    int async = 0;
     char port_str[16];
-    int one = 1;
     bgc_net * n = ( bgc_net * ) calloc( 1, sizeof *n );
 
     if ( !n ) return NULL;
+    if ( mode == BGC_NET_MODE_CLIENT_ASYNC ) {
+        mode = BGC_NET_MODE_CLIENT;
+        async = 1;
+    }
     n->mode = mode;
+    n->status = BGC_NET_CONNECTED;
     n->proto = proto;
 
     snprintf( port_str, sizeof port_str, "%d", port );
@@ -140,16 +196,21 @@ bgc_net * bgc_net_open( int mode, int proto, const char * addr, int port ) {
         return NULL;
     }
 
+    if ( async && proto == BGC_NET_PROTO_TCP ) {
+        n->addrs = n->next_addr = res;
+        connect_next( n );
+        if ( n->status == BGC_NET_ERROR ) {
+            freeaddrinfo( res );
+            n->addrs = NULL;
+        }
+        return n;
+    }
+
     for ( p = res; p != NULL; p = p->ai_next ) {
         n->sock = socket( p->ai_family, p->ai_socktype, p->ai_protocol );
         if ( n->sock == ( SOCKET ) -1 ) continue;
 
-        setsockopt( n->sock, SOL_SOCKET, SO_REUSEADDR, ( const char * ) &one, sizeof one );
-        if ( proto == BGC_NET_PROTO_TCP ) {
-            setsockopt( n->sock, SOL_SOCKET, SO_KEEPALIVE, ( const char * ) &one, sizeof one );
-            setsockopt( n->sock, IPPROTO_TCP, TCP_NODELAY, ( const char * ) &one, sizeof one );
-        }
-        no_sigpipe( n->sock );
+        set_options( n->sock, proto );
 
         if ( mode == BGC_NET_MODE_SERVER ) {
             if ( bind( n->sock, p->ai_addr, p->ai_addrlen ) != 0 ||
@@ -181,7 +242,8 @@ bgc_net * bgc_net_open( int mode, int proto, const char * addr, int port ) {
 
 void bgc_net_close( bgc_net * n ) {
     if ( !n ) return;
-    closesocket( n->sock );
+    if ( n->sock != NO_SOCKET ) closesocket( n->sock );
+    if ( n->addrs ) freeaddrinfo( n->addrs );
     free( n );
 }
 
@@ -193,6 +255,34 @@ static int selectable( SOCKET s ) {
 #else
     return s >= 0 && s < FD_SETSIZE;
 #endif
+}
+
+int bgc_net_status( bgc_net * n ) {
+    fd_set writable, failed;
+    struct timeval now = { 0, 0 };
+    int err = 0;
+    socklen_t len = sizeof err;
+
+    if ( !n ) return BGC_NET_ERROR;
+    if ( n->status != BGC_NET_CONNECTING ) return n->status;
+
+    if ( selectable( n->sock ) ) {
+        FD_ZERO( &writable );
+        FD_ZERO( &failed );
+        FD_SET( n->sock, &writable );
+        FD_SET( n->sock, &failed );             /* Windows reports a failed connect here */
+
+        if ( select( ( int ) n->sock + 1, NULL, &writable, &failed, &now ) == 0 ) return BGC_NET_CONNECTING;
+
+        if ( !FD_ISSET( n->sock, &failed ) && getsockopt( n->sock, SOL_SOCKET, SO_ERROR, ( void * ) &err, &len ) == 0 && !err ) {
+            n->status = BGC_NET_CONNECTED;
+            return n->status;
+        }
+    }
+
+    closesocket( n->sock );
+    connect_next( n );
+    return n->status;
 }
 
 int bgc_net_wait( bgc_list * socks, int timeout, bgc_list * events ) {
@@ -209,7 +299,7 @@ int bgc_net_wait( bgc_list * socks, int timeout, bgc_list * events ) {
     FD_ZERO( &set );
     while ( ( s = ( bgc_net * ) bgc_list_walk( socks, &ctx ) ) ) {
         s->is_new_connection = 0;
-        if ( !selectable( s->sock ) ) continue;
+        if ( s->status != BGC_NET_CONNECTED || !selectable( s->sock ) ) continue;
         FD_SET( s->sock, &set );
         if ( s->sock > max_sock ) max_sock = s->sock;
     }
@@ -225,7 +315,7 @@ int bgc_net_wait( bgc_list * socks, int timeout, bgc_list * events ) {
     if ( events ) {
         ctx = NULL;
         while ( ( s = ( bgc_net * ) bgc_list_walk( socks, &ctx ) ) ) {
-            if ( !selectable( s->sock ) || !FD_ISSET( s->sock, &set ) ) continue;
+            if ( s->status != BGC_NET_CONNECTED || !selectable( s->sock ) || !FD_ISSET( s->sock, &set ) ) continue;
             if ( s->mode == BGC_NET_MODE_SERVER && s->proto == BGC_NET_PROTO_TCP ) {
                 SOCKET fd = accept( s->sock, NULL, NULL );
                 if ( fd != ( SOCKET ) -1 ) {
@@ -238,6 +328,7 @@ int bgc_net_wait( bgc_list * socks, int timeout, bgc_list * events ) {
                     client->proto = BGC_NET_PROTO_TCP;
                     client->sock = fd;
                     client->is_new_connection = 1;
+                    client->status = BGC_NET_CONNECTED;
                     no_sigpipe( fd );
                     bgc_list_insertItem( events, client );
                 }

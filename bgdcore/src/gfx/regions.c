@@ -109,14 +109,14 @@ int bgc_gfx_region_is_empty( bgc_region * a ) {
 /*
  *  FUNCTION : bgc_gfx_region_is_out
  *
- *  Returns TRUE if two bgc_gfx_regions overlap
+ *  Returns TRUE if two bgc_gfx_regions do NOT overlap
  *
  *  PARAMS :
  *      a           First region to check
  *      b           Second region to check
  *
  *  RETURN VALUE :
- *      1 if there is at least one pixel in both bgc_gfx_regions, 0 otherwise
+ *      0 if there is at least one pixel in both bgc_gfx_regions, 1 otherwise
  *
  */
 

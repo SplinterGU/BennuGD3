@@ -1,15 +1,15 @@
 #!/bin/sh
-# @PROJECT@ - PlayStation 3 (ps3dev / PSL1GHT). CMake genera el .self y el .pkg; titulo, ID e iconos se ponen en package.ini (carpeta del juego).
-# Hace falta libbgd3core estatica para PS3 (build.sh ps3 de BGD3): BGDCORE_ROOT_PS3=<carpeta de build o prefijo>.
+# @PROJECT@ - PlayStation 3 (ps3dev / PSL1GHT). CMake builds the .self and the .pkg; title, ID and icons are set in package.ini (game folder).
+# A static libbgd3core for PS3 is needed (BGD3's build.sh ps3): BGDCORE_ROOT_PS3=<build folder or prefix>.
 set -e
 cd "$(dirname "$0")"
-: "${PS3DEV:?define PS3DEV (instalacion de ps3dev)}"
+: "${PS3DEV:?define PS3DEV (ps3dev installation)}"
 BUILDS="@BGDCORE_LIBDIR@/../.."
 BGDCORE_ROOT_PS3=${BGDCORE_ROOT_PS3:-$BUILDS/powerpc64-ps3-elf}
 export PATH=$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH
 export CC=ppu-gcc AR=ppu-ar AS=ppu-as LD=ppu-gcc STRIP=ppu-strip OBJCOPY=ppu-objcopy
 PORT=$PS3DEV/portlibs/ppu/lib
-# Lo que libbgd3core necesita (mismo orden que el enlace de bgd3i): SDL2 de portlibs y las bibliotecas de PSL1GHT. PS3_EXTRA_LIBS lo sustituye.
+# What libbgd3core needs (same order as the bgd3i link): portlibs' SDL2 and the PSL1GHT libraries. PS3_EXTRA_LIBS replaces it.
 EXTRA=${PS3_EXTRA_LIBS:--L$PORT;-L$PS3DEV/ppu/powerpc64-ps3-elf/lib;-L$PS3DEV/ppu/lib;-Wl,--start-group;SDL2_mixer;SDL2_image;SDL2;net;theoradec;sysmodule;vorbis;ogg;pthread;gcm_sys;rsx;sysutil;rt;lv2;io;audio;png;tiff;jpeg;z;m;-Wl,--end-group}
 sh ./fresh.sh build-ps3
 cmake -S . -B build-ps3 -DCMAKE_BUILD_TYPE=Release -DPS3_PPU=1 -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
@@ -17,5 +17,5 @@ cmake -S . -B build-ps3 -DCMAKE_BUILD_TYPE=Release -DPS3_PPU=1 -DCMAKE_SYSTEM_NA
       -DBGDCORE_SDL_INCLUDE_DIRS="$PS3DEV/portlibs/ppu/include/SDL2" \
       -DBGDCORE_ROOT="$BGDCORE_ROOT_PS3" -DBGDCORE_STATIC=ON -DBGDCORE_EXTRA_LIBS="$EXTRA" "$@"
 cmake --build build-ps3
-echo "listo en build-ps3/: @PROJECT@.self (RPCS3: rpcs3 build-ps3/@PROJECT@.self) y @PROJECT@.pkg (instalable)"
+echo "done in build-ps3/: @PROJECT@.self (RPCS3: rpcs3 build-ps3/@PROJECT@.self) and @PROJECT@.pkg (installable)"
 sh ./package.sh ps3 build-ps3

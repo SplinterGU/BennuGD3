@@ -35,6 +35,7 @@
 #include "files.h"
 #include "xstrings.h"
 #include "xctype.h"
+#include <bgdcore/text.h>
 
 #include "libmod_misc.h"
 
@@ -485,3 +486,87 @@ int64_t modstring_string_tolower( INSTANCE * my, int64_t * params )
 }
 
 /* ----------------------------------------------------------------- */
+
+/** STRING UTF8_TO_LATIN1 (STRING SOURCE) / STRING LATIN1_TO_UTF8 (STRING SOURCE)
+ *  Conversions between UTF-8 and the encoding of the strings
+ */
+static int64_t string_convert( int64_t param, char * ( * convert )( const char * ) ) {
+    const char * s = ( const char * ) string_get( param );
+    char * out = convert( s ? s : "" );
+    int64_t r = string_new( ( const unsigned char * )( out ? out : "" ) );
+    free( out );
+    string_discard( param );
+    string_use( r );
+    return r;
+}
+
+int64_t libmod_misc_string_utf8_to_latin1( INSTANCE * my, int64_t * params ) {
+    return string_convert( params[0], bgc_text_utf8_to_latin1 );
+}
+
+int64_t libmod_misc_string_latin1_to_utf8( INSTANCE * my, int64_t * params ) {
+    return string_convert( params[0], bgc_text_latin1_to_utf8 );
+}
+
+/* utf8_*: the same by character (see bgdcore/text.h) */
+
+static int64_t utf8_result( char * s ) {
+    int64_t r = string_new( s ? s : "" );
+    free( s );
+    string_use( r );
+    return r;
+}
+
+#define UTF8_STRING( name, expr ) \
+int64_t libmod_misc_string_utf8_##name( INSTANCE * my, int64_t * params ) { \
+    const char * s = string_get( params[0] ); \
+    char * r = expr; \
+    string_discard( params[0] ); \
+    return utf8_result( r ); \
+}
+
+#define UTF8_SEARCH( name, fn, first ) \
+int64_t libmod_misc_string_utf8_##name( INSTANCE * my, int64_t * params ) { \
+    int64_t r = fn( string_get( params[0] ), string_get( params[1] ), first ); \
+    string_discard( params[0] ); \
+    string_discard( params[1] ); \
+    return r; \
+}
+
+UTF8_STRING( substr, bgc_text_utf8_substr( s, params[1], params[2] < 0 ? params[2] - 1 : params[2] ) )
+UTF8_STRING( substr2, bgc_text_utf8_substr( s, params[1], -1 ) )
+UTF8_STRING( upper, bgc_text_utf8_upper( s ) )
+UTF8_STRING( lower, bgc_text_utf8_lower( s ) )
+UTF8_STRING( lpad, bgc_text_utf8_pad( s, params[1], 0 ) )
+UTF8_STRING( rpad, bgc_text_utf8_pad( s, params[1], 1 ) )
+UTF8_STRING( strrev, bgc_text_utf8_reverse( s ) )
+UTF8_SEARCH( find, bgc_text_utf8_find, 0 )
+UTF8_SEARCH( findfrom, bgc_text_utf8_find, params[2] )
+UTF8_SEARCH( rfind, bgc_text_utf8_rfind, 0 )
+UTF8_SEARCH( rfindfrom, bgc_text_utf8_rfind, params[2] )
+
+int64_t libmod_misc_string_utf8_len( INSTANCE * my, int64_t * params ) {
+    int64_t r = bgc_text_utf8_len( string_get( params[0] ) );
+    string_discard( params[0] );
+    return r;
+}
+
+int64_t libmod_misc_string_utf8_asc( INSTANCE * my, int64_t * params ) {
+    int64_t r = bgc_text_utf8_asc( string_get( params[0] ) );
+    string_discard( params[0] );
+    return r;
+}
+
+int64_t libmod_misc_string_utf8_chr( INSTANCE * my, int64_t * params ) {
+    return utf8_result( bgc_text_utf8_chr( params[0] ) );
+}
+
+int64_t libmod_misc_string_utf8_tok( INSTANCE * my, int64_t * params ) {
+    const char * s = params[0] ? ( const char * ) string_get( params[0] ) : NULL;
+    const char * token = bgc_text_utf8_tok( s, string_get( params[1] ) );
+    int64_t r = token ? string_new( token ) : 0;
+    string_discard( params[0] );
+    string_discard( params[1] );
+    string_use( r );
+    return r;
+}

@@ -58,8 +58,8 @@ BGC_BEGIN_DECLS
 #define BGC_INIT_INPUT     0x00000002u   /* teclado, raton, mandos, tactil, sensores (implica PLATFORM) */
 #define BGC_INIT_GFX       0x00000004u   /* graficos: video, frame, dibujo (implica PLATFORM; necesita BGC_WITH_GFX) */
 /* audio a 44100 Hz, estereo, 16 bits (necesita BGC_WITH_AUDIO). Si no hay dispositivo, bgc_init sigue adelante: se sabe con
- * bgc_audio_is_initialized() y el motivo esta en bgc_last_error(). bgc_shutdown cierra el dispositivo, pero NO libera los
- * sonidos y musicas cargados: bgc_audio_unload_sound / bgc_audio_unload_music. */
+ * bgc_audio_is_initialized() y el motivo esta en bgc_last_error(). bgc_shutdown cierra el dispositivo y libera los
+ * sonidos y musicas que sigan cargados. */
 #define BGC_INIT_AUDIO     0x00000008u
 
 typedef struct bgc_config {

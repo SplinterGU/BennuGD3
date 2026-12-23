@@ -1,13 +1,13 @@
 #!/bin/sh
-# @PROJECT@ - Nintendo Switch con devkitPro. Genera el .elf y el .nro; titulo, autor e icono se ponen en package.ini (carpeta del juego).
+# @PROJECT@ - Nintendo Switch with devkitPro. Builds the .elf and the .nro; title, author and icon are set in package.ini (game folder).
 set -e
 cd "$(dirname "$0")"
-: "${DEVKITPRO:?define DEVKITPRO (instalacion de devkitPro)}"
+: "${DEVKITPRO:?define DEVKITPRO (devkitPro installation)}"
 BUILDS="@BGDCORE_LIBDIR@/../.."
 BGDCORE_ROOT_SWITCH=${BGDCORE_ROOT_SWITCH:-$BUILDS/aarch64-none-elf}
 SDL_GPU_LIBRARY_SWITCH=${SDL_GPU_LIBRARY_SWITCH-@BGD3_SRC@/vendor/sdl-gpu/build/aarch64-none-elf/SDL_gpu/lib/libSDL2_gpu.a}
-# SDL_GPU_LIBRARY_SWITCH=<libSDL2_gpu.a de Switch> si libbgd3core se compilo con SDL_gpu
-# libbgd3core es estatica: hay que dar lo que ella necesita (portlibs de devkitPro + SDL_gpu de Switch). SWITCH_EXTRA_LIBS lo sustituye.
+# SDL_GPU_LIBRARY_SWITCH=<Switch libSDL2_gpu.a> if libbgd3core was built with SDL_gpu
+# libbgd3core is static: what it needs has to be given (devkitPro portlibs + Switch SDL_gpu). SWITCH_EXTRA_LIBS replaces it.
 PORT=$DEVKITPRO/portlibs/switch/lib
 EXTRA=${SWITCH_EXTRA_LIBS:--L$PORT;-Wl,--start-group;${SDL_GPU_LIBRARY_SWITCH:+$SDL_GPU_LIBRARY_SWITCH;}SDL2_mixer;SDL2_image;SDL2;vorbisidec;GLESv2;EGL;glapi;drm_nouveau;png16;z;mpg123;modplug;stdc++;jpeg;webp;opusfile;opus;ogg;pthread;nx;m;-Wl,--end-group}
 sh ./fresh.sh build-switch

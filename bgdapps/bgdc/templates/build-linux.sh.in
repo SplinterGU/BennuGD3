@@ -1,5 +1,5 @@
 #!/bin/sh
-# @PROJECT@ - Linux. Argumentos extra van a cmake: ./build-linux.sh -DBGDCORE_ROOT=/opt/bgd3
+# @PROJECT@ - Linux. Extra arguments go to cmake: ./build-linux.sh -DBGDCORE_ROOT=/opt/bgd3
 set -e
 cd "$(dirname "$0")"
 sh ./fresh.sh build

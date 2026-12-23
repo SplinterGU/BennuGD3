@@ -74,6 +74,7 @@ static inline int64_t bgdn_net_is_message_incoming( int64_t p0 ) {
 
 NET_OPEN                   IISI                     : ( int64_t )( intptr_t ) bgc_net_open( $0, $1, *$s2 ? $s2 : NULL, $3 )
 NET_WAIT                   PIP                      : ( int64_t ) bgc_net_wait( ( bgc_list * )( intptr_t ) $0, $1, ( bgc_list * )( intptr_t ) $2 )
+NET_STATUS                 P                        : ( int64_t ) bgc_net_status( ( bgc_net * )( intptr_t ) $0 )
 NET_SEND                   PPI                      : bgdn_net_send( $0, $1, $2 )
 NET_RECV                   PPI                      : bgdn_net_recv( $0, $1, $2 )
 NET_CLOSE                  P                        : bgdn_net_close( $0 )
