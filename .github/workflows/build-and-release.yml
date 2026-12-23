@@ -152,7 +152,8 @@ jobs:
           cp WhatsNew.txt LICENSE.md "$M/"
           tar -C packages -czf "packages/bgd3-macos-$ARCH.tar.gz" bgd3
       - name: Test the packaged runtime
-        # Linux cannot run it: check the architecture and that every library it loads is in the package or in macOS
+        # Linux cannot run it: check the architecture, that every library it loads is in the package or in macOS,
+        # and the signatures
         run: |
           smoke=$(mktemp -d)
           tar -xzf "packages/bgd3-macos-$ARCH.tar.gz" -C "$smoke"
@@ -169,6 +170,8 @@ jobs:
               esac
             done
           done
+          # the page hashes must match the signature, or macOS on Apple Silicon kills the process
+          python3 "$GITHUB_WORKSPACE/scripts/bgd3/cross/macho_signature_check.py" bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib
           echo "BGD3 macOS $ARCH package OK"
       - uses: actions/upload-artifact@v4
         with:
