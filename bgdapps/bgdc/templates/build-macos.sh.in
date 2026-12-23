@@ -2,7 +2,7 @@
 # @PROJECT@ - macOS.
 #   On macOS:                 ./build-macos.sh                (ARCHS="arm64;x86_64" for a universal binary)
 #   From Linux (osxcross):    OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64)
-#                             OSXCROSS_ARCH=arm64: SDK 12.3; the .app must be signed afterward for macOS to open it
+#                             OSXCROSS_ARCH=arm64: SDK 12.3; package.sh signs the .app with rcodesign (RCODESIGN=<path>)
 #   libbgd3core is required for macOS: BGDCORE_ROOT_MACOS=<prefix or build directory>.
 set -e
 cd "$(dirname "$0")"

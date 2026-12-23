@@ -7,18 +7,30 @@ show_help() {
     exit 1
 }
 
+# Cross tools and MacPorts libraries of the osxcross target for a triplet: sets cross_bin, macports and mac_arch.
+macos_cross_paths() {
+    local sdk
+    case $1 in
+        arm64-*) mac_arch=arm64; sdk=12.3 ;;
+        *) mac_arch=x86_64; sdk=10.10 ;;
+    esac
+    local sdkroot=${SDKROOT:-${OSXCROSS:-/opt/osxcross}/target/SDK/MacOSX$sdk.sdk}
+    cross_bin="$sdkroot/../../bin"
+    macports="$sdkroot/../../macports/pkgs"
+}
+
 fix_install_name() {
     directory=$1
     find "$directory" -type f -print0 | while IFS= read -r -d '' file; do
         if [[ $(file "$file") == *"Mach-O"* ]]; then
-            paths=$(x86_64-apple-darwin14-otool -l "$file" | grep -E '(/opt/local/lib|@rpath)' | awk '{print $2}')
+            paths=$("$cross_bin/$triplet-otool" -l "$file" | grep -E '(/opt/local/lib|@rpath)' | awk '{print $2}')
             while IFS= read -r path; do
                 if [[ "$path" == *"@rpath/SDL2_gpu.framework/Versions/A/SDL2_gpu"* ]]; then
-                    x86_64-apple-darwin14-install_name_tool -change "$path" "@executable_path/../Frameworks/SDL2_gpu" "$file"
+                    "$cross_bin/$triplet-install_name_tool" -change "$path" "@executable_path/../Frameworks/SDL2_gpu" "$file"
                 elif [[ "$path" == *"/opt/local/lib"* ]]; then
-                    x86_64-apple-darwin14-install_name_tool -change "$path" "@executable_path/../Libraries$(echo "$path" | sed 's,/opt/local/lib,,')" "$file"
+                    "$cross_bin/$triplet-install_name_tool" -change "$path" "@executable_path/../Libraries$(echo "$path" | sed 's,/opt/local/lib,,')" "$file"
                 elif [[ "$path" == *@rpath* ]]; then
-                    x86_64-apple-darwin14-install_name_tool -change "$path" "@executable_path/$(basename "$path")" "$file"
+                    "$cross_bin/$triplet-install_name_tool" -change "$path" "@executable_path/$(basename "$path")" "$file"
                 fi
             done <<< "$paths"
         fi
@@ -28,12 +40,12 @@ fix_install_name() {
 # Function to copy dependencies recursively
 copy_dependencies() {
     # Get the dependencies of the target file using otool -L
-    for dylib in $(x86_64-apple-darwin14-otool -L $* | grep -v : | sort -u | awk '{print $1}')
+    for dylib in $("$cross_bin/$triplet-otool" -L $* | grep -v : | sort -u | awk '{print $1}')
     do
         # Only process if the dependency starts with /opt/local/lib/
         if [[ "$dylib" == /opt/local/lib/* ]]; then
             # Search for the file in the macports pkg directory
-            found_dylib=$(find $SDKROOT/../../macports/pkgs/ -name $(basename "$dylib") 2>/dev/null | head -n 1)
+            found_dylib=$(find "$macports/" -name $(basename "$dylib") 2>/dev/null | head -n 1)
 
             # If the file is found, copy it and process its dependencies recursively
             if [ -n "$found_dylib" ]; then
@@ -47,23 +59,35 @@ copy_dependencies() {
                     copy_dependencies "$target_lib_path"
                 fi
             else
-                echo "Warning: Could not find $dylib in $SDKROOT/../../macports/pkgs/"
+                echo "Warning: Could not find $dylib in $macports/"
             fi
+        fi
+    done
+}
+
+# Signs every Mach-O in a directory, ad hoc (mac_sign: codesign on macOS, rcodesign elsewhere).
+sign_mach_o() {
+    find "$1" -type f -print0 | while IFS= read -r -d '' file; do
+        if [[ $(file "$file") == *"Mach-O"* ]]; then
+            OSXCROSS_ARCH=$mac_arch mac_sign "$file" || return 1
         fi
     done
 }
 
 build_app() {
     app=$1
+    triplet=$2
+    macos_cross_paths "$triplet"
+    . bgdapps/bgdc/templates/macos-deps.sh.in
     mkdir -p packages/$app.app/Contents/Frameworks
     mkdir -p packages/$app.app/Contents/Libraries
     mkdir -p packages/$app.app/Contents/MacOS
 
-    cp -f dependencies/x86_64-apple-darwin14/SDL2_gpu.framework/Versions/Current/SDL2_gpu packages/$app.app/Contents/Frameworks
-    cp -f build/x86_64-apple-darwin14/bin/*.dylib build/x86_64-apple-darwin14/bin/$app packages/$app.app/Contents/MacOS
+    cp -f dependencies/$triplet/SDL2_gpu.framework/Versions/Current/SDL2_gpu packages/$app.app/Contents/Frameworks
+    cp -f build/$triplet/bin/*.dylib build/$triplet/bin/$app packages/$app.app/Contents/MacOS
 
     # Recursively copy dependencies for the main ELF executable
-    copy_dependencies "build/x86_64-apple-darwin14/bin/$app" "build/x86_64-apple-darwin14/bin/*.dylib"
+    copy_dependencies "build/$triplet/bin/$app" "build/$triplet/bin/*.dylib"
 
     echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
@@ -97,7 +121,11 @@ build_app() {
     fix_install_name "$app.app/Contents/Libraries"
     fix_install_name "$app.app/Contents/MacOS"
 
-    tar -zcvf x86_64-apple-darwin14-$app-$(date +"%Y-%m-%d").app.tgz $app.app/*
+    # install_name_tool invalidated the signatures: sign the nested Mach-O files, then the bundle
+    sign_mach_o "$app.app/Contents" || exit 1
+    OSXCROSS_ARCH=$mac_arch mac_sign "$app.app" || exit 1
+
+    tar -zcvf $triplet-$app-$(date +"%Y-%m-%d").app.tgz $app.app/*
 
     rm -Rf $app.app
 
@@ -383,12 +411,14 @@ build_target() {
                 if [[ -d build/aarch64-none-elf/bin ]]; then
                     tar -zcvf packages/bgd3-aarch64-none-elf-$(date +"%Y-%m-%d").tgz build/aarch64-none-elf/bin/bgd3i.elf WhatsNew.txt  --transform='s,[^/]*/,,g';
                 fi
-                if [[ -d build/x86_64-apple-darwin14/bin ]]; then
-                    build_app bgd3c
-                    build_app bgd3i
-                    build_app bgd3
-                    build_app moddesc
-                fi
+                for triplet in x86_64-apple-darwin14 arm64-apple-darwin21.4; do
+                    if [[ -d build/$triplet/bin ]]; then
+                        build_app bgd3c $triplet
+                        build_app bgd3i $triplet
+                        build_app bgd3 $triplet
+                        build_app moddesc $triplet
+                    fi
+                done
                 exit 0
                 ;;
 

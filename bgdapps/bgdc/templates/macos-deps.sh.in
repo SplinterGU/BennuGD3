@@ -18,6 +18,26 @@ mac_bundle_setup() {
     fi
 }
 
+# install_name_tool invalidates the signature the linker wrote, and macOS on Apple Silicon kills a
+# process whose signature does not match. Sign ad hoc after the last change to the file:
+# codesign on macOS, rcodesign (apple-codesign) elsewhere; RCODESIGN=<path> if it is not in PATH.
+mac_sign() (
+    if [ "$(uname)" = Darwin ]; then
+        codesign --force --sign - "$1"
+        exit
+    fi
+    rcs=${RCODESIGN:-rcodesign}
+    if ! command -v "$rcs" >/dev/null; then
+        if [ "${OSXCROSS_ARCH:-x86_64}" = arm64 ]; then
+            echo "rcodesign is required to sign arm64 binaries outside macOS (RCODESIGN=<path>)" >&2
+            exit 1
+        fi
+        echo "warning: rcodesign not found, ${1##*/} keeps the signature install_name_tool broke" >&2
+        exit 0
+    fi
+    out=$("$rcs" sign "$1" 2>&1) || { printf '%s\n' "$out" >&2; exit 1; }
+)
+
 mac_rpaths() {
     awk -v loader="$1" -v exe="$B" '
         $1 == "cmd" { rpath = ($2 == "LC_RPATH") }

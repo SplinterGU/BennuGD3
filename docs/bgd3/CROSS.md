@@ -26,6 +26,11 @@ compilar/ejecutar en ella (`bgd3c.exe` bajo wine, por ejemplo).
 
 Las salidas van a `build/<triplete>/bin`. Requisitos de cada plataforma: `DEVKIT.md`, sección 2.
 
+Fuera de macOS, `install_name_tool` deja inválida la firma que pone el enlazador, y macOS en Apple Silicon mata un
+proceso con la firma inválida. Los paquetes de macOS (`./build.sh ... packages`, `bgd3c -t macos`) se firman ad hoc con
+[`rcodesign`](https://github.com/indygreg/apple-platform-rs) (`RCODESIGN=<ruta>` si no está en el `PATH`); para arm64 es
+obligatorio.
+
 ## Comandos
 
 Desde la raíz del repositorio. Para los destinos que usan SDL_gpu, compílalo antes, una vez por plataforma y cuando cambie:
