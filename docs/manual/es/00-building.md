@@ -176,9 +176,8 @@ CMake guarda las rutas de cada *toolchain*: si las cambias, compila con `clean` 
 
 ## 0.6 Límites
 
-* Switch no reproduce vídeo: ahí `media_load` devuelve 0.
 * Las carpetas `build/<triplete>` solo funcionan junto a las fuentes. Para llevar el motor a otro sitio, instálalo con `cmake --install`.
-* En un equipo Windows no se admite `bgd3c -t`; usa WSL (sin probar).
+* En un equipo Windows no se admite `bgd3c -t`; usa WSL.
 * Los paquetes de Linux necesitan una glibc al menos tan nueva como la del equipo que los compila.
 
 Sigue en: [el lenguaje](01-language.md), [programar en C](03-c.md) o [herramientas y paquetes](04-tools.md).

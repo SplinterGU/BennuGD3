@@ -9,7 +9,7 @@ SDL_GPU_LIBRARY_SWITCH=${SDL_GPU_LIBRARY_SWITCH-@BGD3_SRC@/vendor/sdl-gpu/build/
 # SDL_GPU_LIBRARY_SWITCH=<Switch libSDL2_gpu.a> if libbgd3core was built with SDL_gpu
 # libbgd3core is static: what it needs has to be given (devkitPro portlibs + Switch SDL_gpu). SWITCH_EXTRA_LIBS replaces it.
 PORT=$DEVKITPRO/portlibs/switch/lib
-EXTRA=${SWITCH_EXTRA_LIBS:--L$PORT;-Wl,--start-group;${SDL_GPU_LIBRARY_SWITCH:+$SDL_GPU_LIBRARY_SWITCH;}SDL2_mixer;SDL2_image;SDL2;vorbisidec;GLESv2;EGL;glapi;drm_nouveau;png16;z;mpg123;modplug;stdc++;jpeg;webp;opusfile;opus;ogg;pthread;nx;m;-Wl,--end-group}
+EXTRA=${SWITCH_EXTRA_LIBS:--L$PORT;-Wl,--start-group;${SDL_GPU_LIBRARY_SWITCH:+$SDL_GPU_LIBRARY_SWITCH;}SDL2_mixer;SDL2_image;SDL2;theoradec;vorbisidec;GLESv2;EGL;glapi;drm_nouveau;png16;z;mpg123;modplug;stdc++;jpeg;webp;opusfile;opus;ogg;pthread;nx;m;-Wl,--end-group}
 sh ./fresh.sh build-switch
 cmake -S . -B build-switch -DCMAKE_BUILD_TYPE=Release -DNINTENDO_SWITCH=ON \
       -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/Switch.cmake" \

@@ -28,8 +28,8 @@
 
 /*
  * libbgdcore - tactil. Port de libbginput/i_touch.c de BGD2.
- * BGD2 lo compilaba solo para Android; aqui se decide en ejecucion (bgc_touch_set_mode): AUTO = Android con
- * dispositivos tactiles (igual que BGD2), ON/OFF para forzarlo.
+ * BGD2 lo compilaba solo para Android (aqui AUTO tambien vale en Switch); aqui se decide en ejecucion (bgc_touch_set_mode): AUTO = Android o Switch
+ * con dispositivos tactiles, ON/OFF para forzarlo.
  */
 #include <SDL.h>
 #include <bgdcore/bgdcore.h>
@@ -127,7 +127,7 @@ void bgc__touch_init(void) {
     int want = 0;
     g_enabled = 0;
     if (bgc__touch_mode == BGC_TOUCH_ON) want = 1;
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SWITCH__)
     else if (bgc__touch_mode == BGC_TOUCH_AUTO && SDL_GetNumTouchDevices() > 0) want = 1;
 #endif
     if (want) {

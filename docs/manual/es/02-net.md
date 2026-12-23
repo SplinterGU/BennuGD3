@@ -1,6 +1,6 @@
 # 2. Referencia: red
 
-*Sockets* TCP y UDP. En BGDScript vienen de `libmod_net`; en C están en `<bgdcore/net.h>`. No está disponible en PS3.
+*Sockets* TCP y UDP. En BGDScript vienen de `libmod_net`; en C están en `<bgdcore/net.h>`. En PS3 solo hay IPv4.
 
 | Función | Qué hace |
 |---|---|
@@ -235,7 +235,7 @@ C           int bgc_net_available_bytes(bgc_net *n);
             int bgc_net_is_message_incoming(const bgc_net *n);
 ```
 
-`net_getavailablebytes` dice cuánto hay pendiente de leer. `net_getremoteaddr` da la dirección del otro extremo de una conexión TCP, o una *string* vacía (en C devuelve 0, o -1). `net_is_message_incoming` es lo contrario de `net_is_new_connection`; las dos tienen sentido para las conexiones que `net_wait` pone en `events`.
+`net_getavailablebytes` dice cuánto hay pendiente de leer (en PS3 no está soportado y devuelve -1). `net_getremoteaddr` da la dirección del otro extremo de una conexión TCP, o una *string* vacía (en C devuelve 0, o -1). `net_is_message_incoming` es lo contrario de `net_is_new_connection`; las dos tienen sentido para las conexiones que `net_wait` pone en `events`.
 
 ```bgd
 int pointer server = net_open(NET_MODE_SERVER, NET_PROTO_TCP, "127.0.0.1", 40129);

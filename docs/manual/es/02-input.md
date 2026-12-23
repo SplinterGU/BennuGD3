@@ -343,7 +343,7 @@ C           bgc_touch_point *bgc_input_touches(void);      void bgc_touch_set_mo
 
 Un elemento por dedo. `active` dice si está en la pantalla; `x` e `y` van en coordenadas de pantalla y `pressure` de 0 a 1. Un dedo conserva su elemento mientras toca.
 
-El tacto solo se lee en Android. En C, `bgc_touch_set_mode(BGC_TOUCH_ON)` antes de `bgc_init` lo lee en otros sistemas; en C los campos son `touch_id` y `finger_id`.
+`touches` se rellena en Android y Nintendo Switch. En Nintendo Switch el primer dedo además funciona como el ratón: lo mueve y mantiene pulsado el botón izquierdo. En C, `bgc_touch_set_mode(BGC_TOUCH_ON)` antes de `bgc_init` lo lee en otros sistemas; en C los campos son `touch_id` y `finger_id`.
 
 ```bgd
 say(touches[0].active);                                   // 0

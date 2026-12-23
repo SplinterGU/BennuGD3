@@ -92,5 +92,9 @@ void bgc__mouse_process(void) {
 }
 
 void bgc__mouse_init(void) {
+#ifdef __SWITCH__
+    /* The SDL2 port turns it off by default: without it the touch screen does not reach the mouse */
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "1");
+#endif
     bgc_platform_enable_event_range(SDL_MOUSEMOTION, SDL_MOUSEWHEEL);
 }

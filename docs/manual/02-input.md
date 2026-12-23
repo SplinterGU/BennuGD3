@@ -343,7 +343,7 @@ C           bgc_touch_point *bgc_input_touches(void);      void bgc_touch_set_mo
 
 One element per finger. `active` says if it is on the screen; `x` and `y` are in screen coordinates and `pressure` goes from 0 to 1. A finger keeps its element while it touches.
 
-Touch is read on Android only. In C, `bgc_touch_set_mode(BGC_TOUCH_ON)` before `bgc_init` reads it on other systems; in C the fields are `touch_id` and `finger_id`.
+`touches` is filled on Android and Nintendo Switch. On Nintendo Switch the first finger also works as the mouse: it moves it and holds the left button. In C, `bgc_touch_set_mode(BGC_TOUCH_ON)` before `bgc_init` reads it on other systems; in C the fields are `touch_id` and `finger_id`.
 
 ```bgd
 say(touches[0].active);                                   // 0

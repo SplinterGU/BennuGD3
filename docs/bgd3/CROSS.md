@@ -113,8 +113,8 @@ usar `PKG_CONFIG_PATH_CUSTOM`.
 
 ## Problemas conocidos y límites
 
-- **Vídeo Theora (`MEDIA_LOAD`) no está disponible en Switch**: `libvorbis` (theoraplay) y `libvorbisidec`/Tremor (SDL2_mixer de devkitPro)
-  definen los mismos símbolos y chocan al enlazar. `MEDIA_LOAD` devuelve 0 (media_stub). PS3 compila con video.
+- **Vídeo en Switch:** `SDL2_mixer` de devkitPro usa `libvorbisidec` (Tremor), que define los mismos símbolos que `libvorbis`; el
+  vídeo usa también Tremor (`THEORAPLAY_TREMOR` en `vendor/theoraplay`).
 - **Android**: el APK de depuración sin anuncios ni compras se arma solo con el SDK; con ellos o con `--release`, con Gradle.
 - **wine**: la primera ejecución crea el prefijo y tarda; cada ejecución de wine tarda varios segundos. Los avisos `MESA-EGL`/`DRI3` son del xvfb.
 - Tras cambiar un `.bgdn` hay que volver a construir: el build lo copia a `<bin>/bgdn/` (objetivo `bgdn_files`).

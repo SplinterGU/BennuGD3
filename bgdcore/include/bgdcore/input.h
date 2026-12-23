@@ -131,7 +131,7 @@ typedef struct bgc_touch_point {
 } bgc_touch_point;
 #pragma pack(pop)
 
-#define BGC_TOUCH_AUTO   0   /* solo Android, y solo si hay dispositivos tactiles (como BGD2) */
+#define BGC_TOUCH_AUTO   0   /* Android and Nintendo Switch, when there is a touch device */
 #define BGC_TOUCH_ON     1
 #define BGC_TOUCH_OFF    2
 /* Hay que llamarla antes de bgc_input_init para que tenga efecto. */

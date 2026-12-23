@@ -176,9 +176,8 @@ CMake keeps the paths of a toolchain: after changing them, build with `clean` (f
 
 ## 0.6 Limits
 
-* Switch has no video playback: `media_load` returns 0 there.
 * The `build/<triplet>` folders only work next to the sources. To take the engine elsewhere, install it with `cmake --install`.
-* On a Windows host, `bgd3c -t` is not supported; use WSL (not tested).
+* On a Windows host, `bgd3c -t` is not supported; use WSL.
 * Linux packages need a glibc at least as new as that of the machine that builds them.
 
 Next: [the language](01-language.md), [programming in C](03-c.md) or [tools and packages](04-tools.md).
