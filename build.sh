@@ -136,6 +136,7 @@ build_target() {
     local ONE_JOB=0
     local MAKE_TARGET=
     local MACOS_CMAKE_ARGS=()
+    local REQUESTED_SDL2=
 
     args=$@
 
@@ -143,6 +144,7 @@ build_target() {
     do
         case $i in
             use_sdl2)
+                REQUESTED_SDL2=1
                 USE_SDL2=1
                 USE_SDL2_GPU=0
                 ;;
@@ -182,8 +184,6 @@ build_target() {
             ps3)
                 TARGET=powerpc64-ps3-elf
                 STATIC_ENABLED=1
-                USE_SDL2=1
-                USE_SDL2_GPU=0
                 COMPILER="-mcpu=cell"
                 CMAKE_EXTRA="-DPS3_PPU=1 -DSDL2_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDL2_LIBRARY=${PS3DEV}/portlibs/ppu/lib/libSDL2.a -DSDL2_IMAGE_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDL2_IMAGE_LIBRARY=${PS3DEV}/portlibs/ppu/lib/libSDL2_image.a -DSDL2_MIXER_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDLMIXER_LIBRARY=${PS3DEV}/portlibs/ppu/lib/libSDL2_mixer.a -DZLIB_LIBRARY=-lz -DZLIB_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include -DCMAKE_INCLUDE_PATH=${PS3DEV}/portlibs/ppu/include
                     -DBUILD_TARGET=interpreter"
@@ -478,6 +478,35 @@ build_target() {
             )
             EXTRA_CFLAGS+="-I\"$macports/include\""
             STDLIBSFLAGS="-L$macports/lib"
+        fi
+    fi
+
+    # PS3 draws with SDL_gpu on OpenGL (RSXGL), built by vendor/build-ps3-gl.sh. `use_sdl2`: SDL_Renderer, as before
+    if [ "$TARGET" == "powerpc64-ps3-elf" ]
+    then
+        local PS3GL="$PWD/build/$TARGET/ps3-gl"
+        # drop what an earlier build with the other renderer left in the cache (-U goes before the -D)
+        CMAKE_EXTRA="-U*SDL2_* -U*SDL_GPU* -UBGC_PC_SDL2* -UBGC_GFX_BACKEND $CMAKE_EXTRA"
+        if [ -n "$REQUESTED_SDL2" ]; then
+            USE_SDL2=1
+            USE_SDL2_GPU=0
+            CMAKE_EXTRA+=" -DSDL2_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDL2_LIBRARY=${PS3DEV}/portlibs/ppu/lib/libSDL2.a"
+            CMAKE_EXTRA+=" -DSDL2_IMAGE_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDL2_MIXER_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2"
+            export PS3_SDL2_PKGCONFIG= PS3_GL_LIBS=
+            MACOS_CMAKE_ARGS+=("-DCMAKE_C_FLAGS=-mcpu=cell")
+            if [ -d "$PS3GL" ]; then echo sdl_renderer > "$PS3GL/renderer"; fi
+        else
+            USE_SDL2=0
+            USE_SDL2_GPU=1
+            sh vendor/build-ps3-gl.sh || exit 1
+            echo opengl > "$PS3GL/renderer"
+            MACOS_CMAKE_ARGS+=("-DCMAKE_C_FLAGS=-mcpu=cell -I$PS3GL/include")
+            export PS3_SDL2_PKGCONFIG="$PWD/vendor/ps3-gl/sdl2/lib/pkgconfig"
+            export PS3_GL_LIBS="-Wl,-u,__libc_auto_lock_allocate -L$PS3GL/lib -llockfix -lEGL -lGL -lrsx -lgcm_sys -lstdc++"
+            CMAKE_EXTRA+=" -DSDL2_INCLUDE_DIR=$PS3GL/include/SDL2 -DSDL2_LIBRARY=$PS3GL/lib/libSDL2.a"
+            CMAKE_EXTRA+=" -DSDL2_IMAGE_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2 -DSDL2_MIXER_INCLUDE_DIR=${PS3DEV}/portlibs/ppu/include/SDL2"
+            CMAKE_EXTRA+=" -DSDL_GPU_INCLUDE_DIR=$PWD/vendor/sdl-gpu/include -DSDL_GPU_LIBRARY=$PS3GL/lib/libSDL2_gpu.a"
+            CMAKE_EXTRA+=" -DBGC_SDL_GPU_INCLUDE_DIR=$PWD/vendor/sdl-gpu/include -DBGC_SDL_GPU_LIBRARY=$PS3GL/lib/libSDL2_gpu.a"
         fi
     fi
 

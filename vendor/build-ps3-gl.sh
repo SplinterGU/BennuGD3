@@ -1,7 +1,8 @@
 #!/bin/sh
-# PS3 with OpenGL (experimental): builds RSXGL, the PS3 SDL2 with our patches, SDL_gpu and BGD3 on top of them.
+# PS3 with OpenGL: builds RSXGL, the PS3 SDL2 with our patches and SDL_gpu. `./build.sh ps3` calls it before building BGD3.
 # Needs PS3DEV/PSL1GHT with their portlibs (SDL2_mixer, SDL2_image...), git, curl and autotools.
-# Everything downloaded and built goes to vendor/ps3-gl (or $PS3GL_DIR); BGD3 goes to build/powerpc64-ps3-elf-gl.
+# Everything downloaded and built goes to vendor/ps3-gl (or $PS3GL_DIR); the result is copied to
+# build/powerpc64-ps3-elf/ps3-gl (or $PS3GL_STAGE).
 # Each step is skipped if its result is already there. Nothing is installed into $PS3DEV.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -103,24 +104,12 @@ run sdlgpu-ar ppu-ar rcs "$W/install/ppu/lib/libSDL2_gpu.a" "$O"/*.o
 run lockfix ppu-gcc -mcpu=cell -mhard-float -O2 -I"$PS3DEV/ppu/include" -c "$HERE/ps3/lockfix.c" -o "$O.lockfix.o"
 run lockfix-ar ppu-ar rcs "$W/install/ppu/lib/liblockfix.a" "$O.lockfix.o"
 
-# 5. BGD3 (libraries and interpreter)
-echo "== BGD3"
-P=$PS3DEV/portlibs/ppu
-export PS3_SDL2_PKGCONFIG="$W/sdl2/lib/pkgconfig"
-export PS3_GL_LIBS="-Wl,-u,__libc_auto_lock_allocate -L$W/install/ppu/lib -llockfix -lEGL -lGL -lrsx -lgcm_sys -lstdc++"
-export AS=ppu-as CC=ppu-gcc CXX=ppu-g++ AR=ppu-ar LD=ppu-gcc STRIP=ppu-strip OBJCOPY=ppu-objcopy PORTLIBS=$P
-export TARGET=powerpc64-ps3-elf-gl COMPILER=-mcpu=cell LIBRARY_BUILD_TYPE=STATIC
-cd "$B/bgdapps"
-run fakedl ./make-fakedl.sh
-run bgd3-configure cmake -S "$B" -B "$W/bgd3-build" -DTARGET=$TARGET -DCMAKE_BUILD_TYPE=Release -DPS3_PPU=1 \
-    -DBUILD_TARGET=interpreter -DLIBRARY_BUILD_TYPE=STATIC \
-    -DSDL2_INCLUDE_DIR="$W/sdl2/include/SDL2" -DSDL2_LIBRARY="$W/sdl2/lib/libSDL2.a" \
-    -DSDL2_IMAGE_INCLUDE_DIR="$P/include/SDL2" -DSDL2_IMAGE_LIBRARY="$P/lib/libSDL2_image.a" \
-    -DSDL2_MIXER_INCLUDE_DIR="$P/include/SDL2" -DSDLMIXER_LIBRARY="$P/lib/libSDL2_mixer.a" \
-    -DZLIB_LIBRARY=-lz -DZLIB_INCLUDE_DIR="$P/include" -DCMAKE_INCLUDE_PATH="$P/include" \
-    -DBGC_SDL_GPU_INCLUDE_DIR="$G/include" -DBGC_SDL_GPU_LIBRARY="$W/install/ppu/lib/libSDL2_gpu.a" \
-    -DSDL_GPU_INCLUDE_DIR="$G/include" -DSDL_GPU_LIBRARY="$W/install/ppu/lib/libSDL2_gpu.a" \
-    -DEXTRA_CFLAGS=" -DUSE_SDL2_GPU=1 -D__STATIC__ -I$W/install/ppu/include" -DUSE_SDL2_GPU=1 \
-    -DCMAKE_C_FLAGS="-mcpu=cell -I$W/install/ppu/include" -DCMAKE_SYSTEM_NAME=Generic
-run bgd3-make make -C "$W/bgd3-build" -j"$J"
-echo "done: $B/build/$TARGET/bin"
+# 5. What BGD3 and the native projects (bgdc -t ps3) link against, next to the PS3 build of BGD3
+echo "== staging"
+S=${PS3GL_STAGE:-$B/build/powerpc64-ps3-elf/ps3-gl}
+mkdir -p "$S/lib" "$S/include/SDL2"
+cp "$W/sdl2/lib/libSDL2.a" "$W/install/ppu/lib/libSDL2_gpu.a" "$W/install/ppu/lib/libGL.a" "$W/install/ppu/lib/libEGL.a" \
+   "$W/install/ppu/lib/liblockfix.a" "$S/lib/"
+cp "$W"/sdl2/include/SDL2/*.h "$G"/include/SDL_gpu*.h "$S/include/SDL2/"
+cp -R "$W/install/ppu/include/." "$S/include/"
+echo "done: $S"

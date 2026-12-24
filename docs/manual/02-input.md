@@ -361,6 +361,8 @@ C           int64_t bgc_joy_get_gyro(...);              bgc_joy_get_gyro_specifi
 
 Read the accelerometer (m/s², gravity included) and the gyroscope (radians per second) of a controller, with the axes of SDL. Return 0, or -1 if it has no such sensor.
 
+On PS3 the SIXAXIS has an accelerometer and a single axis gyroscope, the vertical one (`y`); the gyroscope `x` and `z` are always 0. The gyroscope zero is the controller's own: some report a small turn while still. It needs the OpenGL PS3 build of BGD3 (`./build.sh ps3`); with `use_sdl2` it returns -1.
+
 ```bgd
 float ax, ay, az;
 say(joy_getaccel(15, &ax, &ay, &az));                     // -1

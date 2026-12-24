@@ -116,7 +116,7 @@ bgd3c -t windows game.prg        # out/windows/game-windows.zip
 
 Set your own `android_package` and title ids before publishing, and do not change them afterwards.
 
-**Platforms.** PS4 has no interpreter: only packages. PS3 draws with SDL_Renderer. Ads and in-app purchases are for Android; Steam for Linux, Windows and macOS.
+**Platforms.** PS4 has no interpreter: only packages. Ads and in-app purchases are for Android; Steam for Linux, Windows and macOS.
 
 An empty key takes: `title` the name of the program, `version` 1.0, `android_package` `com.bgd3.<game>`, `android_version_code` 1, `android_abis` `arm64-v8a,armeabi-v7a,x86_64`, `android_admob_app_id` the test one of Google, and `android_icon` the icon of the template (a PNG of 512x512).
 

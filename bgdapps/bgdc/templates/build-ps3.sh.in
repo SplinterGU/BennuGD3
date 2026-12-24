@@ -11,10 +11,17 @@ export CC=ppu-gcc AR=ppu-ar AS=ppu-as LD=ppu-gcc STRIP=ppu-strip OBJCOPY=ppu-obj
 PORT=$PS3DEV/portlibs/ppu/lib
 # What libbgd3core needs (same order as the bgd3i link): portlibs' SDL2 and the PSL1GHT libraries. PS3_EXTRA_LIBS replaces it.
 EXTRA=${PS3_EXTRA_LIBS:--L$PORT;-L$PS3DEV/ppu/powerpc64-ps3-elf/lib;-L$PS3DEV/ppu/lib;-Wl,--start-group;SDL2_mixer;SDL2_image;SDL2;net;theoradec;sysmodule;vorbis;ogg;pthread;gcm_sys;rsx;sysutil;rt;lv2;io;audio;png;tiff;jpeg;z;m;-Wl,--end-group}
+SDLINC="$PS3DEV/portlibs/ppu/include/SDL2"
+# BGD3 built with OpenGL (build.sh ps3): its SDL2, SDL_gpu and RSXGL are next to it
+GL="$BGDCORE_ROOT_PS3/ps3-gl"
+if grep -qsx opengl "$GL/renderer"; then
+    SDLINC="$GL/include/SDL2;$GL/include"
+    [ -n "$PS3_EXTRA_LIBS" ] || EXTRA="-Wl,-u,__libc_auto_lock_allocate;-L$GL/lib;-L$PORT;-L$PS3DEV/ppu/powerpc64-ps3-elf/lib;-L$PS3DEV/ppu/lib;-Wl,--start-group;lockfix;SDL2_gpu;EGL;GL;SDL2_mixer;SDL2_image;$GL/lib/libSDL2.a;net;theoradec;sysmodule;vorbis;ogg;pthread;gcm_sys;rsx;sysutil;rt;lv2;io;audio;png;tiff;jpeg;z;stdc++;m;-Wl,--end-group"
+fi
 sh ./fresh.sh build-ps3
 cmake -S . -B build-ps3 -DCMAKE_BUILD_TYPE=Release -DPS3_PPU=1 -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
       -DCMAKE_C_COMPILER=ppu-gcc -DCMAKE_C_FLAGS="-mcpu=cell" \
-      -DBGDCORE_SDL_INCLUDE_DIRS="$PS3DEV/portlibs/ppu/include/SDL2" \
+      -DBGDCORE_SDL_INCLUDE_DIRS="$SDLINC" \
       -DBGDCORE_ROOT="$BGDCORE_ROOT_PS3" -DBGDCORE_STATIC=ON -DBGDCORE_EXTRA_LIBS="$EXTRA" "$@"
 cmake --build build-ps3
 echo "done in build-ps3/: @PROJECT@.self (RPCS3: rpcs3 build-ps3/@PROJECT@.self) and @PROJECT@.pkg (installable)"

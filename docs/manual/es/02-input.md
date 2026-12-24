@@ -361,6 +361,8 @@ C           int64_t bgc_joy_get_gyro(...);              bgc_joy_get_gyro_specifi
 
 Leen el acelerómetro (m/s², gravedad incluida) y el giroscopio (radianes por segundo) de un mando, con los ejes de SDL. Devuelven 0, o -1 si no tiene ese sensor.
 
+En PS3 el SIXAXIS tiene acelerómetro y un giroscopio de un solo eje, el vertical (`y`); `x` y `z` del giroscopio valen siempre 0. El cero del giroscopio es el del propio mando: algunos marcan un giro pequeño estando quietos. Necesita el BGD3 de PS3 con OpenGL (`./build.sh ps3`); con `use_sdl2` devuelve -1.
+
 ```bgd
 float ax, ay, az;
 say(joy_getaccel(15, &ax, &ay, &az));                     // -1

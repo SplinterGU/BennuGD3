@@ -121,7 +121,7 @@ BGDScript   int drawing_z()                             C   bgc_gfx_drawing_z
 | `BLEND_NORMAL_FACTOR_ALPHA` | `BGC_BLEND_NORMAL_FACTOR_ALPHA` | Color como en `NORMAL`; alpha = a×(1−dA) + dA, así que un destino opaco sigue opaco |
 | `BLEND_ALPHA_MASK` | `BGC_BLEND_ALPHA_MASK` | Conserva los colores; alpha = dA×(1−a): el origen borra el destino donde es opaco |
 
-En la tabla, `s` y `a` son el color y el alpha de lo que se dibuja, `d` y `dA` los del destino (de 0 a 1); los nombres sin prefijo son los modos de esta tabla. Con el *renderer* por software (PS3) solo están `NORMAL`, `MULTIPLY`, `ADD` y `SET`; los demás modos dibujan como `NORMAL`, y el alpha del destino no sigue estas fórmulas.
+En la tabla, `s` y `a` son el color y el alpha de lo que se dibuja, `d` y `dA` los del destino (de 0 a 1); los nombres sin prefijo son los modos de esta tabla. Con el *renderer* por software (PS3 compilado con `use_sdl2`, PS4 con `PS4_RENDERER=software`) solo están `NORMAL`, `MULTIPLY`, `ADD` y `SET`; los demás modos dibujan como `NORMAL`, y el alpha del destino no sigue estas fórmulas.
 
 ## Figuras
 

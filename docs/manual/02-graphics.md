@@ -315,7 +315,7 @@ Draws `src` into `dest`, with the **center** of `src` at (x, y). Returns 1, or 0
 | `BLEND_NORMAL_FACTOR_ALPHA` | `BGC_BLEND_NORMAL_FACTOR_ALPHA` | Color as in `NORMAL`; alpha = a×(1−dA) + dA, so an opaque destination stays opaque |
 | `BLEND_ALPHA_MASK` | `BGC_BLEND_ALPHA_MASK` | Keeps the colors; alpha = dA×(1−a): the source erases the destination where it is opaque |
 
-In the table, `s` and `a` are the color and alpha of what is drawn, `d` and `dA` those of the destination (from 0 to 1); names without prefix are the modes of this table. With the software renderer (PS3) only `NORMAL`, `MULTIPLY`, `ADD` and `SET` are available; the other modes draw as `NORMAL`, and the alpha of the destination does not follow these formulas.
+In the table, `s` and `a` are the color and alpha of what is drawn, `d` and `dA` those of the destination (from 0 to 1); names without prefix are the modes of this table. With the software renderer (PS3 built with `use_sdl2`, PS4 with `PS4_RENDERER=software`) only `NORMAL`, `MULTIPLY`, `ADD` and `SET` are available; the other modes draw as `NORMAL`, and the alpha of the destination does not follow these formulas.
 
 ```bgd
 int src = map_new(3, 3, B_CLEAR);

@@ -80,7 +80,8 @@ for p in "${PLATFORMS[@]}"; do
         [ -d "${DEVKITPRO:-/opt/devkitpro}/devkitA64" ] && DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}" sdlgpu switch aarch64-none-elf ;;
     ps3)
         exists "${PS3DEV:-/usr/local/ps3dev}/ppu" "ps3dev / PSL1GHT" "https://github.com/ps3dev/ps3toolchain, set PS3DEV and PSL1GHT"
-        exists "${PS3DEV:-/usr/local/ps3dev}/portlibs/ppu/lib/libSDL2.a" "PS3 SDL2 portlibs" "apply vendor/patches/sdl2-psl1ght-*.patch" ;;
+        exists "${PS3DEV:-/usr/local/ps3dev}/portlibs/ppu/lib/libSDL2.a" "PS3 SDL2 portlibs" "https://github.com/ps3dev/ps3toolchain (ps3libraries)"
+        for t in git curl autoreconf libtoolize g++; do exists "$(command -v $t)" "$t (builds RSXGL and SDL2)" "install $t"; done ;;
     ps4)
         OO="${OPENORBIS:-/opt/pacbrew/ps4/openorbis}"; [ -d "$OO" ] || OO="$HOME/ps4dev/root/opt/pacbrew/ps4/openorbis"
         exists "$OO" "OpenOrbis toolchain (PacBrew)" "https://github.com/PacBrew, set OPENORBIS"

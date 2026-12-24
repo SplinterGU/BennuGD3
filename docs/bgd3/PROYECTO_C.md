@@ -67,7 +67,7 @@ Salen de `cmake --build` (o de `build-switch.sh` / `build-ps3.sh`), sin scripts 
 Los datos (título, autor, versión, iconos, ID de PS3) se rellenan en `package.ini`, en la carpeta del juego (si la carpeta tiene varios `.prg`, en `<programa>.package.ini`, uno por programa). `bgd3c` crea la plantilla al generar para `switch`, `ps3` o `all` si falta
 y no la vuelve a tocar; no hay que pasar variables.
 
-Con `--platform ps3` `bgd3c` define `USE_SDL2`: PS3 no tiene SDL_gpu y el programa puede elegir su rama con `#ifdef USE_SDL2`.
+PS3 dibuja con SDL_gpu sobre OpenGL (RSXGL): si el `libbgd3core` de PS3 se compiló así (`build.sh ps3`), `build-ps3.sh` enlaza con las bibliotecas que dejó en `ps3-gl/`, junto a él.
 
 ## Paquete en un solo paso
 

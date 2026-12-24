@@ -43,10 +43,12 @@ Compila primero Linux: aporta `bgd3c`. Ejecuta las órdenes desde la raíz del r
 | Windows 32 | `build-sdl-gpu.sh windows32` | `./build.sh windows32` | `build/i686-w64-mingw32` |
 | Android (4 ABI) | ver [0.3](#03-android) | `./build.sh android` | `build/<triplete>` |
 | Switch | `build-sdl-gpu.sh switch` | `./build.sh switch` | `build/aarch64-none-elf` |
-| PS3 | no se usa | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
+| PS3 | lo compila `build.sh` | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
 | PS4 | lo compila `build.sh` | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
 | macOS (en un Mac) | no se usa | `./build.sh macosx` | `build/macos-arm64` |
 | macOS (osxcross) | `build-sdl-gpu.sh macosx` | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+
+En PS3 se dibuja con SDL_gpu sobre OpenGL (RSXGL). `./build.sh ps3 use_sdl2` compila en su lugar la versión con `SDL_Renderer`, sin shaders ni la mayoría de los modos de *blend*; necesita en los portlibs la SDL2 con `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch`.
 
 `build-sdl-gpu.sh` se ejecuta dentro de `vendor/` (`cd vendor && ./build-sdl-gpu.sh windows && cd ..`), una vez por plataforma y de nuevo cuando cambie `vendor/sdl-gpu`.
 
@@ -57,7 +59,7 @@ Qué necesita cada plataforma:
 | Windows | `mingw-w64-gcc` y los paquetes mingw de SDL2, SDL2_image, SDL2_mixer, libtheora, libvorbis, libogg, zlib y pkg-config; `wine` para probarlo |
 | Android | NDK 27.0.12077973, SDK (`android-36`, build-tools 35 o posterior, platform-tools) y JDK 17 |
 | Switch | devkitPro: devkitA64, libnx y los portlibs de Switch (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
-| PS3 | ps3dev/PSL1GHT con los portlibs del PPU, y el parche `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch` |
+| PS3 | ps3dev/PSL1GHT con los portlibs del PPU (SDL2, SDL2_mixer, SDL2_image), `git`, `curl`, autotools y `g++` del PC. La primera vez, `build.sh` descarga y compila RSXGL (OpenGL), la SDL2 de PS3 con los parches de `vendor/patches` y SDL_gpu, en `vendor/ps3-gl` |
 | PS4 | OpenOrbis y ps4-kit: ejecuta una vez `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` (descarga más de 1 GB) |
 | AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) en el `PATH`; usa el [runtime](https://github.com/AppImage/type2-runtime/releases) de `~/.local/share/appimage/runtime-x86_64` o lo descarga |
 | macOS (en un Mac) | Las herramientas de línea de órdenes de Xcode y `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
