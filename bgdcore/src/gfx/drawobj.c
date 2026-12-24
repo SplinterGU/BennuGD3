@@ -7,6 +7,7 @@
 #include <bgdcore/gfx.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
+#include <string.h>
 
 enum {
     D_POINT = 1, D_LINE, D_RECTANGLE, D_RECTANGLE_FILLED, D_CIRCLE, D_CIRCLE_FILLED, D_CURVE,
@@ -199,9 +200,25 @@ static void drawing_draw( void * what, bgc_region * clip ) {
 
 /* ---- creacion --------------------------------------------------------------------------------------------- */
 
+/* Destroyed drawings are kept to be used again: a program that draws thousands of shapes per frame creates and destroys
+   all of them every time */
+static bgc_drawing * free_drawings = NULL;
+static int free_count = 0;
+
+static void drawing_free( bgc_drawing * d ) {
+    if ( free_count >= BGC_OBJECTS_KEPT ) { free( d ); return; }
+    d->next = free_drawings;
+    free_drawings = d;
+    free_count++;
+}
+
 static bgc_drawing * drawing_alloc( int type, int64_t x1, int64_t y1 ) {
-    bgc_drawing * d = ( bgc_drawing * ) calloc( 1, sizeof *d );
-    if ( !d ) return NULL;
+    bgc_drawing * d = free_drawings;
+    if ( d ) {
+        free_drawings = d->next;
+        free_count--;
+        memset( d, 0, sizeof *d );
+    } else if ( !( d = ( bgc_drawing * ) calloc( 1, sizeof *d ) ) ) return NULL;
     d->type = type;
     d->x1 = x1;
     d->y1 = y1;
@@ -224,7 +241,7 @@ static bgc_drawing * drawing_register( bgc_drawing * d ) {
 #endif
 
     d->id = bgc_gfx_new_object( d->z, drawing_info, drawing_draw, d );
-    if ( !d->id ) { free( d ); return NULL; }
+    if ( !d->id ) { drawing_free( d ); return NULL; }
 
     d->next = drawings;
     if ( drawings ) drawings->prev = d;
@@ -412,7 +429,7 @@ void bgc_gfx_drawing_destroy( bgc_drawing * d ) {
 
     if ( !d->preallocated ) free( d->data );
     bgc_gfx_destroy_object( d->id );
-    free( d );
+    drawing_free( d );
 }
 
 void bgc_gfx_drawing_destroy_all( void ) {

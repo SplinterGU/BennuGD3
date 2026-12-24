@@ -42,4 +42,12 @@ void bgc_gfx_target_screen( void );             /* draw on the screen again, aft
 void bgc_gfx_present( void );
 #endif
 
+/* Destroyed drawings and render objects that are kept to be used again, of each kind. None with the address sanitizer, so
+   that it can still see an access to a destroyed one */
+#ifdef __SANITIZE_ADDRESS__
+#define BGC_OBJECTS_KEPT 0
+#else
+#define BGC_OBJECTS_KEPT 8192
+#endif
+
 #endif

@@ -33,6 +33,17 @@
 
 static int64_t sequencer = 0;
 
+/* Destroyed objects, kept to be used again */
+static bgc_render_object * free_objects = NULL;
+static int free_count = 0;
+
+static void object_free( bgc_render_object * object ) {
+    if ( free_count >= BGC_OBJECTS_KEPT ) { free( object ); return; }
+    object->next = free_objects;
+    free_objects = object;
+    free_count++;
+}
+
 // descending order
 bgc_render_container * bgc_gfx_sorted_object_list = NULL;
 bgc_render_container * bgc_gfx_pivot_container = NULL; // used as random pivot, for reduce search iterations
@@ -137,13 +148,16 @@ void bgc_gfx_destroy_container( bgc_render_container * ctr ) {
 
 int64_t bgc_gfx_new_object( int64_t z, bgc_obj_info * info, bgc_obj_draw * draw, void * what ) {
     bgc_render_container * ctr ;
-    bgc_render_object * object = ( bgc_render_object * ) malloc( sizeof( bgc_render_object ) );
+    bgc_render_object * object = free_objects;
 
-    if ( !object ) return 0;
+    if ( object ) {
+        free_objects = object->next;
+        free_count--;
+    } else if ( !( object = ( bgc_render_object * ) malloc( sizeof( bgc_render_object ) ) ) ) return 0;
 
     ctr = bgc_gfx_get_container( z );
     if ( !ctr ) {
-        free( object );
+        object_free( object );
         return 0;
     }
 
@@ -194,7 +208,7 @@ void bgc_gfx_destroy_object( int64_t id ) {
     if ( object == ctr->first_in_key ) ctr->first_in_key = object->next;
     if ( !ctr->first_in_key ) bgc_gfx_destroy_container( ctr );
 
-    free( object );
+    object_free( object );
 }
 
 /* --------------------------------------------------------------------------- */
