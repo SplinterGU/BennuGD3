@@ -50,6 +50,9 @@
 #include <OpenGL/gl.h>
 #elif __ANDROID__
 #include <GLES2/gl2.h>
+#elif defined(PS3_PPU)
+#define GL3_PROTOTYPES
+#include <GL3/gl3.h>
 #else
 #include <GL/gl.h>
 #endif
@@ -91,6 +94,98 @@ int64_t bgc_gfx_waitvsync = 0 ;
 
 int64_t bgc_gfx_scale_resolution = -1 ;
 int64_t bgc_gfx_scale_resolution_aspectratio = 0;
+
+#ifdef BGC_GFX_SDL_GPU
+/* With scale_resolution, everything is drawn into a texture of the logical size, which is scaled to
+ * the window when presenting. NULL while drawing straight to the window (no scaling, or a renderer
+ * without render targets). */
+GPU_Target * bgc_gfx_window_target = NULL;
+static GPU_Image * logical_image = NULL;
+
+static void logical_target_end( void ) {
+    if ( !bgc_gfx_window_target ) return;
+    bgc_gfx_gRenderer = bgc_gfx_window_target;
+    bgc_gfx_window_target = NULL;
+    GPU_FreeImage( logical_image );
+    logical_image = NULL;
+}
+
+static int logical_target_begin( int width, int height ) {
+    if ( !GPU_IsFeatureEnabled( GPU_FEATURE_RENDER_TARGETS ) ) return 0;
+    logical_image = GPU_CreateImage( width, height, GPU_FORMAT_RGB );
+    if ( !logical_image || !GPU_LoadTarget( logical_image ) ) {
+        if ( logical_image ) GPU_FreeImage( logical_image );
+        logical_image = NULL;
+        return 0;
+    }
+    GPU_SetImageFilter( logical_image, GPU_FILTER_NEAREST );
+    GPU_SetSnapMode( logical_image, GPU_SNAP_NONE );
+    GPU_SetBlending( logical_image, GPU_FALSE );
+    bgc_gfx_window_target = bgc_gfx_gRenderer;
+    bgc_gfx_gRenderer = logical_image->target;
+    GPU_Clear( bgc_gfx_gRenderer );
+    return 1;
+}
+
+void bgc_gfx_present( void ) {
+    if ( bgc_gfx_window_target ) {
+        GPU_Rect dst = GPU_MakeRect( bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y, bgc_gfx_renderer_scaled_width, bgc_gfx_renderer_scaled_height );
+        GPU_Clear( bgc_gfx_window_target );
+        GPU_BlitRect( logical_image, NULL, bgc_gfx_window_target, &dst );
+        GPU_Flip( bgc_gfx_window_target );
+        return;
+    }
+    GPU_Flip( bgc_gfx_gRenderer );
+}
+#endif
+
+#ifdef BGC_GFX_SDL_RENDERER
+/* Same as with SDL_gpu: with scale_resolution everything is drawn into a texture of the logical size,
+ * which is scaled to the window when presenting. NULL without scaling or without target textures. */
+SDL_Texture * bgc_gfx_screen_texture = NULL;
+
+void bgc_gfx_target_screen( void ) {
+    SDL_SetRenderTarget( bgc_gfx_gRenderer, bgc_gfx_screen_texture );
+}
+
+static void logical_target_end( void ) {
+    if ( !bgc_gfx_screen_texture ) return;
+    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    SDL_DestroyTexture( bgc_gfx_screen_texture );
+    bgc_gfx_screen_texture = NULL;
+}
+
+static int logical_target_begin( int width, int height ) {
+    if ( !SDL_RenderTargetSupported( bgc_gfx_gRenderer ) ) return 0;
+    SDL_Texture * tex = SDL_CreateTexture( bgc_gfx_gRenderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_TARGET, width, height );   /* no alpha */
+    if ( !tex ) return 0;
+    SDL_SetTextureBlendMode( tex, SDL_BLENDMODE_NONE );
+#if SDL_VERSION_ATLEAST( 2, 0, 12 )
+    SDL_SetTextureScaleMode( tex, SDL_ScaleModeNearest );
+#endif
+    bgc_gfx_screen_texture = tex;
+    bgc_gfx_target_screen();
+    SDL_SetRenderDrawColor( bgc_gfx_gRenderer, 0x00, 0x00, 0x00, 0xFF );
+    SDL_RenderClear( bgc_gfx_gRenderer );
+    return 1;
+}
+
+void bgc_gfx_present( void ) {
+    if ( !bgc_gfx_screen_texture ) {
+        SDL_RenderPresent( bgc_gfx_gRenderer );
+        return;
+    }
+    SDL_Rect dst = { ( int ) floor( bgc_gfx_renderer_offset_x + 0.5 ), ( int ) floor( bgc_gfx_renderer_offset_y + 0.5 ),
+                     ( int ) floor( bgc_gfx_renderer_scaled_width + 0.5 ), ( int ) floor( bgc_gfx_renderer_scaled_height + 0.5 ) };
+    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    SDL_RenderSetClipRect( bgc_gfx_gRenderer, NULL );
+    SDL_SetRenderDrawColor( bgc_gfx_gRenderer, 0x00, 0x00, 0x00, 0xFF );
+    SDL_RenderClear( bgc_gfx_gRenderer );
+    SDL_RenderCopy( bgc_gfx_gRenderer, bgc_gfx_screen_texture, NULL, &dst );
+    SDL_RenderPresent( bgc_gfx_gRenderer );
+    bgc_gfx_target_screen();
+}
+#endif
 
 int bgc_gfx_renderer_width = 0;
 int bgc_gfx_renderer_height = 0;
@@ -227,6 +322,8 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
 
     SDL_GetCurrentDisplayMode( 0, &current );
 
+    logical_target_end();
+
     if ( !width ) width = current.w;
     if ( !height ) height = current.h;
 
@@ -322,6 +419,13 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
     }
 #endif
 #ifdef BGC_GFX_SDL_GPU
+  #if defined(PS3_PPU)
+    /* the screen is always the video mode of the console (1280x720): the game is drawn into its logical
+       size texture and that one is scaled */
+    bgc_gfx_renderer_width = current.w;
+    bgc_gfx_renderer_height = current.h;
+    if ( bgc_gfx_scale_resolution == -1 ) bgc_gfx_scale_resolution = current.w * 10000L + current.h;
+  #endif
     if ( !bgc_gfx_gRenderer ) {
 
 
@@ -367,7 +471,10 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
         if ( force == 1 ) { bgc_fatal_message( "Vulkan no esta incluido en esta version" ); return -1; }
         gfx_vulkan = 0;
   #endif
-  #ifndef __ORBIS__
+  #if defined(PS3_PPU)
+        /* plain window: the OpenGL context does not come from SDL there, and it refuses SDL_WINDOW_OPENGL */
+        bgc_gfx_gRenderer = GPU_Init( bgc_gfx_renderer_width, bgc_gfx_renderer_height, sdl_flags );
+  #elif !defined(__ORBIS__)
         if ( !gfx_vulkan ) bgc_gfx_gRenderer = GPU_Init( bgc_gfx_renderer_width, bgc_gfx_renderer_height, sdl_flags | SDL_WINDOW_OPENGL );
   #endif
         if( bgc_gfx_gRenderer == NULL ) return -1;
@@ -465,16 +572,6 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
 
     if ( bgc_gfx_scale_resolution != -1 && ( bgc_gfx_renderer_width != width || bgc_gfx_renderer_height != height || bgc_gfx_scale_resolution_aspectratio != current_scale_resolution_aspectratio ) ) {
 
-#ifdef BGC_GFX_SDL_RENDERER
-        // Issues with rotated textures (FIX ONLY ON BGC_SRA_FIT ?)
-        SDL_SetHint( SDL_HINT_RENDER_LOGICAL_SIZE_MODE, bgc_gfx_scale_resolution_aspectratio == BGC_SRA_PRESERVE ? "letterbox" : "overscan");
-        SDL_RenderSetLogicalSize( bgc_gfx_gRenderer, width, height );
-        if ( bgc_gfx_scale_resolution_aspectratio == BGC_SRA_FIT ) {
-            SDL_RenderSetScale( bgc_gfx_gRenderer, bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height );
-            SDL_RenderSetViewport(bgc_gfx_gRenderer, NULL); // Fix SDL_RenderSetScale issue
-        }
-#endif
-#ifdef BGC_GFX_SDL_GPU
         int adjust_on_x = 0, adjust_on_y = 0;
         switch ( bgc_gfx_scale_resolution_aspectratio ) {
             case BGC_SRA_PRESERVE:
@@ -503,9 +600,39 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
         bgc_gfx_renderer_scale_factor_width = ( double ) bgc_gfx_renderer_scaled_width / ( double ) width;
         bgc_gfx_renderer_scale_factor_height = ( double ) bgc_gfx_renderer_scaled_height / ( double ) height;
 
+#ifdef BGC_GFX_SDL_GPU
+        logical_target_begin( width, height );
+#if 0
+        /* Old way of scaling, disabled: everything is drawn into a logical-size texture now. It was the
+         * fallback for renderers without render targets, which would now show the game unscaled. */
         GPU_SetViewport( bgc_gfx_gRenderer, GPU_MakeRect( bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y, bgc_gfx_renderer_scaled_width, bgc_gfx_renderer_scaled_height ) );
         GPU_SetVirtualResolution( bgc_gfx_gRenderer, width, height );
 #endif
+#endif
+#ifdef BGC_GFX_SDL_RENDERER
+        logical_target_begin( width, height );
+#if 0
+        /* Old way of scaling, disabled: everything is drawn into a logical-size texture now. It was the
+         * fallback for renderers without render targets, which would now show the game unscaled. */
+        // Issues with rotated textures (FIX ONLY ON BGC_SRA_FIT ?)
+        SDL_SetHint( SDL_HINT_RENDER_LOGICAL_SIZE_MODE, bgc_gfx_scale_resolution_aspectratio == BGC_SRA_PRESERVE ? "letterbox" : "overscan");
+        SDL_RenderSetLogicalSize( bgc_gfx_gRenderer, width, height );
+        if ( bgc_gfx_scale_resolution_aspectratio == BGC_SRA_FIT ) {
+            SDL_RenderSetScale( bgc_gfx_gRenderer, bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height );
+            SDL_RenderSetViewport(bgc_gfx_gRenderer, NULL); // Fix SDL_RenderSetScale issue
+        }
+#endif
+#endif
+    }
+
+#ifdef BGC_GFX_SDL_GPU
+    if ( !bgc_gfx_window_target ) {    /* not scaling: the mouse coordinates are used as they come */
+#endif
+#ifdef BGC_GFX_SDL_RENDERER
+    if ( !bgc_gfx_screen_texture ) {   /* not scaling: the mouse coordinates are used as they come */
+#endif
+        bgc_gfx_renderer_offset_x = bgc_gfx_renderer_offset_y = 0.0;
+        bgc_gfx_renderer_scale_factor_width = bgc_gfx_renderer_scale_factor_height = 1.0;
     }
 
 #ifdef __ANDROID__
@@ -539,6 +666,9 @@ void bgc_gfx_video_init() {
     char * e;
     int flags = 0;
 */
+#if defined(PS3_PPU) && defined(BGC_GFX_SDL_GPU)
+    SDL_SetHint( "PS3_VIDEO_OPENGL", "1" );     /* OpenGL owns the RSX, SDL only the window and the events */
+#endif
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) ) SDL_InitSubSystem( SDL_INIT_VIDEO );
 
     SDL_DisableScreenSaver();
@@ -559,6 +689,7 @@ void bgc_gfx_video_init() {
 /* --------------------------------------------------------------------------- */
 
 void bgc_gfx_video_exit() {
+    logical_target_end();
     if ( bgc_gfx_gPixelFormat ) SDL_FreeFormat( bgc_gfx_gPixelFormat );
     bgc_gfx_gPixelFormat = NULL;
 #ifdef BGC_GFX_SDL_RENDERER

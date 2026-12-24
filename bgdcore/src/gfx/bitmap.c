@@ -72,6 +72,20 @@ void bgc_gfx_getRGBA_mask( int bpp, uint32_t * rmask, uint32_t * gmask, uint32_t
 
 /* --------------------------------------------------------------------------- */
 
+bgc_surface * bgc_surface_new( int64_t width, int64_t height ) {
+    SDL_PixelFormat * f = bgc_gfx_get_system_pixel_format();
+    if ( width < 1 || height < 1 || !f ) return NULL;
+    return SDL_CreateRGBSurface( 0, ( int ) width, ( int ) height, f->BitsPerPixel, f->Rmask, f->Gmask, f->Bmask, f->Amask );
+}
+
+void bgc_surface_free( bgc_surface * surface ) {
+    SDL_FreeSurface( surface );
+}
+
+uint32_t bgc_surface_map_rgba( const bgc_surface * surface, uint8_t r, uint8_t g, uint8_t b, uint8_t a ) {
+    return SDL_MapRGBA( surface->format, r, g, b, a );
+}
+
 bgc_graph * bgc_gfx_bitmap_new( int64_t code, int64_t width, int64_t height, SDL_Surface * surface ) {
     bgc_graph * gr;
     int64_t w = width, h = height;
@@ -181,7 +195,7 @@ void bgc_gfx_bitmap_update_surface( bgc_graph * gr ) {
         /* se lee la propia textura: copiarla antes a otra aplicaba su mezcla, color y alpha del ultimo blit */
         SDL_SetRenderTarget( bgc_gfx_gRenderer, gr->tex );
         int r = SDL_RenderReadPixels( bgc_gfx_gRenderer, NULL, bgc_gfx_gPixelFormat->format, surface->pixels, surface->pitch );
-        SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+        bgc_gfx_target_screen();
 
         if ( r != 0 ) {
             SDL_FreeSurface( surface );
@@ -340,6 +354,23 @@ void bgc_gfx_bitmap_release_deferred( void ) {
 }
 #endif
 
+/* The textures of a graphic too big for one (see the blit): released here, the blit builds them again from the surface */
+static void release_segments( bgc_graph * map ) {
+    int i;
+    if ( !map->segments ) return;
+    for ( i = 0; i < map->nsegments; i++ ) {
+#ifdef BGC_GFX_SDL_RENDERER
+        SDL_DestroyTexture( map->segments[i].tex );
+#endif
+#ifdef BGC_GFX_SDL_GPU
+        gpu_image_release( map->segments[i].tex );
+#endif
+    }
+    free( map->segments );
+    map->segments = NULL;
+    map->nsegments = 0;
+}
+
 void bgc_gfx_bitmap_destroy( bgc_graph * map ) {
     if ( !map ) return;
     if ( map->cpoints ) free( map->cpoints );
@@ -357,19 +388,61 @@ void bgc_gfx_bitmap_destroy( bgc_graph * map ) {
 #ifdef BGC_GFX_SDL_GPU
     gpu_image_release( map->tex );
 #endif
-    if ( map->nsegments ) {
-        int i;
-        for ( i = 0; i < map->nsegments; i++ ) {
-#ifdef BGC_GFX_SDL_RENDERER
-            SDL_DestroyTexture( map->segments[i].tex );
-#endif
-#ifdef BGC_GFX_SDL_GPU
-            gpu_image_release( map->segments[i].tex );
-#endif
-        }
-    }
+    release_segments( map );
 
     free( map );
+}
+
+/* --------------------------------------------------------------------------- */
+
+/* see the warning in bitmap.h: this reads video memory */
+bgc_surface * bgc_gfx_bitmap_lock( bgc_graph * map ) {
+    if ( !map ) return NULL;
+    SDL_PixelFormat * fmt = bgc_gfx_get_system_pixel_format();
+
+#ifdef BGC_GFX_SDL_GPU
+    /* a graphic not uploaded yet (just loaded, or too big for one texture) is its image in RAM */
+    if ( map->tex || !map->surface ) {
+        if ( !map->tex && bgc_gfx_create_image_for_graph( map ) ) return NULL;
+        if ( !map->surface ) map->dirty = 1;
+        bgc_gfx_bitmap_update_surface( map );      /* reads the texture back only if it is newer */
+    }
+#endif
+#ifdef BGC_GFX_SDL_RENDERER
+    if ( !map->surface ) {
+        if ( map->tex ) map->dirty = 1;
+        else if ( bgc_gfx_create_image_for_graph( map ) ) return NULL;
+    }
+    bgc_gfx_bitmap_update_surface( map );
+#endif
+
+    if ( !map->surface || !fmt ) return NULL;
+#ifdef BGC_GFX_SDL_RENDERER
+    if ( map->surface->format->BytesPerPixel == 1 ) return NULL;     /* paletted: converting it would lose the palette */
+#endif
+    if ( map->surface->format->format != fmt->format ) {
+        SDL_Surface * s = SDL_ConvertSurface( map->surface, fmt, 0 );
+        if ( !s ) return NULL;
+        SDL_FreeSurface( map->surface );
+        map->surface = s;
+    }
+    return map->surface;
+}
+
+void bgc_gfx_bitmap_unlock( bgc_graph * map ) {
+    if ( !map || !map->surface ) return;
+    release_segments( map );
+#ifdef BGC_GFX_SDL_RENDERER
+    map->texture_must_update = 1;       /* uploaded before the texture is used */
+    map->dirty = 0;
+#endif
+#ifdef BGC_GFX_SDL_GPU
+    if ( map->tex ) {
+        GPU_UpdateImage( map->tex, NULL, map->surface, NULL );
+        if ( map->tex->has_mipmaps ) GPU_GenerateMipmaps( map->tex );
+        map->dirty = 0;
+    }
+#endif
 }
 
 /* --------------------------------------------------------------------------- */

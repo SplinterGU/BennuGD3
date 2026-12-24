@@ -102,7 +102,6 @@ programming in C, the tools and the platforms. The other documents under `docs/`
 
 - `docs/bgd3/`: design (`CAPAS.md`, `INSTANCES.md`), building (`NATIVE.md`, `PROYECTO_C.md`, `CROSS.md`,
   `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`.
-- `docs/referencia/`: language and C API reference (generated; contracts still to be filled in).
 - `bgdcore/README.md`: the low-level library.
 
 ## License

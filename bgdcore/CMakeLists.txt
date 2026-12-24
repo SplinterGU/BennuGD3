@@ -80,7 +80,8 @@ if(BGDCORE_WITH_SDL2)
     elseif(PS3_PPU AND EXISTS "$ENV{PS3DEV}/portlibs/ppu/lib/pkgconfig")
         # PS3 (ps3dev/PSL1GHT): portlibs del PPU, nunca los del host
         set(ENV{PKG_CONFIG_LIBDIR} "$ENV{PS3DEV}/portlibs/ppu/lib/pkgconfig")
-        set(ENV{PKG_CONFIG_PATH} "")
+        # PS3 with SDL_gpu: an SDL2 that leaves the RSX to OpenGL (experimental)
+        set(ENV{PKG_CONFIG_PATH} "$ENV{PS3_SDL2_PKGCONFIG}")
     elseif(PS4 AND EXISTS "$ENV{OPENORBIS}/usr/lib/pkgconfig")
         # PS4 (OpenOrbis): portlibs del toolchain, nunca las del host
         set(ENV{PKG_CONFIG_LIBDIR} "$ENV{OPENORBIS}/usr/lib/pkgconfig")
@@ -317,8 +318,14 @@ if(BGC_WITH_GFX)
         # devkitPro (Mesa): no hay libGL; el render va por GLES2 sobre EGL
         set(BGC_GL_LIBS GLESv2 EGL glapi drm_nouveau)
     elseif(PS3_PPU)
-        # PS3: render por SDL_Renderer (SDL2 de PSL1GHT); no hay libGL
-        set(BGC_GL_LIBS "")
+        if(BGC_GFX_SDL_GPU)
+            # OpenGL from RSXGL (experimental): PS3_GL_LIBS says where it is
+            set(BGC_GL_LIBS $ENV{PS3_GL_LIBS})
+            separate_arguments(BGC_GL_LIBS)
+        else()
+            # PS3: render por SDL_Renderer (SDL2 de PSL1GHT); no hay libGL
+            set(BGC_GL_LIBS "")
+        endif()
     elseif(PS4)
         # PS4: de momento render por SDL_Renderer
         set(BGC_GL_LIBS "")

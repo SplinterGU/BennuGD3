@@ -75,10 +75,10 @@ void bgc_gfx_wm_events() {
             //Repaint on exposure
             case    SDL_WINDOWEVENT_EXPOSED:
 #ifdef BGC_GFX_SDL_RENDERER
-                    SDL_RenderPresent( bgc_gfx_gRenderer );
+                    bgc_gfx_present();
 #endif
 #ifdef BGC_GFX_SDL_GPU
-                    GPU_Flip( bgc_gfx_gRenderer );
+                    bgc_gfx_present();
                     bgc_gfx_bitmap_release_deferred();
 #endif
                     break;

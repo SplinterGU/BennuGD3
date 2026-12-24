@@ -78,9 +78,9 @@ INSTANCE_HOOK * process_exec_hook_list = NULL;
 int64_t process_exec_hook_allocated = 0;
 int64_t process_exec_hook_count = 0;
 
-FN_HOOK * module_initialize_list = NULL;
-int64_t module_initialize_allocated = 0;
-int64_t module_initialize_count = 0;
+typedef struct { char name[64]; FN_HOOK initialize, finalize; int done; } BGD_MODULE;
+static BGD_MODULE * bgd_modules = NULL;
+static int bgd_modules_allocated = 0, nbgd_modules = 0;
 
 FN_HOOK * module_finalize_list = NULL;
 int64_t module_finalize_allocated = 0;
@@ -460,11 +460,10 @@ static char * dlsearchpath[] = {
 
 /* ---------------------------------------------------------------------- */
 
-void sysproc_init() {
-    SYSPROC       * proc;
+/* Loads one module: variables, functions and hooks. Returns its index, or -1 if the library is not there */
+static int load_module( const char * modname ) {
+    const char    * filename = modname;
     void          * library = NULL;
-    const char    * filename;
-    unsigned int    n;
 
     DLVARFIXUP    * globals_fixup = NULL;
     DLVARFIXUP    * locals_fixup = NULL;
@@ -478,7 +477,6 @@ void sysproc_init() {
     INSTANCE_HOOK   process_exec_hook;
     HOOK          * handler_hooks = NULL;
 
-    int64_t         maxcode = 0;
 
     char soname[ __MAX_PATH ], fullsoname[ __MAX_PATH + 2 ], **spath;
 
@@ -491,9 +489,6 @@ void sysproc_init() {
 #else
 #define DLLEXT
 #endif
-
-    for ( n = 0; n < dcb.data.NImports; n++ ) {
-        filename = string_get( dcb.imports[n] );
 
         snprintf( soname, __MAX_PATH, "%s" DLLEXT, filename );
 
@@ -524,7 +519,7 @@ void sysproc_init() {
            llega a usar algo de ella falla en ese momento con "Unknown system process". libbgdcore va siempre enlazada. */
         if ( !library ) {
             fprintf( stderr, "WARNING: %s not found, ignored (%s)\n", filename, dliberror() );
-            continue;
+            return -1;
         }
 
         modules_hnd[ nmodules++ ] = library;
@@ -562,12 +557,6 @@ void sysproc_init() {
 
         sysproc_add_tab( functions_exports );
 
-        if ( module_initialize )
-            hook_add( module_initialize, module_initialize_list, module_initialize_allocated, module_initialize_count );
-
-        if ( module_finalize )
-            hook_add( module_finalize, module_finalize_list, module_finalize_allocated, module_finalize_count );
-
         if ( instance_create_hook )
             hook_add( instance_create_hook, instance_create_hook_list, instance_create_hook_allocated, instance_create_hook_count );
 
@@ -587,7 +576,48 @@ void sysproc_init() {
             hook_add( *handler_hooks, handler_hook_list, handler_hook_allocated, handler_hook_count );
             handler_hooks++;
         }
+
+    if ( nbgd_modules >= bgd_modules_allocated ) {
+        bgd_modules_allocated = nbgd_modules + 8;
+        bgd_modules = realloc( bgd_modules, bgd_modules_allocated * sizeof( bgd_modules[0] ) );
     }
+    snprintf( bgd_modules[nbgd_modules].name, sizeof( bgd_modules[0].name ), "%s", modname );
+    bgd_modules[nbgd_modules].initialize = module_initialize;
+    bgd_modules[nbgd_modules].finalize   = module_finalize;
+    bgd_modules[nbgd_modules].done       = 0;
+    return nbgd_modules++;
+}
+
+/* ---------------------------------------------------------------------- */
+
+/* The module is marked before the call, so two modules asking for each other do not recurse. The finalize functions are
+   listed in the order in which the initializations end: bgdrtm_exit runs them backwards */
+static void initialize_module( int i ) {
+    if ( bgd_modules[i].done ) return;
+    bgd_modules[i].done = 1;
+    if ( bgd_modules[i].initialize ) bgd_modules[i].initialize();
+    if ( bgd_modules[i].finalize )
+        hook_add( bgd_modules[i].finalize, module_finalize_list, module_finalize_allocated, module_finalize_count );
+}
+
+/* ---------------------------------------------------------------------- */
+
+int bgd_module_initialize( const char * name ) {
+    int i;
+    for ( i = 0; i < nbgd_modules; i++ ) if ( !strcasecmp( bgd_modules[i].name, name ) ) break;
+    if ( i == nbgd_modules && ( i = load_module( name ) ) < 0 ) return -1;      /* not imported by the program */
+    initialize_module( i );
+    return 0;
+}
+
+/* ---------------------------------------------------------------------- */
+
+void sysproc_init() {
+    SYSPROC       * proc;
+    unsigned int    n;
+    int64_t         maxcode = 0;
+
+    for ( n = 0; n < dcb.data.NImports; n++ ) load_module( string_get( dcb.imports[n] ) );
 
     if ( debug ) printf ("\n");
 
@@ -623,10 +653,13 @@ void sysproc_init() {
     if ( handler_hook_list )
         qsort( handler_hook_list, handler_hook_count, sizeof( handler_hook_list[0] ), ( int ( * )( const void *, const void * ) ) compare_priority );
 
-    /* Initialize all modules */
-    if ( module_initialize_count )
-        for ( n = 0; n < module_initialize_count; n++ )
-            module_initialize_list[n]();
+    /* Initialize all modules. One may have initialized others before their turn (bgd_module_initialize) */
+    int hooks = handler_hook_count;
+    for ( n = 0; n < ( unsigned int ) nbgd_modules; n++ ) initialize_module( n );
+
+    /* a module loaded during the initialization added its hooks */
+    if ( handler_hook_count != hooks )
+        qsort( handler_hook_list, handler_hook_count, sizeof( handler_hook_list[0] ), ( int ( * )( const void *, const void * ) ) compare_priority );
 }
 
 /* ---------------------------------------------------------------------- */

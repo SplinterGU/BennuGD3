@@ -94,7 +94,7 @@ BGC_API int64_t bgc_gfx_font_new( int64_t charset );
 BGC_API int64_t bgc_gfx_font_new_from_bitmap( bgc_graph * map, bgc_region * clip, int64_t charset, int64_t width, int64_t height, int64_t first, int64_t last, int64_t options, const unsigned char * charmap, int64_t cell_width, int64_t cell_height, int64_t cell_margin_left, int64_t cell_margin_top, int64_t spacing );
 #endif
 #ifdef BGC_GFX_SDL_GPU
-BGC_API int64_t bgc_gfx_font_new_from_bitmap( bgc_graph * map, struct SDL_Surface * source, bgc_region * clip, int64_t charset, int64_t width, int64_t height, int64_t first, int64_t last, int64_t options, const unsigned char * charmap, int64_t cell_width, int64_t cell_height, int64_t cell_margin_left, int64_t cell_margin_top, int64_t spacing );
+BGC_API int64_t bgc_gfx_font_new_from_bitmap( bgc_graph * map, bgc_surface * source, bgc_region * clip, int64_t charset, int64_t width, int64_t height, int64_t first, int64_t last, int64_t options, const unsigned char * charmap, int64_t cell_width, int64_t cell_height, int64_t cell_margin_left, int64_t cell_margin_top, int64_t spacing );
 #endif
 BGC_API int bgc_gfx_font_systemfont(void);
 BGC_API void bgc_gfx_font_init(void);

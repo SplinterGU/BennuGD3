@@ -78,7 +78,9 @@ BGC_API extern int64_t bgc_gfx_waitvsync;
 BGC_API extern int64_t bgc_gfx_scale_resolution;
 
 BGC_API extern int64_t bgc_gfx_scale_resolution_aspectratio;
+#if 0
 BGC_API extern int64_t scale_resolution_orientation;
+#endif
 
 BGC_API extern int bgc_gfx_renderer_width;
 BGC_API extern int bgc_gfx_renderer_height;
@@ -97,7 +99,9 @@ BGC_API extern int64_t bgc_gfx_gMaxTextureSize;
 
 BGC_API void bgc_gfx_video_init(void);
 BGC_API void bgc_gfx_video_exit(void);
+#if 0
 BGC_API int gr_init( int width, int height );
+#endif
 BGC_API void bgc_gfx_set_caption( char * title );
 BGC_API int bgc_gfx_set_icon( bgc_graph * map );
 BGC_API int bgc_gfx_set_mode( int width, int height, int depth );

@@ -56,6 +56,25 @@ void bgc_platform_enable_event_range(uint32_t first, uint32_t last) {
     for (type = first; type <= last; ++type) sdl_event_mask[(type - 1) >> 3] |= (uint8_t)(1 << ((type - 1) & 7));
 }
 
+int bgc_event_get(bgc_event *events, int max, uint32_t first, uint32_t last) {
+    return SDL_PeepEvents(events, max, SDL_GETEVENT, first, last);
+}
+
+int bgc_event_push(bgc_event *event) {
+    return SDL_PushEvent(event);
+}
+
+void bgc_event_free(bgc_event *event) {
+#if SDL_VERSION_ATLEAST(2, 0, 5)
+    if (event->type == SDL_DROPFILE || event->type == SDL_DROPTEXT) {
+        SDL_free(event->drop.file);
+        event->drop.file = NULL;
+    }
+#else
+    (void)event;
+#endif
+}
+
 int bgc_platform_event_enabled(uint32_t type) {
     if (type > 0 && type <= MAX_EVENT_ID) return (sdl_event_mask[(type - 1) >> 3] & (1 << ((type - 1) & 7))) != 0;
     return 0;
@@ -129,6 +148,10 @@ static int SDLCALL rw_close(struct SDL_RWops *c) {
         SDL_FreeRW(c);
     }
     return 0;
+}
+
+int bgc_rwops_close(bgc_rwops *rw) {
+    return rw ? SDL_RWclose(rw) : -1;
 }
 
 SDL_RWops *bgc_file_rwops(bgc_file *fp) {

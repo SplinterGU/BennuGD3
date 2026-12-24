@@ -52,7 +52,7 @@ void bgc_gfx_clear( bgc_graph * dest ) {
     SDL_SetRenderTarget( bgc_gfx_gRenderer, dest->tex );
     SDL_SetRenderDrawColor( bgc_gfx_gRenderer, 0, 0, 0, 0 );
     SDL_RenderClear( bgc_gfx_gRenderer );
-    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    bgc_gfx_target_screen();
     dest->texture_must_update = 0;      /* se borra entero: lo pendiente en RAM ya no vale */
     dest->dirty = 1;
 #endif
@@ -93,7 +93,7 @@ void bgc_gfx_clear_as( bgc_graph * dest, int color ) {
     SDL_Rect eraseRect = { 0, 0, dest->width, dest->height };
     SDL_SetRenderDrawBlendMode( bgc_gfx_gRenderer, SDL_BLENDMODE_NONE );
     SDL_RenderFillRect( bgc_gfx_gRenderer, &eraseRect );
-    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    bgc_gfx_target_screen();
     dest->texture_must_update = 0;      /* se pinta entero: lo pendiente en RAM ya no vale */
     dest->dirty = 1;
 #endif
@@ -160,7 +160,7 @@ void bgc_gfx_clear_region_as( bgc_graph * dest, bgc_region * region, int color )
     SDL_Rect eraseRect = { x, y, w, h };
     SDL_SetRenderDrawBlendMode( bgc_gfx_gRenderer, SDL_BLENDMODE_NONE );
     SDL_RenderFillRect( bgc_gfx_gRenderer, &eraseRect );
-    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    bgc_gfx_target_screen();
     dest->dirty = 1;
 #endif
 #ifdef BGC_GFX_SDL_GPU

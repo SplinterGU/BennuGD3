@@ -2342,6 +2342,11 @@ expresion_result compile_factor() {
                 if ( compile_factor_recursion_level == cast_operand_level ) cast_operand_suffix = 1;
                 if ( typedef_is_array( part.type ) ) {
                     while ( typedef_is_array ( part.type = typedef_reduce( part.type ) ) );
+                    if ( !typedef_is_struct( part.type ) && !typedef_is_pointer( part.type ) ) {
+                        token_next();
+                        if ( token.type == IDENTIFIER ) compile_warning( 1, MSG_MEMBER_OF_ARRAY, identifier_name( token.code ) );
+                        token_back();
+                    }
                 }
 
                 if ( typedef_is_pointer( part.type ) ) {

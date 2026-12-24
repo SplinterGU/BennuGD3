@@ -22,6 +22,12 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "^(RelWithDebInfo|Debug)$")
     endif()
 endif()
 
+# Runtime error ERR_NULL_POINTER on a null pointer access (bgd3i and bgd3c -t c). Partial: see docs/bgd3/ONERROR.md
+option(BGD3_NULL_CHECK "Runtime error on null pointer access" ON)
+if(BGD3_NULL_CHECK)
+    add_compile_definitions(BGD3_NULL_CHECK=1)
+endif()
+
 # BGD3: libbgdcore (motor de bajo nivel, C99). La capa BGD (bgdrtm y modulos) se construye sobre ella: fase 5.
 # Mismo backend de render que el resto: build.sh lo indica en EXTRA_CFLAGS (-DUSE_SDL2=1 / -DUSE_SDL2_GPU=1).
 if(EXTRA_CFLAGS MATCHES "USE_SDL2_GPU")

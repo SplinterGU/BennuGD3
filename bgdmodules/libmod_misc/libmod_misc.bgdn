@@ -43,7 +43,7 @@ static inline char * bgdn_ftime(const char *fmt, int64_t t) { char b[128]; bgc_f
 @helper bgdn_exit
 static inline int64_t bgdn_exit(const char *msg, int64_t code) {     /* EXIT(msg, code): mata todos los procesos, escribe el mensaje y sale */
     for ( bgc_instance * o = bgc_instance_first(); o; o = bgc_instance_next( o ) ) o->h->status = BGC_STATUS_KILLED;
-    printf( "%s\n", msg ); fflush( stdout ); bgc_quit( code ); return 1;
+    if ( msg ) { printf( "%s\n", msg ); fflush( stdout ); } bgdn_exit_code = code; bgc_quit( code ); return 1;
 }
 @end
 
@@ -1070,8 +1070,8 @@ SIGNAL_ACTION              II                       : bgdn_misc_proc_signal_acti
 SIGNAL_ACTION              III                      : bgc_signal_action_target($0, $1, $2)
 LET_ME_ALONE               -                        : bgdn_misc_proc_let_me_alone( me )
 EXIT                       SI                       : bgdn_exit( $s0, $1 )
-EXIT                       S                        : ( printf( "%s\n", $s0 ), fflush( stdout ), bgc_quit( 0 ), 1 )
-EXIT                       -                        : ( bgc_quit( 0 ), 1 )
+EXIT                       S                        : bgdn_exit( $s0, 0 )
+EXIT                       -                        : bgdn_exit( NULL, 0 )
 ERROR_CODE                 -                        : bgc_rt_error_code()
 ERROR_MESSAGE              -                        : string_new( bgc_rt_error_message() )
 EXISTS                     I                        : $0 ? bgc_exists( $0 ) : 0

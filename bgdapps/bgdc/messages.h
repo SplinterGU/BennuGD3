@@ -162,6 +162,12 @@
 #define MSG_CANT_CREATE_PROCESS_FUNCTION        "Can't create process/function"
 #define MSG_TYPE_REDECLARE                      "Type redeclared"
 
+#define MSG_HIDES_SYSTEM_STRUCT \
+"%s '%s' hides the system structure of the same name"
+
+#define MSG_MEMBER_OF_ARRAY \
+"'.%s' on an array without index: it accesses the process whose id is the first element"
+
 #define MSG_PARAM_TYPE_ADJUSTED \
 "Parameter '%s' declared as '%s' conflicts with %s variable of type '%s'; using '%s' for parameter and private storage"
 

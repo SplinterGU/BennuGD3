@@ -142,13 +142,11 @@ static void detach_on_destroy(bgc_instance *o) { bgc_instance_detach_render(o); 
 static void hk_wait_frame(void *u) { (void)u; bgc_gfx_wait_frame(); }
 static void hk_draw_frame(void *u) { (void)u; bgc_gfx_draw_frame(); }
 /* El raton y el tactil se entregan en coordenadas del juego, no de la ventana (en BGD2 lo hacia libbginput).
- * Con SDL_Renderer, SDL ya entrega el raton en coordenadas logicas. */
+ * Si es SDL_Renderer quien escala (sin textura logica), video.c deja la transformacion en identidad. */
 static void input_view_follows_window(void) {
-#ifdef BGC_GFX_SDL_GPU
     if (bgc_gfx_scr_initialized)
         bgc_input_set_view(bgc_gfx_renderer_width, bgc_gfx_renderer_height, bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y,
                            bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height);
-#endif
 }
 
 static void hk_input_view(void *u) { (void)u; input_view_follows_window(); }

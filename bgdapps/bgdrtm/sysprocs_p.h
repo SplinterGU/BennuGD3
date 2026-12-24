@@ -66,9 +66,6 @@ extern INSTANCE_HOOK * process_exec_hook_list ;
 extern int64_t process_exec_hook_allocated ;
 extern int64_t process_exec_hook_count ;
 
-extern FN_HOOK * module_initialize_list ;
-extern int64_t module_initialize_allocated ;
-extern int64_t module_initialize_count ;
 
 extern FN_HOOK * module_finalize_list ;
 extern int64_t module_finalize_allocated ;

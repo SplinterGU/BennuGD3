@@ -554,6 +554,7 @@ HOOK __bgdexport( libmod_input, handler_hooks )[] =
 /* Funciones de inicializacion del modulo/plugin                     */
 
 void __bgdexport( libmod_input, module_initialize )() {
+    bgd_module_initialize( "libmod_gfx" );      /* the video belongs to gfx: it goes first whatever the import order */
     key_init();
     mouse_init();
     touch_init();

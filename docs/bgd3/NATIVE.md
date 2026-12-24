@@ -34,6 +34,8 @@ MAP_NEW  II    : bgc_gfx_map_new($0, $1)
 @init / @fini / @oncreate / @ondestroy / @onexec ... @end      # ciclo de vida del módulo
 @hook prioridad expresión()                                    # una vez por cuadro
 ```
+
+**Orden de inicialización.** El código generado tiene una función por módulo importado, que se ejecuta una sola vez, en el orden de los `import`. Un `@init` que necesite otro módulo ya inicializado escribe `bgd_module_initialize("libmod_x");` (nombre entre comillas), que el traductor convierte en la llamada directa; el módulo tiene que estar en las dependencias, o la traducción da error. En `bgd3i` es la función del mismo nombre de `bgdrtm`, que además carga el módulo si falta. Los `@fini` se ejecutan en el orden inverso al real.
 - `NOMBRE` y `FIRMA` son los de la tabla `FUNC` del módulo (una línea por sobrecarga). `-` = sin parámetros.
 - Variables del módulo: `$glo(nombre)` y `$loc(nombre)` (desplazamientos en globales y locales).
 - Lo que sea lógica del motor va al core (`bgc_...`); en el `.bgdn` queda la llamada o un helper propio `bgdn_<módulo>_...`.

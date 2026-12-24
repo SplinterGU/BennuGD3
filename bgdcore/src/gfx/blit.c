@@ -715,7 +715,7 @@ void bgc_gfx_blit(   bgc_graph * dest,
     }
 
 #ifdef BGC_GFX_SDL_RENDERER
-   if ( dest ) SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+   if ( dest ) bgc_gfx_target_screen();
 #endif
 
 }

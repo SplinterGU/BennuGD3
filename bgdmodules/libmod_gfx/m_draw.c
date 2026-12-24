@@ -34,6 +34,7 @@
  */
 /* --------------------------------------------------------------------------- */
 
+#include "arrange.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -215,19 +216,19 @@ DRAWFN( polyline,         bgc_gfx_drawing_polyline( P(0), PTR(1), P(2) ),       
 /* a float returned in the 64-bit slot, with the remaining bytes set to zero */
 static int64_t float_slot( float f ) {
     int64_t r = 0;
-    memcpy( &r, &f, sizeof( f ) );
+    *_STACK_FPTR( float, &r ) = f;       /* low half of the slot, also on big endian */
     return r;
 }
 
 int64_t libmod_gfx_draw_set_thickness( INSTANCE * my, int64_t * params ) {
     float old = bgc_gfx_drawing_thickness;
-    bgc_gfx_drawing_thickness = *( float * ) ( intptr_t ) &params[0];
+    bgc_gfx_drawing_thickness = *_STACK_FPTR( float, &params[0] );
     return float_slot( old );
 }
 
 int64_t libmod_gfx_draw_set_thickness2( INSTANCE * my, int64_t * params ) {
     float old = 1.0f;
-    if ( params[0] ) old = bgc_gfx_drawing_set_thickness( DRAWING( params[0] ), *( float * ) ( intptr_t ) &params[1] );
+    if ( params[0] ) old = bgc_gfx_drawing_set_thickness( DRAWING( params[0] ), *_STACK_FPTR( float, &params[1] ) );
     return float_slot( old );
 }
 

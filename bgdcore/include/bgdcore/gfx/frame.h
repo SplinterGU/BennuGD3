@@ -39,10 +39,14 @@ BGC_BEGIN_DECLS
 
 BGC_API extern uint64_t bgc_gfx_frames_count ;
 BGC_API extern int64_t bgc_gfx_last_frame_ticks ;
+#if 0
 BGC_API extern int64_t next_frame_ticks ;
+#endif
 BGC_API extern double bgc_gfx_frame_ms ;
 BGC_API extern int64_t bgc_gfx_max_jump ;
+#if 0
 BGC_API extern int64_t current_jump ;
+#endif
 BGC_API extern int64_t bgc_gfx_jump ;
 BGC_API extern int64_t bgc_gfx_FPS_count ;
 BGC_API extern int64_t bgc_gfx_FPS_init ;

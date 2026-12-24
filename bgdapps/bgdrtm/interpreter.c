@@ -79,6 +79,7 @@ INSTANCE * trace_instance = NULL;
             goto error_dispatch; \
         } \
         fprintf( stderr, __VA_ARGS__ ); \
+        fputc( '\n', stderr ); \
         exit( 0 ); \
     }
 
@@ -88,18 +89,25 @@ INSTANCE * trace_instance = NULL;
     if ( bgc_rt_error_pending() ) { \
         char rt_mmsg[256]; \
         int64_t rt_mcode = bgc_rt_error_code(); \
-        snprintf( rt_mmsg, sizeof rt_mmsg, "ERROR: Runtime error in %s(%" PRId64 ") - %s\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), bgc_rt_error_message() ); \
+        snprintf( rt_mmsg, sizeof rt_mmsg, "ERROR: Runtime error in %s(%" PRId64 ") - %s", r->proc->name, LOCQWORD( r, PROCESS_ID ), bgc_rt_error_message() ); \
         bgc_rt_error_clear_pending(); \
         RT_ERROR_CHECK( 1, rt_mcode, "%s", rt_mmsg ) \
     }
 
+/* Reading or writing through a null pointer: an address in the first 64 KiB, so that p.field and p[n] are caught too */
+#ifdef BGD3_NULL_CHECK
+#define NULL_CHECK(addr) if ( __builtin_expect( ( uint64_t )( addr ) < 0x10000, 0 ) ) goto null_pointer;
+#else
+#define NULL_CHECK(addr)
+#endif
+
 #define FATAL_ERROR_CHECK(cond, ...) RT_ERROR_CHECK( cond, BGC_ERR_UNKNOWN, __VA_ARGS__ )
 
-#define FATAL_ERROR_DIV_BY_ZERO_CHECK(cond)     RT_ERROR_CHECK( cond, BGC_ERR_DIV_ZERO, "ERROR: Runtime error in %s(%" PRId64 ") - Division by zero\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+#define FATAL_ERROR_DIV_BY_ZERO_CHECK(cond)     RT_ERROR_CHECK( cond, BGC_ERR_DIV_ZERO, "ERROR: Runtime error in %s(%" PRId64 ") - Division by zero", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
 
 /* primera instruccion de la sentencia siguiente (la que sigue a la primera marca MN_STMT desde pc) */
 static int64_t * next_statement( INSTANCE * r, int64_t * pc ) {
-    int64_t * end = r->proc->code + r->proc->code_size;
+    int64_t * end = r->proc->code + r->proc->code_size / sizeof( int64_t );     /* code_size is in bytes */
     while ( pc < end ) {
         if ( ( *pc & MN_MASK ) == MN_STMT ) return pc + 1;
         pc += 1 + MN_PARAMS( *pc );
@@ -109,7 +117,7 @@ static int64_t * next_statement( INSTANCE * r, int64_t * pc ) {
 
 #define GET_INSTANCE() \
     INSTANCE* i = instance_get( r->stack_ptr[-1] ); \
-    RT_ERROR_CHECK( !i, BGC_ERR_NO_PROCESS, "ERROR: Runtime error in %s(%" PRId64 ") - Process %" PRId64 " not active\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), r->stack_ptr[-1] )
+    RT_ERROR_CHECK( !i, BGC_ERR_NO_PROCESS, "ERROR: Runtime error in %s(%" PRId64 ") - Process %" PRId64 " not active", r->proc->name, LOCQWORD( r, PROCESS_ID ), r->stack_ptr[-1] )
 
 /* ---------------------------------------------------------------------- */
 
@@ -321,7 +329,7 @@ main_loop_instance_go:
 case case_value: \
 { \
     PROCDEF * proc = procdef_get( pc[1] ); \
-    FATAL_ERROR_CHECK( !proc, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown process\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) ) \
+    FATAL_ERROR_CHECK( !proc, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown process", r->proc->name, LOCQWORD( r, PROCESS_ID ) ) \
     \
     /* Process uses FRAME or locals, must create an instance */ \
     INSTANCE* i = instance_new( proc, r ); \
@@ -450,7 +458,7 @@ case case_value: \
             case MN_SYSCALL:
             {
                 SYSPROC * p = sysproc_get( pc[1] );
-                FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system function\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+                FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system function", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
                 r->stack_ptr -= p->params;
                 *r->stack_ptr = ( *p->func )( r, r->stack_ptr );
                 RT_MODULE_ERROR_CHECK()
@@ -462,7 +470,7 @@ case case_value: \
             case MN_SYSPROC:
             {
                 SYSPROC * p = sysproc_get( pc[1] );
-                FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system process\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+                FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system process", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
                 r->stack_ptr -= p->params;
                 ( *p->func )( r, r->stack_ptr );
                 RT_MODULE_ERROR_CHECK()
@@ -673,6 +681,7 @@ case case_value: \
 #define OP_PTR(case_value, ctype) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-1] ) \
     r->stack_ptr[-1] = *( ctype * )( intptr_t )r->stack_ptr[-1]; \
     ++pc; \
     break; \
@@ -691,6 +700,7 @@ case case_value: \
 
             case MN_PTR | MN_STRING:
             {
+                NULL_CHECK( r->stack_ptr[-1] )
                 uint64_t string_id = *( int64_t * )( intptr_t )r->stack_ptr[-1];
                 r->stack_ptr[-1] = string_id;
                 string_use( string_id );
@@ -1199,6 +1209,7 @@ case case_value: \
             case MN_A2STR:
             {
                 uint64_t* param = &r->stack_ptr[-pc[1] - 1];
+                NULL_CHECK( *param )
                 int64_t string_id = string_new( *( char ** )param );
                 string_use( string_id );
                 *param = string_id;
@@ -1211,6 +1222,7 @@ case case_value: \
                 uint64_t* param1 = &r->stack_ptr[-2];
                 uint64_t string_id = r->stack_ptr[-1];
                 uint64_t qty = pc[1];
+                NULL_CHECK( *param1 )
                 strncpy( *( char ** )param1, string_get( string_id ), qty );
                 (( char * )( intptr_t )param1 )[ qty ] = 0;
                 *param1 = string_id;
@@ -1222,6 +1234,7 @@ case case_value: \
             case MN_STR2CHARNUL:
             {
                 uint64_t string_id = r->stack_ptr[-1];
+                NULL_CHECK( r->stack_ptr[-2] )
                 strcpy( *( char ** )( intptr_t ) r->stack_ptr[-2], string_get( string_id ) );
                 string_discard( string_id );
                 --r->stack_ptr;
@@ -1234,6 +1247,7 @@ case case_value: \
 #define OP_LETNP(case_value, ctype) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     ( *( ctype* )( intptr_t )( r->stack_ptr[-2] ) ) = *_STACK_FPTR( ctype, &r->stack_ptr[-1] ); \
     r->stack_ptr -= 2; \
     ++pc; \
@@ -1253,6 +1267,7 @@ case case_value: \
 
             case MN_LETNP | MN_STRING:
             {
+                NULL_CHECK( r->stack_ptr[-2] )
                 uint64_t* string_dest = ( int64_t * )( intptr_t )( r->stack_ptr[-2] );
                 string_discard( *string_dest );
                 *string_dest = r->stack_ptr[-1];
@@ -1264,6 +1279,7 @@ case case_value: \
 #define OP_LET(case_value, ctype) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     ( *( ctype* )( intptr_t )( r->stack_ptr[-2] ) ) = *_STACK_FPTR( ctype, &r->stack_ptr[-1] ); \
     --r->stack_ptr; \
     ++pc; \
@@ -1283,6 +1299,7 @@ case case_value: \
 
             case MN_LET | MN_STRING:
             {
+                NULL_CHECK( r->stack_ptr[-2] )
                 uint64_t* string_dest = ( int64_t * )( intptr_t )( r->stack_ptr[-2] );
                 string_discard( *string_dest );
                 *string_dest = r->stack_ptr[-1];
@@ -1295,6 +1312,7 @@ case case_value: \
 #define OP_VAR(case_value, ctype, oper) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     *( ctype * )( intptr_t )( r->stack_ptr[-2] ) oper##= *_STACK_FPTR( ctype, &r->stack_ptr[-1] ); \
     --r->stack_ptr; \
     ++pc; \
@@ -1314,6 +1332,7 @@ case case_value: \
 
             case MN_VARADD | MN_STRING:
             {
+                NULL_CHECK( r->stack_ptr[-2] )
                 uint64_t* string_id1_ptr = ( int64_t * )( intptr_t )( r->stack_ptr[-2] );
                 uint64_t string_id1 = *string_id1_ptr, string_id2 = r->stack_ptr[-1];
                 *string_id1_ptr = string_add( string_id1, string_id2 );
@@ -1399,6 +1418,7 @@ case case_value: \
 { \
     ctype divider = r->stack_ptr[-1]; \
     FATAL_ERROR_DIV_BY_ZERO_CHECK( !divider ) \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     *( ctype * )( intptr_t )( r->stack_ptr[-2] ) oper##= divider; \
     --r->stack_ptr; \
     ++pc; \
@@ -1411,6 +1431,7 @@ case case_value: \
 #define op_VARDIVF(case_value, ctype) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     *( ctype * )( intptr_t )( r->stack_ptr[-2] ) /= *_STACK_FPTR( ctype, &r->stack_ptr[-1] ); \
     --r->stack_ptr; \
     ++pc; \
@@ -1420,6 +1441,7 @@ case case_value: \
 #define op_VARMODF(case_value, ctype) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-2] ) \
     *( ctype * )( intptr_t )( r->stack_ptr[-2] ) = fmod( *( ctype * )( intptr_t )( r->stack_ptr[-2] ), *_STACK_FPTR( ctype, &r->stack_ptr[-1] ) ); \
     --r->stack_ptr; \
     ++pc; \
@@ -1457,6 +1479,7 @@ case case_value: \
             case MN_STRACAT:
             {
                 int64_t n = r->stack_ptr[-1];
+                NULL_CHECK( r->stack_ptr[-2] )
                 strncat( *( char ** )( &r->stack_ptr[-2] ), string_get( n ), (pc[1]-1) - strlen( *( char ** )( &r->stack_ptr[-2] ) ) );
                 (( char * )( intptr_t )( r->stack_ptr[-2] ) )[pc[1]-1] = 0;
                 r->stack_ptr[-2] = r->stack_ptr[-1];
@@ -1470,6 +1493,7 @@ case case_value: \
 #define OP_DECINC(case_value, ctype, oper) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-1] ) \
     ( *( ctype * )( intptr_t )( r->stack_ptr[-1] ) ) oper##= pc[1]; \
     pc += 2; \
     break; \
@@ -1500,6 +1524,7 @@ case case_value: \
 #define OP_POSTDECINC(case_value, ctype, oper) \
 case case_value: \
 { \
+    NULL_CHECK( r->stack_ptr[-1] ) \
     ctype* var_ptr = ( ctype * )( intptr_t ) r->stack_ptr[-1]; \
     ctype current_value = *var_ptr; \
     *var_ptr = current_value oper pc[1]; \
@@ -1641,7 +1666,7 @@ case case_value: \
             case MN_TYPE:
             {
                 PROCDEF * def = procdef_get( pc[1] );
-                FATAL_ERROR_CHECK( !def, "ERROR: Runtime error in %s(%" PRId64 ") - Invalid type\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) );
+                FATAL_ERROR_CHECK( !def, "ERROR: Runtime error in %s(%" PRId64 ") - Invalid type", r->proc->name, LOCQWORD( r, PROCESS_ID ) );
                 *r->stack_ptr++ = def->type;
                 pc += 2;
                 break;
@@ -1752,6 +1777,8 @@ case case_value: \
             case MN_COPY_ARRAY | MN_QWORD:
             case MN_COPY_ARRAY | MN_UNSIGNED | MN_QWORD:
             case MN_COPY_ARRAY | MN_DOUBLE:
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 memmove( ( int8_t * )( ( intptr_t )r->stack_ptr[-3] ), ( int8_t * )( ( intptr_t )r->stack_ptr[-2] ), r->stack_ptr[-1] * sizeof( int64_t ));
                 r->stack_ptr -= 2;
                 ++pc;
@@ -1760,6 +1787,8 @@ case case_value: \
             case MN_COPY_ARRAY | MN_DWORD:
             case MN_COPY_ARRAY | MN_UNSIGNED | MN_DWORD:
             case MN_COPY_ARRAY | MN_FLOAT:
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 memmove( ( int8_t * )( ( intptr_t )r->stack_ptr[-3] ), ( int8_t * )( ( intptr_t )r->stack_ptr[-2] ), r->stack_ptr[-1] * sizeof( int32_t ) );
                 r->stack_ptr -= 2;
                 ++pc;
@@ -1767,6 +1796,8 @@ case case_value: \
 
             case MN_COPY_ARRAY | MN_WORD:
             case MN_COPY_ARRAY | MN_UNSIGNED | MN_WORD:
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 memmove( ( int8_t * )( ( intptr_t )r->stack_ptr[-3] ), ( int8_t * )( ( intptr_t )r->stack_ptr[-2] ), r->stack_ptr[-1] * sizeof( int16_t ) );
                 r->stack_ptr -= 2;
                 ++pc;
@@ -1774,6 +1805,8 @@ case case_value: \
 
             case MN_COPY_ARRAY | MN_BYTE:
             case MN_COPY_ARRAY | MN_UNSIGNED | MN_BYTE:
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 memmove( ( int8_t * )( ( intptr_t )r->stack_ptr[-3] ), ( int8_t * )( ( intptr_t )r->stack_ptr[-2] ), r->stack_ptr[-1] );
                 r->stack_ptr -= 2;
                 ++pc;
@@ -1784,6 +1817,8 @@ case case_value: \
                 // Size in elements
                 int64_t * dst = ( int64_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int64_t * src = ( int64_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t sz = r->stack_ptr[-1];
                 while( sz-- ) {
                     string_discard( *dst );
@@ -1802,6 +1837,8 @@ case case_value: \
             {
                 int8_t * dst = ( int8_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int8_t * src = ( int8_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t sz = r->stack_ptr[-1] * sizeof( int64_t );
                 int64_t n = pc[1];
                 while( n-- ) {
@@ -1819,6 +1856,8 @@ case case_value: \
             {
                 int8_t * dst = ( int8_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int8_t * src = ( int8_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t sz = r->stack_ptr[-1] * sizeof( int32_t );
                 int64_t n = pc[1];
                 while( n-- ) {
@@ -1835,6 +1874,8 @@ case case_value: \
             {
                 int8_t * dst = ( int8_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int8_t * src = ( int8_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t sz = r->stack_ptr[-1] * sizeof( int16_t );
                 int64_t n = pc[1];
                 while( n-- ) {
@@ -1851,6 +1892,8 @@ case case_value: \
             {
                 int8_t * dst = ( int8_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int8_t * src = ( int8_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t sz = r->stack_ptr[-1];
                 int64_t n = pc[1];
                 while( n-- ) {
@@ -1867,6 +1910,8 @@ case case_value: \
                 // Size in elements
                 int64_t * dst = ( int64_t * )( ( intptr_t )r->stack_ptr[-3] );
                 int64_t * src = ( int64_t * )( ( intptr_t )r->stack_ptr[-2] );
+                NULL_CHECK( r->stack_ptr[-3] )
+                NULL_CHECK( r->stack_ptr[-2] )
                 int64_t n = pc[1];
                 while( n-- ) {
                     int64_t sz = r->stack_ptr[-1];
@@ -1883,17 +1928,19 @@ case case_value: \
             }
 
             case MN_COPY_STRUCT:
+                NULL_CHECK( r->stack_ptr[-5] )
+                NULL_CHECK( r->stack_ptr[-4] )
                 copytypes(( void * )( intptr_t )r->stack_ptr[-5], ( void * )( intptr_t )r->stack_ptr[-4], ( DCB_TYPEDEF * )( intptr_t )r->stack_ptr[-3], r->stack_ptr[-2], r->stack_ptr[-1] );
                 r->stack_ptr -= 4;
                 ++pc;
                 break;
 
             default:
-                FATAL_ERROR_CHECK( 1, "ERROR: Runtime error in %s(%" PRId64 ") - Mnemonic 0x%02"PRIX64" not implemented\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), *pc )
+                FATAL_ERROR_CHECK( 1, "ERROR: Runtime error in %s(%" PRId64 ") - Mnemonic 0x%02"PRIX64" not implemented", r->proc->name, LOCQWORD( r, PROCESS_ID ), *pc )
                 break;
         }
 
-        RT_ERROR_CHECK(r->stack_ptr < r->stack, BGC_ERR_STACK, "ERROR: Runtime error in %s(%" PRId64 ") - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr );
+        RT_ERROR_CHECK(r->stack_ptr < r->stack, BGC_ERR_STACK, "ERROR: Runtime error in %s(%" PRId64 ") - Critical Stack Problem StackBase=%p StackPTR=%p", r->proc->name, LOCQWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr );
 
 #ifdef EXIT_ON_EMPTY_STACK
         if ( r->stack_ptr == r->stack ) {
@@ -1904,6 +1951,11 @@ case case_value: \
 
     }
     goto break_all;
+
+#ifdef BGD3_NULL_CHECK
+null_pointer:                               /* see NULL_CHECK: pc is still on the instruction that was going to access memory */
+    RT_ERROR_CHECK( 1, BGC_ERR_NULL_POINTER, "ERROR: Runtime error in %s(%" PRId64 ") - Null pointer access", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+#endif
 
     /* *** ERROR DE EJECUCION CON HANDLER (ONERROR: / ON ERROR ...) ***
        errorcode > 0: GOTO a esa direccion; -2 IGNORE; -3 TERMINATE; -4 EXIT. La pila de evaluacion vuelve al estado de inicio de

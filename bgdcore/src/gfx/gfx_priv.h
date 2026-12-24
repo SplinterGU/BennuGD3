@@ -31,4 +31,15 @@ static inline void bgc__gfx_ntoa(char *p, int64_t n)  { snprintf(p, 24, "%lld", 
 static inline void bgc__gfx_utoa(char *p, uint64_t n) { snprintf(p, 24, "%llu", (unsigned long long)n); }
 static inline void bgc__gfx_ptoa(char *p, void *ptr)  { snprintf(p, 24, "%016llX", (unsigned long long)(uintptr_t)ptr); }
 
+#ifdef BGC_GFX_SDL_GPU
+extern GPU_Target * bgc_gfx_window_target;      /* not NULL while drawing into the logical-size texture */
+void bgc_gfx_present( void );
+#endif
+
+#ifdef BGC_GFX_SDL_RENDERER
+extern SDL_Texture * bgc_gfx_screen_texture;    /* not NULL while drawing into the logical-size texture */
+void bgc_gfx_target_screen( void );             /* draw on the screen again, after drawing into a graph */
+void bgc_gfx_present( void );
+#endif
+
 #endif

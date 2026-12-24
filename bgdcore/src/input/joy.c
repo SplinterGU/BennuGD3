@@ -623,10 +623,36 @@ static int64_t joy_get_sensor( int64_t joy, SDL_SensorType type, float * x, floa
 }
 #endif
 
+#ifdef PS3_PPU
+/* SIXAXIS, through our SDL2 patch (vendor/patches/sdl2-psl1ght-joystick-sensors.patch). Weak: with an SDL2 without it
+   there is no sensor. Three axis accelerometer (about 113 units per g) and a single gyroscope axis, the vertical one
+   (about 123 units per 90 degrees per second), all centered on 512 */
+extern int SDL_PSL1GHT_JoystickGetSensor( SDL_Joystick * joystick, unsigned short raw[ 4 ] ) __attribute__((weak));
+
+static int64_t joy_get_sixaxis( int64_t joy, int gyro, float * x, float * y, float * z ) {
+    unsigned short raw[ 4 ];
+    float data[ 3 ] = { 0, 0, 0 };
+    int i;
+
+    if ( !SDL_PSL1GHT_JoystickGetSensor || joy < 0 || joy >= BGC_MAX_JOYS || !_joystickList[ joy ].joystick ) return -1;
+    if ( SDL_PSL1GHT_JoystickGetSensor( _joystickList[ joy ].joystick, raw ) ) return -1;
+
+    if ( gyro ) data[ 1 ] = ( raw[ 3 ] - 512 ) / 123.0f * 1.57079633f;
+    else for ( i = 0; i < 3; i++ ) data[ i ] = -( raw[ i ] - 512 ) / 113.0f * 9.80665f;
+
+    if ( x ) *x = data[ 0 ];
+    if ( y ) *y = data[ 1 ];
+    if ( z ) *z = data[ 2 ];
+    return 0;
+}
+#endif
+
 /* --------------------------------------------------------------------------- */
 
 int64_t bgc_joy_get_accel_specific( int64_t joy, float * x, float * y, float * z ) {
-#if SDL_VERSION_ATLEAST(2, 0, 14)
+#ifdef PS3_PPU
+    return joy_get_sixaxis( joy, 0, x, y, z );
+#elif SDL_VERSION_ATLEAST(2, 0, 14)
     return joy_get_sensor( joy, SDL_SENSOR_ACCEL, x, y, z );
 #else
     return -1;
@@ -636,7 +662,9 @@ int64_t bgc_joy_get_accel_specific( int64_t joy, float * x, float * y, float * z
 /* --------------------------------------------------------------------------- */
 
 int64_t bgc_joy_get_gyro_specific( int64_t joy, float * x, float * y, float * z ) {
-#if SDL_VERSION_ATLEAST(2, 0, 14)
+#ifdef PS3_PPU
+    return joy_get_sixaxis( joy, 1, x, y, z );
+#elif SDL_VERSION_ATLEAST(2, 0, 14)
     return joy_get_sensor( joy, SDL_SENSOR_GYRO, x, y, z );
 #else
     return -1;

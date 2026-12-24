@@ -16,6 +16,7 @@ BGC_BEGIN_DECLS
 #define BGC_ERR_UNKNOWN      3   /* funcion o proceso desconocido, tipo invalido, mnemonico no implementado */
 #define BGC_ERR_STACK        4   /* pila de ejecucion (desbordamiento, CALL anidado en exceso) */
 #define BGC_ERR_OTHER        5   /* cualquier otro */
+#define BGC_ERR_NULL_POINTER 6   /* read or write through a null pointer */
 
 /* Errores de ejecucion que salen de una funcion de modulo o del core (no de una instruccion del programa).
    bgc_rt_error_raise() NO termina el proceso: registra el error (ERROR_CODE() / ERROR_MESSAGE()), lo deja "pendiente" y devuelve 1; quien lo

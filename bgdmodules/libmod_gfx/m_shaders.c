@@ -26,6 +26,7 @@
 
 /* --------------------------------------------------------------------------- */
 
+#include "arrange.h"
 #include <SDL.h>
 
 #include <stdlib.h>
@@ -156,7 +157,7 @@ int64_t libmod_gfx_shader_setparam_float( INSTANCE * my, int64_t * params ) {
     if ( type != BGC_UNIFORM_FLOAT ) return -1;
     int location = params[ 2 ];
     if ( location == -1 ) return -1;
-    float value = *( float * ) &params[ 3 ];
+    float value = *_STACK_FPTR( float, &params[ 3 ] );      /* low half of the slot, also on big endian */
     return bgc_gfx_shader_set_param( ( bgc_shader_parameters * ) param, type, location, 0, ( void * )( intptr_t ) *(( int32_t * )&value ), 0, 0, 0, 0, 0 );
 }
 

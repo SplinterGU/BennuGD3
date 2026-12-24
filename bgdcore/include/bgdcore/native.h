@@ -28,19 +28,31 @@ typedef uint32_t bgdn_u32 BGDN_UNALIGNED;
 typedef int16_t  bgdn_i16 BGDN_UNALIGNED;
 typedef uint16_t bgdn_u16 BGDN_UNALIGNED;
 
+/* An argument for a parameter narrower than 8 bytes. The callee reads it with its own width from the start of the
+   slot, so on big endian it has to be moved there (the interpreter does the same when it creates the instance). */
+static inline int64_t bgdn_arg( int64_t v, int bits ) {
+#if defined( __BYTE_ORDER__ ) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    return (int64_t)( (uint64_t) v << ( 64 - bits ) );
+#else
+    (void) bits;
+    return v;
+#endif
+}
+
 /* doubles en la pila de enteros del codigo generado */
 static inline double  bgdn_dbl( int64_t b ) { double d; memcpy( &d, &b, 8 ); return d; }
 static inline int64_t bgdn_bits( double d ) { int64_t b; memcpy( &b, &d, 8 ); return b; }
 
-/* float en la pila: ocupa los 4 bytes bajos del hueco de 64 bits (como _STACK_FPTR en el interprete, little endian) */
-static inline float   bgdn_f( int64_t b )  { float f; memcpy( &f, &b, 4 ); return f; }
-static inline int64_t bgdn_fb( float f )   { int64_t b = 0; memcpy( &b, &f, 4 ); return b; }
+/* A float in a 64 bit slot is in the low 32 bits of the number, on every endianness (as _STACK_FPTR in the interpreter
+   and the float constants of the generated code) */
+static inline float   bgdn_f( int64_t b )  { uint32_t u = (uint32_t) b; float f; memcpy( &f, &u, 4 ); return f; }
+static inline int64_t bgdn_fb( float f )   { uint32_t u; memcpy( &u, &f, 4 ); return (int64_t) u; }
 
 /* acceso a double/float en memoria sin alinear ni romper el aliasing */
 static inline int64_t bgdn_ld8( const void * p ) { double d; memcpy( &d, p, 8 ); int64_t b; memcpy( &b, &d, 8 ); return b; }
-static inline int64_t bgdn_ldf( const void * p ) { int64_t b = 0; memcpy( &b, p, 4 ); return b; }
+static inline int64_t bgdn_ldf( const void * p ) { uint32_t u; memcpy( &u, p, 4 ); return (int64_t) u; }
 static inline void bgdn_st8( void * p, int64_t b ) { memcpy( p, &b, 8 ); }
-static inline void bgdn_stf( void * p, int64_t b ) { memcpy( p, &b, 4 ); }
+static inline void bgdn_stf( void * p, int64_t b ) { uint32_t u = (uint32_t) b; memcpy( p, &u, 4 ); }
 
 #include <bgdcore/rterror.h>
 static inline void bgdn_fatal( const char * m ) {
@@ -218,10 +230,26 @@ static inline void bgdn_error( bgc_instance * me, const char * pname, const char
    salta a el (longjmp), sin handler es fatal, igual que bgdn_error. Lo que no pase por aqui lo recoge bgc_run_frame_hooks al acabar el frame. */
 static inline void bgdn_check_error( bgc_instance * me, const char * pname ) {
     if ( !bgc_rt_error_pending() ) return;
-    int64_t code = bgc_rt_error_code(); char m[200]; snprintf( m, sizeof m, "%s", bgc_rt_error_message() );
+    int64_t code = bgc_rt_error_code(); char m[256]; snprintf( m, sizeof m, "%s", bgc_rt_error_message() );
     bgc_rt_error_clear_pending();
     bgdn_raise( me, code, pname, m );
 }
+
+/* Reading or writing through a null pointer: an address in the first 64 KiB, so that p.field and p[n] are caught too. The generated code
+   checks it in programs that use ONERROR */
+#ifdef BGD3_NULL_CHECK
+#define BGDN_NULL( a ) __builtin_expect( ( uint64_t ) ( a ) < 0x10000, 0 )
+static __attribute__(( noinline, cold, unused )) void bgdn_null( bgc_instance * me, const char * pname ) {
+    bgdn_raise( me, BGC_ERR_NULL_POINTER, pname, "Null pointer access" );
+}
+#endif
+
+/* The interpreter checks before every instruction whether the process has to stop. The generated code does it where that can change:
+   after EXIT, SIGNAL and calls to processes and functions */
+static inline int bgdn_stopped( bgc_instance * me ) {
+    return me->h->status & ( BGC_STATUS_KILLED | BGC_STATUS_PAUSED_MASK );    /* EXIT marks every process as killed */
+}
+static __attribute__(( unused )) int64_t bgdn_exit_code;          /* EXIT( message, code ) before the first frame: bgc_run() is not entered */
 
 /* Locales de otro proceso (child.x): su bloque de locales; error de ejecucion si no existe. */
 static inline uint8_t * bgdn_remote( bgc_instance * me, const char * pname, int64_t id ) {

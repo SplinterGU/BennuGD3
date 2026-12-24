@@ -79,7 +79,7 @@ int64_t bgc_gfx_get_pixel( bgc_graph * gr, int64_t x, int64_t y ) {
 
     SDL_DestroyTexture( auxTexture );
 
-    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    bgc_gfx_target_screen();
 
     return pixelColor;
 #endif
@@ -159,7 +159,7 @@ void bgc_gfx_put_pixel( bgc_graph * gr, int64_t x, int64_t y, int64_t color ) {
     SDL_SetRenderDrawColor( bgc_gfx_gRenderer, c.r, c.g, c.b, c.a );
     SDL_Rect rect = { x, y, 1, 1 };
     SDL_RenderFillRect( bgc_gfx_gRenderer, &rect );
-    SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+    bgc_gfx_target_screen();
 #endif
 #ifdef BGC_GFX_SDL_GPU
     SDL_Color c;

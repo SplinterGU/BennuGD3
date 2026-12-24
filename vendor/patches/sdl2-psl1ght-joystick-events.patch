@@ -1,0 +1,108 @@
+--- a/src/joystick/psl1ght/SDL_sysjoystick.c	2026-12-24 06:31:56.202316437 -0300
++++ b/src/joystick/psl1ght/SDL_sysjoystick.c	2026-12-24 06:31:56.216018591 -0300
+@@ -49,6 +49,10 @@
+ static SDL_PSL1GHT_JoyData joy_data[MAX_PADS];
+ int numberOfJoysticks = 0;
+ 
++/* SDL device index -> pad port and instance id: the connected ports need not be contiguous */
++static int pad_port[MAX_PADS];
++static SDL_JoystickID pad_instance[MAX_PADS];
++
+ void SDL_SYS_JoystickDetect(void);
+ 
+ /* Function to scan the system for joysticks.
+@@ -60,7 +64,7 @@
+ SDL_SYS_JoystickInit(void)
+ {
+ 	int iReturn = 0;
+-    numberOfJoysticks = MAX_PADS;
++    numberOfJoysticks = 0;
+ 
+ 	pdprintf("SDL_SYS_JoystickInit\n");
+ 
+@@ -91,26 +95,48 @@
+ SDL_SYS_JoystickDetect(void)
+ {
+ 	padInfo padinfo;
++	int port, i, j;
+ 
+ 	int iReturn = ioPadGetInfo(&padinfo);
+ 	pdprintf("\tGot info\n");
+ 	if( iReturn != 0)
+ 	{
+ 		SDL_SetError("SDL_SYS_JoystickInit() : Couldn't get PS3 pads information ");
++		return;
+ 	}
+ 
+-	if( iReturn == 0)
++	/* pads that are gone: take them out of the list, then tell SDL */
++	for (i = 0; i < numberOfJoysticks; )
+ 	{
+-		unsigned int i;
+-		numberOfJoysticks = padinfo.connected;
+-
+-		for(i = 0; i < padinfo.connected; i++)
++		SDL_JoystickID instance = pad_instance[i];
++		if (padinfo.status[pad_port[i]] & 1)
++		{
++			i++;
++			continue;
++		}
++		for (j = i + 1; j < numberOfJoysticks; j++)
+ 		{
+-			if( padinfo.status[i])
+-			{
+-				sprintf( joy_data[i].name, "PAD%02X", i);
+-			}
+-		} 
++			pad_port[j - 1] = pad_port[j];
++			pad_instance[j - 1] = pad_instance[j];
++		}
++		numberOfJoysticks--;
++		SDL_PrivateJoystickRemoved(instance);
++	}
++
++	/* new pads. A pad may show up some time after ioPadInit, not only when it is plugged in */
++	for (port = 0; port < MAX_PADS; port++)
++	{
++		if (!(padinfo.status[port] & 1))
++			continue;
++		for (i = 0; i < numberOfJoysticks && pad_port[i] != port; i++)
++			;
++		if (i < numberOfJoysticks)
++			continue;
++		sprintf( joy_data[port].name, "PAD%02X", port);
++		pad_port[numberOfJoysticks] = port;
++		pad_instance[numberOfJoysticks] = SDL_GetNextJoystickInstanceID();
++		numberOfJoysticks++;
++		SDL_PrivateJoystickAdded(pad_instance[numberOfJoysticks - 1]);
+ 	}
+ }
+ 
+@@ -130,7 +156,7 @@
+ SDL_JoystickID
+ SDL_SYS_JoystickGetDevicePlayerIndex(int device_index)
+ {
+-    return device_index;
++    return pad_port[device_index];
+ }
+ 
+ void
+@@ -142,7 +168,7 @@
+ SDL_JoystickID
+ SDL_SYS_JoystickGetDeviceInstanceID(int device_index)
+ {
+-    return device_index;
++    return pad_instance[device_index];
+ }
+ 
+ SDL_JoystickGUID
+@@ -210,7 +236,7 @@
+ 	padData new_pad_data;
+ 	int joystickIndex = SDL_JoystickGetDeviceIndexFromInstanceID(joystick->instance_id);
+ 	
+-	if (ioPadGetData(joystickIndex, &new_pad_data) != 0)
++	if (joystickIndex < 0 || ioPadGetData(pad_port[joystickIndex], &new_pad_data) != 0)
+ 	{
+ 		SDL_SetError("No joystick available with that index");
+ 	}

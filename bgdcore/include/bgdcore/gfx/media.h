@@ -30,6 +30,7 @@
 #include <bgdcore/export.h>
 #include <bgdcore/instance.h>
 #include <bgdcore/config.h>
+#include <bgdcore/gfx/bitmap.h>
 
 BGC_BEGIN_DECLS
 
@@ -64,7 +65,7 @@ typedef struct media {
     bgc_graph * graph;             /**< Pointer to the associated graphics data. */
 
 #if defined(BGC_GFX_SDL_GPU) || defined(BGC_GFX_SDL_RENDERER)
-    struct SDL_Surface * surface;     /**< Surface for rendering the video. */
+    bgc_surface * surface;     /**< Surface for rendering the video. */
     int texture_must_update;   /**< Flag indicating if the texture needs updating. */
 #endif
 

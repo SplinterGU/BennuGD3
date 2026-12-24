@@ -674,6 +674,38 @@ VARIABLE * validate_variable( VARSPACE *n, TYPEDEF type, int duplicateignore ) {
  *
  */
 
+/* Global structures declared by modules (text, mouse, screen...) */
+static int64_t * system_structs = NULL;
+static int system_struct_count = 0;
+
+void add_system_structs( VARSPACE * v, int from ) {
+    for ( int i = from; i < v->count; i++ ) {
+        TYPEDEF type = v->vars[i].type;
+        while ( typedef_is_array( type ) ) type = typedef_reduce( type );
+        if ( !typedef_is_struct( type ) ) continue;
+        system_structs = realloc( system_structs, ( system_struct_count + 1 ) * sizeof( int64_t ) );
+        if ( !system_structs ) compile_error( MSG_OUT_OF_MEMORY );
+        system_structs[ system_struct_count++ ] = v->vars[i].code;
+    }
+}
+
+/* A private, public or parameter with one of those names is accepted, but "name.member" stops meaning the structure */
+void warn_system_struct_hidden( int64_t code, const char * kind ) {
+    for ( int i = 0; i < system_struct_count; i++ )
+        if ( system_structs[i] == code ) {
+            compile_warning( 1, MSG_HIDES_SYSTEM_STRUCT, kind, identifier_name( code ) );
+            return;
+        }
+}
+
+static void check_hidden_system_struct( VARSPACE * n, int64_t code ) {
+    for ( int i = 0; i <= procdef_maxid; i++ ) {
+        if ( !procs[i] ) continue;
+        if ( procs[i]->privars == n ) { warn_system_struct_hidden( code, "Private variable" ); return; }
+        if ( procs[i]->pubvars == n ) { warn_system_struct_hidden( code, "Public variable" ); return; }
+    }
+}
+
 int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VARSPACE ** collision, int alignment, int duplicateignore, int block_without_begin, int level, int is_inline ) {
     int i, j,
         total_count, last_count = 0,
@@ -865,6 +897,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
         if ( collision )
             for ( i = 0; collision[i]; i++ )
                 if ( varspace_search( collision[i], token.code ) ) compile_error( MSG_VARIABLE_REDECLARE_IN_DIFF_CONTEXT );
+
+        if ( level == 0 && !varspace_search( n, token.code ) ) check_hidden_system_struct( n, token.code );
 
         tok_pos var_pos = token_pos();
 

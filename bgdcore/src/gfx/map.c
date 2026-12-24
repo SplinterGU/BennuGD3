@@ -109,7 +109,7 @@ int64_t bgc_gfx_map_save( bgc_graph * gr, const char * filename ) {
         SDL_SetRenderTarget( bgc_gfx_gRenderer, gr->tex );
         SDL_FillRect( surface, NULL, 0 );
         SDL_RenderReadPixels( bgc_gfx_gRenderer, NULL, bgc_gfx_gPixelFormat->format, surface->pixels, surface->pitch );
-        SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+        bgc_gfx_target_screen();
 
         r = ( int64_t ) IMG_SavePNG( surface, filename );
         SDL_FreeSurface( surface );

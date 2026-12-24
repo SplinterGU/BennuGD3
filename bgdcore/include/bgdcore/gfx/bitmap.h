@@ -65,6 +65,16 @@ BGC_BEGIN_DECLS
 
 typedef bgc_point bgc_cpoint;
 
+/* An image in RAM (see sdl_interop.h) */
+typedef struct SDL_Surface bgc_surface;
+/* The same image as a texture, in video memory */
+#ifdef BGC_GFX_SDL_RENDERER
+typedef struct SDL_Texture bgc_texture;
+#endif
+#ifdef BGC_GFX_SDL_GPU
+typedef struct GPU_Image bgc_texture;
+#endif
+
 typedef struct {
         int64_t code;
         int64_t shape;  // BGC_BITMAP_CB_SHAPE_BOX | BGC_BITMAP_CB_SHAPE_CIRCLE
@@ -97,14 +107,14 @@ typedef struct {
 
     int64_t         type;           /* surface/texture type */
 
-    struct SDL_Surface * surface;
+    bgc_surface * surface;
 
 #ifdef BGC_GFX_SDL_RENDERER
-    struct SDL_Texture * tex;
+    bgc_texture * tex;
     int64_t         texture_must_update;
 #endif
 #ifdef BGC_GFX_SDL_GPU
-    struct GPU_Image   * tex;
+    bgc_texture * tex;
 #endif
 
     int64_t         nsegments;
@@ -112,10 +122,10 @@ typedef struct {
         int64_t         offx, offy;
         int64_t         width, height;
 #ifdef BGC_GFX_SDL_RENDERER
-        struct SDL_Texture * tex;
+        bgc_texture * tex;
 #endif
 #ifdef BGC_GFX_SDL_GPU
-        struct GPU_Image   * tex;
+        bgc_texture * tex;
 #endif
     } * segments;
 
@@ -142,6 +152,17 @@ BGC_API void bgc_gfx_bitmap_remove_cbox( bgc_graph * map, int64_t code );
 BGC_API bgc_cbox * bgc_gfx_bitmap_get_cbox_by_pos( bgc_graph * map, int64_t pos );
 
 BGC_API void bgc_gfx_bitmap_update_surface( bgc_graph * gr );
+
+/* !!! WARNING: VERY SLOW. NEVER CALL THEM EVERY FRAME !!!
+ * The pixels of a graphic live in video memory. Locking copies them back to RAM, which stops the CPU until the GPU has
+ * finished everything it had pending, and unlocking uploads the whole image again. Use them to build or change an image once
+ * (loading a level, generating a texture); to draw every frame use the draw, blit and put_pixel functions.
+ *
+ * lock returns the image of the graphic in RAM, 32 bits per pixel in the format of the engine (see bgc_surface_map_rgba), or
+ * NULL (paletted graphic, or failure). Do not draw on the graphic until unlock, and do not keep the pointer after it.
+ * Main thread only. */
+BGC_API bgc_surface * bgc_gfx_bitmap_lock( bgc_graph * map );
+BGC_API void bgc_gfx_bitmap_unlock( bgc_graph * map );
 
 /* --------------------------------------------------------------------------- */
 

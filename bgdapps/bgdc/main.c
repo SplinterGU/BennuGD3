@@ -496,10 +496,10 @@ int main( int argc, char *argv[] ) {
         return 1;
     }
 
-    /* PS3, and software PS4, have no SDL_gpu: the program picks its branch with #ifdef USE_SDL2 */
+    /* Software PS4 has no SDL_gpu: the program picks its branch with #ifdef USE_SDL2 */
     {
         const char * r = getenv( "PS4_RENDERER" );
-        if ( ( project_dir || target_pkg ) && ( !strcmp( project_platform, "ps3" ) || ( !strcmp( project_platform, "ps4" ) && r && !strcmp( r, "software" ) ) ) )
+        if ( ( project_dir || target_pkg ) && !strcmp( project_platform, "ps4" ) && r && !strcmp( r, "software" ) )
             add_simple_define( ( unsigned char * ) "USE_SDL2", ( unsigned char * ) "1" );
     }
 

@@ -33,7 +33,7 @@ BGC_API void bgc_gfx_background_set_color(uint8_t r, uint8_t g, uint8_t b);
 BGC_API void bgc_gfx_background_set_flags(int64_t flags);
 
 /* ---- ventana (wm_info.*) ---- */
-BGC_API int  bgc_gfx_wm_exit_requested(void);        /* 1 si se cerro la ventana (SDL_QUIT) */
+BGC_API int  bgc_gfx_wm_exit_requested(void);        /* 1 si se cerro la ventana (BGC_EVENT_QUIT) */
 BGC_API void bgc_gfx_wm_request_exit(void);          /* como cerrar la ventana: el programa lo ve en wm_info.exit_status */
 BGC_API void bgc_gfx_wm_clear_exit(void);            /* anula una peticion de salida */
 BGC_API int  bgc_gfx_wm_is_focused(void);

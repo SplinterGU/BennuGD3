@@ -90,6 +90,7 @@ GET_JOY_POSITION           I                        : bgc_joy_get_position( $0 )
 GET_JOY_POSITION           II                       : bgc_joy_get_position_specific( $0, $1 )
 
 @init
+    bgd_module_initialize("libmod_gfx");
     bgdn_hk_input_key_init(); bgdn_hk_input_mouse_init(); bgdn_hk_input_touch_init(); bgdn_hk_input_joy_init(); bgdn_hk_input_sensors_init();
 @end
 @fini

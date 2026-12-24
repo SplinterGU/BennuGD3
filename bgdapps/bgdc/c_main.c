@@ -552,7 +552,9 @@ static void import_module( const char * filename ) {
     if ( globals_def && *globals_def ) {
         VARSPACE * v[] = {&local, NULL};
         token_init( *globals_def, -1 );
+        int first = global.count;
         compile_varspace( &global, globaldata, 1, 1, v, DEFAULT_ALIGNMENT, 1, 0, 0, 0 );
+        add_system_structs( &global, first );
     }
 
     locals_def  = ( char ** ) _dlibaddr( library, "locals_def" );
@@ -1049,6 +1051,8 @@ void compile_process() {
         if ( !proc->declared ) {
             if ( !varspace_search( &local, token.code ) && varspace_search( proc->privars, token.code ) )
                 compile_error( MSG_VARIABLE_REDECLARE );
+
+            warn_system_struct_hidden( token.code, "Parameter" );
 
             if ( proc->privars->reserved == proc->privars->count )
                 varspace_alloc( proc->privars, 16 );

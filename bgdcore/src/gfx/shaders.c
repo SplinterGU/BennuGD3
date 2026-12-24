@@ -431,6 +431,14 @@ void bgc_gfx_shader_free( bgc_shader * shader ) {
 }
 
 /* --------------------------------------------------------------------------- */
+/* A scalar uniform travels in the low 32 bits of the pointer-sized "values". Reading the union's 32-bit
+   members instead would give the other half on big endian with 64-bit pointers (PS3). */
+static float scalar_float( const void * values ) {
+    union { uint32_t u; float f; } v;
+    v.u = ( uint32_t )( uintptr_t ) values;
+    return v.f;
+}
+
 /**
  * @brief Applies settings using bgc_shader_parameters to a shader program.
  *
@@ -482,7 +490,7 @@ void bgc_gfx_shader_apply_parameters( bgc_shader_parameters* params ) {
                 break;
 #endif
             case BGC_UNIFORM_INT:
-                GPU_SetUniformi( param->location, param->value );
+                GPU_SetUniformi( param->location, ( int32_t )( intptr_t ) param->values );
                 break;
 
             case BGC_UNIFORM_INT_ARRAY:
@@ -502,7 +510,7 @@ void bgc_gfx_shader_apply_parameters( bgc_shader_parameters* params ) {
                 break;
 
             case BGC_UNIFORM_UINT:
-                GPU_SetUniformui( param->location, param->uvalue );
+                GPU_SetUniformui( param->location, ( uint32_t )( uintptr_t ) param->values );
                 break;
 
             case BGC_UNIFORM_UINT_ARRAY:
@@ -522,7 +530,7 @@ void bgc_gfx_shader_apply_parameters( bgc_shader_parameters* params ) {
                 break;
 
             case BGC_UNIFORM_FLOAT:
-                GPU_SetUniformf( param->location, param->fvalue );
+                GPU_SetUniformf( param->location, scalar_float( param->values ) );
                 break;
 
             case BGC_UNIFORM_FLOAT_ARRAY:

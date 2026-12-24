@@ -105,6 +105,9 @@ DLCONSTANT  __bgdexport( libmod_misc, constants_def)[] =
     { "ERR_UNKNOWN"                 , TYPE_INT      , BGC_ERR_UNKNOWN       },
     { "ERR_STACK"                   , TYPE_INT      , BGC_ERR_STACK         },
     { "ERR_OTHER"                   , TYPE_INT      , BGC_ERR_OTHER         },
+#ifdef BGD3_NULL_CHECK
+    { "ERR_NULL_POINTER"            , TYPE_INT      , BGC_ERR_NULL_POINTER  },
+#endif
 
     { NULL                          , 0             , 0                     }
 } ;

@@ -61,11 +61,7 @@ static void mouse_cursor_sync( void );
 void process_mouse_events() {
     bgc_input_state * st = bgc_input_mutable_state();
 
-#ifdef USE_SDL2_GPU
     bgc_input_set_view( 0, 0, bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y, bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height );
-#else
-    bgc_input_set_view( 0, 0, 0.0, 0.0, 1.0, 1.0 );    /* SDL_Renderer ya entrega coordenadas logicas (el tactil cambia la vista) */
-#endif
 
     st->mouse.x      = GLOINT64( libmod_input, MOUSEX );
     st->mouse.y      = GLOINT64( libmod_input, MOUSEY );

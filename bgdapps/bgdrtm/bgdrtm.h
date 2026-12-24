@@ -125,4 +125,8 @@ extern int64_t typedef_size( DCB_TYPEDEF td );
 
 /* --------------------------------------------------------------------------- */
 
+/* Initializes another module before going on, loading it first if needed; does nothing if it already is.
+   For a module_initialize that needs another one initialized. -1 if the module does not exist */
+extern int bgd_module_initialize( const char * name );
+
 #endif

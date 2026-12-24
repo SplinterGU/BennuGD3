@@ -1,7 +1,6 @@
-import "libmod_input";
 import "libmod_gfx";
+import "libmod_input";
 import "libmod_misc";
-import "libmod_debug";
 
 const
    cResX = 800;

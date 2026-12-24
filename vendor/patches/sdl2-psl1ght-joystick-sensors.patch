@@ -1,0 +1,64 @@
+--- a/src/joystick/psl1ght/SDL_sysjoystick.c	2026-12-24 06:39:39.559631989 -0300
++++ b/src/joystick/psl1ght/SDL_sysjoystick.c	2026-12-24 06:39:39.580828744 -0300
+@@ -44,6 +44,8 @@
+ struct joystick_hwdata
+ {
+ 	padData old_pad_data;
++	unsigned short sensor[4];   /* last SIXAXIS reading: accelerometer X, Y, Z and gyroscope */
++	SDL_bool has_sensor_data;
+ };
+ 
+ static SDL_PSL1GHT_JoyData joy_data[MAX_PADS];
+@@ -190,7 +192,7 @@
+ int
+ SDL_SYS_JoystickOpen(SDL_Joystick * joystick, int device_index)
+ {
+-    if (!(joystick->hwdata = SDL_malloc(sizeof(struct joystick_hwdata))))
++    if (!(joystick->hwdata = SDL_calloc(1, sizeof(struct joystick_hwdata))))
+     {
+         return -1;
+     }
+@@ -200,6 +202,9 @@
+ 	joystick->nballs = 0;
+ 	joystick->nbuttons = 16;
+ 
++	/* without this the pad reports neither accelerometer nor gyroscope */
++	ioPadSetPortSetting(pad_port[device_index], PAD_SETTINGS_SENSOR_ON);
++
+     return 0;
+ }
+ 
+@@ -242,6 +247,15 @@
+ 	}
+ 	else if(new_pad_data.len >= 8)
+ 	{
++		if (new_pad_data.len >= 24)
++		{
++			joystick->hwdata->sensor[0] = new_pad_data.SENSOR_X;
++			joystick->hwdata->sensor[1] = new_pad_data.SENSOR_Y;
++			joystick->hwdata->sensor[2] = new_pad_data.SENSOR_Z;
++			joystick->hwdata->sensor[3] = new_pad_data.SENSOR_G;
++			joystick->hwdata->has_sensor_data = SDL_TRUE;
++		}
++
+ 		// Update axes
+ 		CheckPSL1GHTAxis( ANA_L_H, 0);
+ 		CheckPSL1GHTAxis( ANA_L_V, 1);
+@@ -312,6 +326,17 @@
+     SDL_SYS_JoystickGetGamepadMapping,
+ };
+ 
++/* SDL 2.0.13 has no controller sensor API: raw SIXAXIS values (0..1023) of an open joystick.
++   Returns -1 if there is no reading. Programs that may link against an unpatched SDL declare it weak */
++int
++SDL_PSL1GHT_JoystickGetSensor(SDL_Joystick * joystick, unsigned short raw[4])
++{
++    if (!joystick || joystick->driver != &SDL_PSL1GHT_JoystickDriver || !joystick->hwdata->has_sensor_data)
++        return -1;
++    SDL_memcpy(raw, joystick->hwdata->sensor, sizeof(joystick->hwdata->sensor));
++    return 0;
++}
++
+ #endif /* SDL_JOYSTICK_PSL1GHT */
+ 
+ /* vi: set ts=4 sw=4 expandtab: */

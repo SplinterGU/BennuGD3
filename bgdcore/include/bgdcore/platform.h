@@ -14,6 +14,19 @@ BGC_BEGIN_DECLS
 
 #ifdef BGC_WITH_SDL2
 
+#include <bgdcore/events.h>
+
+/* An event: its type field is one of the BGC_EVENT_* constants */
+typedef union SDL_Event bgc_event;
+
+/* Takes out of the queue up to `max` events with a type between `first` and `last` (BGC_EVENT_FIRST and BGC_EVENT_LAST for any).
+ * Returns how many, or a negative value on error */
+BGC_API int bgc_event_get(bgc_event *events, int max, uint32_t first, uint32_t last);
+/* Adds an event to the queue: 1 done, 0 rejected because its type is not enabled, negative on error */
+BGC_API int bgc_event_push(bgc_event *event);
+/* Releases what an event owns (the text of BGC_EVENT_DROPFILE and BGC_EVENT_DROPTEXT) */
+BGC_API void bgc_event_free(bgc_event *event);
+
 /* Inicializa el subsistema de eventos de SDL, instala el filtro y registra en el dispatcher el hook que bombea los
  * eventos (prioridad 5000, igual que BGD2). Lo hace bgc_init() con BGC_INIT_PLATFORM / BGC_INIT_INPUT. */
 BGC_API int  bgc_platform_init(void);
@@ -21,7 +34,7 @@ BGC_API void bgc_platform_shutdown(void);
 BGC_API int  bgc_platform_is_initialized(void);
 
 /* SDL descarta todo evento que no este en la lista blanca. Los modulos (input, gfx...) habilitan los que necesitan.
- * `type` son valores de SDL_EventType (p.ej. SDL_KEYDOWN = 0x300); solo se admiten tipos <= 0x1200 (como BGD2). */
+ * `type` es una constante BGC_EVENT_*; solo se admiten tipos <= BGC_EVENT_SENSORUPDATE (como BGD2). */
 BGC_API void bgc_platform_enable_event(uint32_t type);
 BGC_API void bgc_platform_enable_event_range(uint32_t first, uint32_t last);
 BGC_API int  bgc_platform_event_enabled(uint32_t type);
