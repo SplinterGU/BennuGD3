@@ -190,8 +190,11 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
     ctx->has_audio = 0;
     ctx->has_video = 0;
     ctx->opened_audio = 0;
+    ctx->audio_starting = 0;
     ctx->audio_queue = NULL;
     ctx->audio_queue_tail = NULL;
+    ctx->video = NULL;
+    ctx->audio = NULL;     /* a video without sound never sets it, and closing frees it */
     ctx->shadow = NULL;
     ctx->muted = 0;
     ctx->volume = 128;
@@ -200,7 +203,7 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
 
 #ifdef PS3_PPU
     /* decoded frames are kept whole in RAM: 120 at 720p are 440 MB and the PS3 has 256 */
-    const int MAX_FRAMES = 8;
+    const int MAX_FRAMES = 16;
 #else
     const int MAX_FRAMES = 120;
 #endif
@@ -211,7 +214,13 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
     if ( bgc__ps3_resolve_path( fname, resolved, sizeof( resolved ) ) ) fname = resolved;
 #endif
 
-    ctx->decoder = THEORAPLAY_startDecodeFile(fname, MAX_FRAMES, THEORAPLAY_VIDFMT_BGRA, NULL, 1);
+    /* see the surface masks in media.c */
+#if SDL_BYTEORDER == SDL_BIG_ENDIAN
+    const THEORAPLAY_VideoFormat vidfmt = THEORAPLAY_VIDFMT_RGBA;
+#else
+    const THEORAPLAY_VideoFormat vidfmt = THEORAPLAY_VIDFMT_BGRA;
+#endif
+    ctx->decoder = THEORAPLAY_startDecodeFile(fname, MAX_FRAMES, vidfmt, NULL, 1);
     if (!ctx->decoder) {
         fprintf(stderr, "Failed to start decoding '%s'!\n", fname);
         free(ctx);
@@ -277,6 +286,19 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
  * @param ctx Pointer to the bgc_thr_id structure containing playback state.
  * @return 1 if a video frame was updated, 0 if no update, or -1 on error.
  */
+#define AUDIO_START_MS 500
+
+/* Length of the audio waiting in the queue. Only while the device is paused: the callback frees what it plays */
+static unsigned int queued_audio_ms(const bgc_thr_id *ctx) {
+    const AudioQueue *item;
+    unsigned int frames = 0, freq = 0;
+    for (item = (const AudioQueue *)ctx->audio_queue; item; item = item->next) {
+        frames += item->audio->frames - item->offset;
+        freq = item->audio->freq;
+    }
+    return freq ? (unsigned int)((Uint64)frames * 1000 / freq) : 0;
+}
+
 int bgc_gfx_thr_update(bgc_thr_id *ctx) {
     int ret = 0;
 
@@ -285,7 +307,7 @@ int bgc_gfx_thr_update(bgc_thr_id *ctx) {
     if (ctx->paused) return 1;
 
     if (THEORAPLAY_isDecoding(ctx->decoder)) {
-        const Uint32 now = SDL_GetTicks() - ctx->baseticks;
+        Uint32 now = SDL_GetTicks() - ctx->baseticks;
 
         if (!ctx->video) ctx->video = THEORAPLAY_getVideo(ctx->decoder);
 
@@ -308,8 +330,8 @@ int bgc_gfx_thr_update(bgc_thr_id *ctx) {
                     ctx->opened_audio = 1;
                     queue_audio(ctx, ctx->audio);
                     ctx->audio = NULL;
-                    queue_more_audio(ctx, 0);
-                    SDL_PauseAudioDevice(ctx->audio_devid, 0);
+                    ctx->audio_starting = 1;
+                    ctx->audio_start_ticks = SDL_GetTicks();
                 } else {
                     fprintf(stderr, "Failed to open audio device: %s\n", SDL_GetError());
 //                    THEORAPLAY_stopDecode(ctx->decoder);
@@ -318,15 +340,31 @@ int bgc_gfx_thr_update(bgc_thr_id *ctx) {
             }
         }
 
-        if (ctx->video && ((THEORAPLAY_VideoFrame *)ctx->video)->playms <= now) {
+        /* Play only with AUDIO_START_MS of audio queued, or the first buffers come up short and are heard as jumps. The
+           clock starts with the sound: meanwhile the video stays on its first frame. The time limit covers a stream with
+           less audio than that */
+        if (ctx->audio_starting) {
+            queue_more_audio(ctx, 0);
+            now = 0;
+            /* counted in samples: the times of the first packets are not reliable */
+            if (queued_audio_ms(ctx) >= AUDIO_START_MS || SDL_GetTicks() - ctx->audio_start_ticks >= 2 * AUDIO_START_MS) {
+                ctx->audio_starting = 0;
+                ctx->baseticks = SDL_GetTicks();
+                SDL_PauseAudioDevice(ctx->audio_devid, 0);
+            }
+        }
+
+        /* A frame is due from half a period before its time: with the video and the screen at the same rate, asking for
+           the time to have passed gave none on one loop and two on the next, and one was dropped */
+        if (ctx->video && ((THEORAPLAY_VideoFrame *)ctx->video)->playms <= now + ctx->framems / 2) {
             const THEORAPLAY_VideoFrame *frame = (const THEORAPLAY_VideoFrame *)ctx->video;
             ctx->video = NULL;
 
             /* con retraso: saltar hasta el ultimo fotograma que ya toca; el siguiente (futuro) se guarda */
-            if (ctx->framems && (now - frame->playms) >= ctx->framems) {
+            if (ctx->framems && now > frame->playms + 2 * ctx->framems) {
                 const THEORAPLAY_VideoFrame *next;
                 while ((next = THEORAPLAY_getVideo(ctx->decoder)) != NULL) {
-                    if (next->playms > now) {
+                    if (next->playms + ctx->framems / 2 > now) {
                         ctx->video = (void *)next;
                         break;
                     }

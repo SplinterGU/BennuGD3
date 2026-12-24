@@ -60,6 +60,8 @@ typedef struct bgc_thr_id {
     int paused;                 /**< Flag indicating if playback is paused. */
     uint32_t paused_ticks;        /**< Time when playback was paused. */
     unsigned int playms;        /**< Playback start time in milliseconds. */
+    int audio_starting;         /**< The audio device is open but waits for enough audio before playing. */
+    Uint32 audio_start_ticks;   /**< When that wait began. */
 } bgc_thr_id;
 
 /**

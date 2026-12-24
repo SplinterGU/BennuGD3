@@ -241,3 +241,10 @@ printf("%d\n", bgc_gfx_media_get_volume(video));                    // 64
 bgc_gfx_media_stop(video);
 bgc_gfx_media_unload(video);
 ```
+
+**Vídeos para PS3** (hay que prepararlos así; el motor no los convierte):
+
+- Color en **4:2:0** (`yuv420p`), el único formato que se lee, en PS3 y en las demás plataformas. Con 4:4:4 o 4:2:2 el vídeo no carga.
+- El sonido a 48000 Hz es la salida de la consola: se ahorra la conversión. Otras frecuencias también funcionan.
+- Cada vídeo abierto guarda en memoria hasta 16 *frames* decodificados: unos 59 MB a 1280×720 y 15 MB a 640×360. La consola tiene 256 MB para todo, así que cuatro vídeos de 1280×720 a la vez no caben; cuatro de 640×360, sí.
+- El vídeo se decodifica en la CPU. 1280×720 a 60 fps va bien en el emulador; en consola no está probado. A 30 fps hay la mitad de trabajo.
