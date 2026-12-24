@@ -47,6 +47,8 @@ begin
         if ( !r && !g && !b ) break; end
     end
 
+    path = path_new( 0, background.graph );
+
     while( !key(_ESC) && !wm_info.exit_status );
 
         sx = tx;
@@ -60,7 +62,6 @@ begin
             if ( !r && !g && !b ) break; end
         end
 
-        path = path_new( 0, background.graph );
         if ( path )
             results = path_find( path, sx, sy, tx, ty, 0 );
             if ( results )
@@ -74,9 +75,9 @@ begin
                 draw_circle_filled(tx, ty, 8, rgba(0,255,0,255));
                 path_free_results( results );
             end
-            path_destroy( path );
         end
         frame;
     end
+    path_destroy( path );
     let_me_alone();
 end

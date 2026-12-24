@@ -40,18 +40,29 @@ BGC_BEGIN_DECLS
 /* --------------------------------------------------------------------------- */
 
 typedef struct _node {
+    int64_t g, h;
     int x, y;
-    int64_t f, g, h;
-    int walkable;
-    int opened;
-    int closed;
-    struct _node * parent;
-    struct _node * next, * prev;
+    uint32_t parent;            /* node it was reached from, plus 1 (0, none) */
+    uint32_t next, prev;        /* open nodes with the same f, plus 1 (0, none) */
 } bgc_node;
 
 typedef struct {
-    bgc_node * matrix;
+    int64_t f;
+    uint32_t first, last;       /* nodes plus 1, by order of arrival */
+} bgc_path_level;
+
+typedef struct {
+    bgc_path_level * level;     /* from the highest f to the lowest */
+    uint32_t count, size;
+} bgc_path_open;
+
+typedef struct {
     int w, h;
+    uint8_t * cell;             /* w * h, bit 0: a path can go through it; the others belong to the search */
+    uint32_t * index;           /* w * h, node of the cell; only valid if the search has reached it */
+    bgc_node * nodes;           /* only the cells reached */
+    uint32_t nnodes, nodes_size;
+    bgc_path_open open[ 2 ];    /* from the start, from the end */
 } bgc_grid;
 
 /* --------------------------------------------------------------------------- */

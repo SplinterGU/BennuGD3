@@ -216,7 +216,7 @@ C           bgc_grid *bgc_gfx_path_new(bgc_graph *gr);
             void bgc_gfx_path_destroy(bgc_grid *grid);
 ```
 
-`path_new` makes a grid from a map, one cell per pixel: black or transparent pixels can be walked, the others are walls. It is a copy, so later changes to the map are not seen.
+`path_new` makes a grid from a map, one cell per pixel: black or transparent pixels can be walked, the others are walls. It is a copy, so later changes to the map are not seen. The same grid serves for any number of searches: create it once and, if the map changes, create it again.
 
 `path_find` returns the cells from (x0, y0) to (x1, y1), as pairs x, y ended by -1, -1, or `null` if there is no path. `options` is 0 or `PF_DIAG` (BGDScript) / `BGC_PF_DIAG` (C) to allow diagonals. `heuristic` is `PF_MANHATTAN` (BGDScript) / `BGC_PF_MANHATTAN` (C) (the default), `PF_EUCLIDEAN` (BGDScript) / `BGC_PF_EUCLIDEAN` (C), `PF_OCTILE` (BGDScript) / `BGC_PF_OCTILE` (C) or `PF_CHEBYSHEV` (BGDScript) / `BGC_PF_CHEBYSHEV` (C), and a `weight` above 1 searches faster for a path that may not be the shortest. Free each result with `path_free_results`.
 

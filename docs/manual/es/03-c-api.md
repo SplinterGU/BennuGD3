@@ -2389,28 +2389,25 @@ void bgc_gfx_scroll_region(int64_t n, bgc_region * r);
 | `bgc_gfx_scroll_draw` | Dibuja el scroll `n` dentro de una región de recorte |
 | `bgc_gfx_scroll_region` | Pasa una región de las coordenadas del scroll `n` a las de la pantalla |
 
-`bgc_node` es una casilla de la búsqueda de caminos:
+`bgc_node` es una casilla alcanzada por la búsqueda de caminos:
 
 ```c
 typedef struct _node {
+    int64_t g, h;
     int x, y;
-    int64_t f, g, h;
-    int walkable;
-    int opened;
-    int closed;
-    struct _node * parent;
-    struct _node * next, * prev;
+    uint32_t parent;
+    uint32_t next, prev;
 } bgc_node;
 ```
 
 | Campo | Significado |
 |---|---|
+| `g`, `h` | Coste desde el origen y coste estimado hasta el destino |
 | `x`, `y` | Casilla |
-| `g`, `h`, `f` | Coste desde el origen, coste estimado hasta el destino y su suma |
-| `walkable` | Si se puede pasar |
-| `opened`, `closed` | Marcas de la búsqueda |
-| `parent` | Casilla anterior del camino |
-| `next`, `prev` | Vecinos en la lista de pendientes |
+| `parent` | Nodo anterior del camino, más 1 (0: ninguno) |
+| `next`, `prev` | Vecinos en la lista de pendientes, más 1 (0: ninguno) |
+
+Un programa no necesita estos campos: crea la rejilla con `bgc_gfx_path_new` y solo la pasa a las demás funciones.
 
 ## Shaders
 

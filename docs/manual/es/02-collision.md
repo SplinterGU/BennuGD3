@@ -216,7 +216,7 @@ C           bgc_grid *bgc_gfx_path_new(bgc_graph *gr);
             void bgc_gfx_path_destroy(bgc_grid *grid);
 ```
 
-`path_new` crea una rejilla a partir de un mapa, una celda por píxel: los píxeles negros o transparentes se pueden recorrer; los demás son muros. Es una copia, así que los cambios posteriores en el mapa no se ven.
+`path_new` crea una rejilla a partir de un mapa, una celda por píxel: los píxeles negros o transparentes se pueden recorrer; los demás son muros. Es una copia, así que los cambios posteriores en el mapa no se ven. La misma rejilla sirve para todas las búsquedas que hagan falta: se crea una vez y, si el mapa cambia, se vuelve a crear.
 
 `path_find` devuelve las celdas desde (x0, y0) hasta (x1, y1), en parejas x, y terminadas en -1, -1, o `null` si no hay camino. `options` es 0 o `PF_DIAG` (BGDScript) / `BGC_PF_DIAG` (C) para permitir diagonales. `heuristic` es `PF_MANHATTAN` (BGDScript) / `BGC_PF_MANHATTAN` (C) (la predeterminada), `PF_EUCLIDEAN` (BGDScript) / `BGC_PF_EUCLIDEAN` (C), `PF_OCTILE` (BGDScript) / `BGC_PF_OCTILE` (C) o `PF_CHEBYSHEV` (BGDScript) / `BGC_PF_CHEBYSHEV` (C), y un `weight` mayor que 1 busca más rápido un camino que quizá no sea el más corto. Libera cada resultado con `path_free_results`.
 

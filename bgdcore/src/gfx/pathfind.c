@@ -31,6 +31,7 @@
 #include <bgdcore/gfx.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 
 /* --------------------------------------------------------------------------- */
@@ -118,9 +119,10 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
     int w = grid->w = surface->w;
     int h = grid->h = surface->h;
 
-    grid->matrix = calloc( grid->w * grid->h, sizeof( bgc_node ) );
-    if ( !grid->matrix ) {
-        free( grid );
+    grid->cell = calloc( ( size_t ) w * h, sizeof( *grid->cell ) );
+    grid->index = malloc( ( size_t ) w * h * sizeof( *grid->index ) );
+    if ( !grid->cell || !grid->index ) {
+        bgc_gfx_path_destroy( grid );
 #ifdef BGC_GFX_SDL_GPU
         SDL_FreeSurface( surface );
 #endif
@@ -135,10 +137,7 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
             int pos = 0;
             for ( y = 0; y < h; y++, pmem += surface->pitch )
                 for ( mem = pmem, x = 0; x < w; x++ ) {
-                    grid->matrix[pos].walkable = *mem++ ? 0 : 1;
-                    grid->matrix[pos].x = x;
-                    grid->matrix[pos].y = y;
-                    pos++;
+                    grid->cell[pos++] = *mem++ ? 0 : 1;
                 }
             break;
         }
@@ -146,13 +145,11 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
         case 16: {
             uint8_t * pmem = ( (uint8_t *) surface->pixels );
             uint16_t * mem;
+            const uint16_t rgb = ~( uint16_t ) surface->format->Amask;
             int pos = 0;
             for ( y = 0; y < h; y++, pmem += surface->pitch )
                 for ( mem = ( uint16_t * ) pmem, x = 0; x < w; x++ ) {
-                    grid->matrix[pos].walkable = ( *mem++ & ~( ( uint16_t )surface->format->Amask ) ) ? 0 : 1;
-                    grid->matrix[pos].x = x;
-                    grid->matrix[pos].y = y;
-                    pos++;
+                    grid->cell[pos++] = ( *mem++ & rgb ) ? 0 : 1;
                 }
             break;
         }
@@ -165,11 +162,7 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
                     uint8_t r = *mem++ << surface->format->Rmask;
                     uint8_t g = *mem++ << surface->format->Gmask;
                     uint8_t b = *mem++ << surface->format->Bmask;
-                    grid->matrix[pos].walkable = (r | g | b) ? 0 : 1;
-//                    grid->matrix[pos].walkable = ( ( *mem++ << surface->format->Rmask ) | ( *mem++ << surface->format->Gmask ) | ( *mem++ << surface->format->Bmask ) ) ? 0 : 1;
-                    grid->matrix[pos].x = x;
-                    grid->matrix[pos].y = y;
-                    pos++;
+                    grid->cell[pos++] = (r | g | b) ? 0 : 1;
                 }
             break;
         }
@@ -177,13 +170,11 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
         case 32: {
             uint8_t * pmem = ( (uint8_t *) surface->pixels );
             uint32_t * mem;
+            const uint32_t rgb = ~( uint32_t ) surface->format->Amask;
             int pos = 0;
             for ( y = 0; y < h; y++, pmem += surface->pitch )
                 for ( mem = ( uint32_t * ) pmem, x = 0; x < w; x++ ) {
-                    grid->matrix[pos].walkable = ( *mem++ & ~( ( uint32_t ) surface->format->Amask ) ) ? 0 : 1;
-                    grid->matrix[pos].x = x;
-                    grid->matrix[pos].y = y;
-                    pos++;
+                    grid->cell[pos++] = ( *mem++ & rgb ) ? 0 : 1;
                 }
             break;
         }
@@ -198,100 +189,125 @@ bgc_grid * bgc_gfx_path_new( bgc_graph * gr ) {
 
 void bgc_gfx_path_destroy( bgc_grid * grid ) {
     if ( grid ) {
-        free( grid->matrix );
+        free( grid->cell );
+        free( grid->index );
+        free( grid->nodes );
+        free( grid->open[ 0 ].level );
+        free( grid->open[ 1 ].level );
         free( grid );
     }
 }
 
 /* --------------------------------------------------------------------------- */
+/* Nodes: only the cells that the search reaches have one, so a big map costs nothing where the search does not go */
 
-static void resetGrid( bgc_grid * g ) {
-    int i, l = g->h * g->w;
-    for ( i = 0; i < l; i++) {
-        g->matrix[i].f = 0;
-        g->matrix[i].g = 0;
-        g->matrix[i].h = 0;
-        g->matrix[i].opened = 0;
-        g->matrix[i].parent = NULL;
-        g->matrix[i].next = NULL;
-        g->matrix[i].prev = NULL;
+#define CELL_WALKABLE   1
+#define CELL_START      2       /* reached from the start */
+#define CELL_END        4       /* reached from the end */
+#define CELL_CLOSED     8
+
+static int node_new( bgc_grid * grid, int x, int y, uint32_t * n ) {
+    if ( grid->nnodes == grid->nodes_size ) {
+        uint32_t size = grid->nodes_size ? grid->nodes_size * 2 : 1024;
+        bgc_node * nodes = realloc( grid->nodes, size * sizeof( bgc_node ) );
+        if ( !nodes ) return 0;
+        grid->nodes = nodes;
+        grid->nodes_size = size;
+    }
+    bgc_node * node = &grid->nodes[ *n = grid->nnodes++ ];
+    memset( node, 0, sizeof( *node ) );
+    node->x = x;
+    node->y = y;
+    grid->index[ x + ( size_t ) y * grid->w ] = *n;
+    return 1;
+}
+
+/* Leaves the grid ready for another search */
+static void nodes_release( bgc_grid * grid ) {
+    uint32_t i;
+    for ( i = 0; i < grid->nnodes; i++ ) grid->cell[ grid->nodes[ i ].x + ( size_t ) grid->nodes[ i ].y * grid->w ] &= CELL_WALKABLE;
+    grid->nnodes = 0;
+    grid->open[ 0 ].count = grid->open[ 1 ].count = 0;
+}
+
+/* --------------------------------------------------------------------------- */
+/* Open nodes: one level for each different f, with its nodes by order of arrival. The lowest f is the last level: the
+   next node is always at hand, and a new one goes in it or very near, because its f is close to that of its parent */
+
+/* Position of the level f, or the one where it has to be inserted */
+static uint32_t open_level( const bgc_path_open * open, int64_t f ) {
+    uint32_t low = 0, high = open->count, near = 8;
+    while ( high && near-- ) {
+        if ( open->level[ high - 1 ].f >= f ) return open->level[ high - 1 ].f == f ? high - 1 : high;
+        high--;
+    }
+    while ( low < high ) {
+        uint32_t mid = ( low + high ) / 2;
+        if ( open->level[ mid ].f > f ) low = mid + 1; else high = mid;
+    }
+    return low;
+}
+
+static int open_add( bgc_grid * grid, bgc_path_open * open, uint32_t n, int64_t f ) {
+    uint32_t l = open_level( open, f );
+    bgc_node * node = &grid->nodes[ n ];
+
+    node->next = 0;
+    if ( l < open->count && open->level[ l ].f == f ) {
+        node->prev = open->level[ l ].last;
+        grid->nodes[ node->prev - 1 ].next = n + 1;
+        open->level[ l ].last = n + 1;
+        return 1;
+    }
+
+    if ( open->count == open->size ) {
+        uint32_t size = open->size ? open->size * 2 : 64;
+        bgc_path_level * level = realloc( open->level, size * sizeof( *level ) );
+        if ( !level ) return 0;
+        open->level = level;
+        open->size = size;
+    }
+    memmove( &open->level[ l + 1 ], &open->level[ l ], ( open->count - l ) * sizeof( *open->level ) );
+    open->count++;
+    open->level[ l ].f = f;
+    open->level[ l ].first = open->level[ l ].last = n + 1;
+    node->prev = 0;
+    return 1;
+}
+
+static void open_remove( bgc_grid * grid, bgc_path_open * open, uint32_t l, uint32_t n ) {
+    bgc_node * node = &grid->nodes[ n ];
+    if ( node->prev ) grid->nodes[ node->prev - 1 ].next = node->next; else open->level[ l ].first = node->next;
+    if ( node->next ) grid->nodes[ node->next - 1 ].prev = node->prev; else open->level[ l ].last = node->prev;
+    if ( !open->level[ l ].first ) {
+        open->count--;
+        memmove( &open->level[ l ], &open->level[ l + 1 ], ( open->count - l ) * sizeof( *open->level ) );
     }
 }
 
 /* --------------------------------------------------------------------------- */
-/*                                                                             */
-/* --------------------------------------------------------------------------- */
 
-/* Uso: pf_open = add(pf_open, this) ; */
-/* La lista permanecerá ordenada */
-static bgc_node * node_add( bgc_node * list, bgc_node * this ) {
-    bgc_node * curr = list;
-    if ( !curr ) {
-        this->next = NULL;
-        this->prev = NULL;
-        return this;
-    }
+/* From the start to nodeA (parents of nodeA, reversed) and from nodeB to the end */
+static int64_t * return_path_results( bgc_grid * grid, uint32_t nodeA, uint32_t nodeB ) {
+    const bgc_node * nodes = grid->nodes;
+    size_t countA = 0, countB = 0;
+    uint32_t i;
 
-    if ( curr->f > this->f ) {
-        this->next = curr;
-        this->prev = NULL;
-        return this;
-    }
+    for ( i = nodeA + 1; i; i = nodes[ i - 1 ].parent ) countA++;
+    for ( i = nodeB + 1; i; i = nodes[ i - 1 ].parent ) countB++;
 
-    for ( ; curr->next; ) {
-        if ( curr->next->f > this->f ) {
-            this->next = curr->next;
-            this->prev = curr;
-            curr->next->prev = this;
-            curr->next = this;
-            return list;
-        }
-        curr = curr->next;
-    }
-
-    curr->next = this;
-    this->prev = curr;
-    this->next = NULL;
-    return list;
-}
-
-/* --------------------------------------------------------------------------- */
-
-/* Uso: pf_open = remove(pf_open, this) ; */
-static bgc_node * node_remove( bgc_node * list, bgc_node * this ) {
-    if ( this->next ) this->next->prev = this->prev;
-    if ( this->prev ) this->prev->next = this->next;
-    if ( list == this ) return this->next;
-    return list;
-}
-
-/* --------------------------------------------------------------------------- */
-
-static int64_t * return_path_results( bgc_node * nodeA, bgc_node * nodeB ) {
-    int count = 0;
-    bgc_node * idx = nodeA, * idxA = nodeA;
-    idx->next = nodeB;  // reuse next for avoid invert results
-    do {
-        if ( idx->parent ) idx->parent->next = idx;
-        idxA = idx;
-        idx = idx->parent;
-        count++;
-    } while( idx );
-    idx = nodeB;
-    idx->next = idx->parent;
-    do {
-        idx = idx->next = idx->parent;
-        count++;
-    } while( idx );
-
-    int64_t * results = ( int64_t * ) calloc( ( count + 1 ) * 2, sizeof( int64_t ) ), * p;
+    int64_t * results = malloc( ( countA + countB + 1 ) * 2 * sizeof( int64_t ) ), * p;
     if ( !results ) return NULL;
-    p = results;
 
-    while( idxA ) {
-        *p++ = idxA->x;
-        *p++ = idxA->y;
-        idxA = idxA->next;
+    p = results + countA * 2;
+    for ( i = nodeA + 1; i; i = nodes[ i - 1 ].parent ) {
+        *--p = nodes[ i - 1 ].y;
+        *--p = nodes[ i - 1 ].x;
+    }
+    p = results + countA * 2;
+    for ( i = nodeB + 1; i; i = nodes[ i - 1 ].parent ) {
+        *p++ = nodes[ i - 1 ].x;
+        *p++ = nodes[ i - 1 ].y;
     }
     *p++ = -1;
     *p++ = -1;
@@ -303,39 +319,81 @@ static int64_t * return_path_results( bgc_node * nodeA, bgc_node * nodeB ) {
 /*                                                                             */
 /* --------------------------------------------------------------------------- */
 
-#define BY_START    1
-#define BY_END      2
+typedef struct {
+    bgc_grid * grid;
+    int weight;
+    double ( * heuristic )( int dx, int dy );
+    int64_t * results;
+} search;
 
-#define checkNeighbor(grid,node,sx,sy,dx,dy,iam,opener_target,list)  \
-            if ( (sx) >= 0 && (sx) < grid->w && (sy) >= 0 && (sy) < grid->h && ( neighbor = &grid->matrix[(sx)+(sy)*grid->w] )->walkable && !neighbor->closed ) {  \
-                if ( neighbor->opened == opener_target ) {  \
-                    /*  Found, make results and return */ \
-                    if ( iam == BY_START ) return return_path_results( node, neighbor ); \
-                    return return_path_results( neighbor, node ); \
-                }  \
-                int nx = neighbor->x, ny = neighbor->y;  \
-                /* get the distance between current node and the neighbor \
-                   and calculate the next g score */ \
-                ng = node->g + ((nx - node->x == 0 || ny - node->y == 0) ? 1 : sqrt( 2.0f )); \
-                /* check if the neighbor has not been inspected yet, or \
-                   can be reached with smaller cost from the current node */ \
-                if (!neighbor->opened || ng < neighbor->g) { \
-                    neighbor->g = ng; \
-                    if ( !neighbor->h ) neighbor->h = weight * heuristic(abs(nx - dx), abs(ny - dy)); \
-                    neighbor->f = neighbor->g + neighbor->h; \
-                    neighbor->parent = node; \
-                    if (!neighbor->opened) { \
-                        neighbor->opened = iam; \
-                        list = node_add(list,neighbor); \
-                    } else { \
-                        /* the neighbor can be reached with smaller cost. \
-                           Since its f value has been updated, we have to \
-                           update its position in the open list */ \
-                        list = node_remove(list,neighbor); \
-                        list = node_add(list,neighbor); \
-                    } \
-                } \
-            }
+/* Looks at the cell (x,y) from a node whose g is `from_g`; (dx,dy) is the cell that the heuristic measures to.
+   1: the search is over */
+static inline int check_neighbor( search * s, uint32_t from, int64_t from_g, int x, int y, int dx, int dy, int iam ) {
+    bgc_grid * grid = s->grid;
+
+    if ( x < 0 || x >= grid->w || y < 0 || y >= grid->h ) return 0;
+
+    size_t pos = x + ( size_t ) y * grid->w;
+    int cell = grid->cell[ pos ];
+    if ( !( cell & CELL_WALKABLE ) || ( cell & CELL_CLOSED ) ) return 0;
+
+    bgc_path_open * open = &grid->open[ iam == CELL_END ];
+    int64_t g = from_g + 1;     /* the same for a diagonal: g is an integer and sqrt(2) was always cut to 1 */
+    bgc_node * node;
+    uint32_t n;
+
+    if ( !( cell & ( CELL_START | CELL_END ) ) ) {
+        if ( !node_new( grid, x, y, &n ) ) return 1;
+        grid->cell[ pos ] = cell | iam;
+        node = &grid->nodes[ n ];
+    } else {
+        n = grid->index[ pos ];
+        if ( !( cell & iam ) ) {
+            s->results = iam == CELL_START ? return_path_results( grid, from, n ) : return_path_results( grid, n, from );
+            return 1;
+        }
+        node = &grid->nodes[ n ];
+        if ( g >= node->g ) return 0;
+        open_remove( grid, open, open_level( open, node->g + node->h ), n );
+    }
+
+    node->g = g;
+    if ( !node->h ) {
+        int ax = abs( x - dx ), ay = abs( y - dy );
+        node->h = s->heuristic == manhattan ? ( int64_t ) s->weight * ( ax + ay ) : ( int64_t ) ( s->weight * s->heuristic( ax, ay ) );
+    }
+    node->parent = from + 1;
+    return !open_add( grid, open, n, node->g + node->h );
+}
+
+/* Closes the best open node of one side and looks around it. 1: the search is over */
+static int advance( search * s, int options, int iam, int startX, int startY, int endX, int endY ) {
+    bgc_grid * grid = s->grid;
+    bgc_path_open * open = &grid->open[ iam == CELL_END ];
+    int dx = iam == CELL_START ? endX : startX, dy = iam == CELL_START ? endY : startY;
+
+    if ( !open->count ) return 1;
+
+    uint32_t n = open->level[ open->count - 1 ].first - 1;
+    open_remove( grid, open, open->count - 1, n );
+
+    int x = grid->nodes[ n ].x, y = grid->nodes[ n ].y;
+    int64_t g = grid->nodes[ n ].g;
+    grid->cell[ x + ( size_t ) y * grid->w ] |= CELL_CLOSED;
+
+    if ( check_neighbor( s, n, g, x, y - 1, dx, dy, iam ) ||
+         check_neighbor( s, n, g, x + 1, y, dx, dy, iam ) ||
+         check_neighbor( s, n, g, x, y + 1, dx, dy, iam ) ||
+         check_neighbor( s, n, g, x - 1, y, dx, dy, iam ) ) return 1;
+
+    if ( options & BGC_PF_DIAG )
+        if ( check_neighbor( s, n, g, x - 1, y - 1, startX, startY, iam ) ||
+             check_neighbor( s, n, g, x + 1, y - 1, startX, startY, iam ) ||
+             check_neighbor( s, n, g, x + 1, y + 1, startX, startY, iam ) ||
+             check_neighbor( s, n, g, x - 1, y + 1, startX, startY, iam ) ) return 1;
+
+    return 0;
+}
 
 /* --------------------------------------------------------------------------- */
 /* Bidirectional AStart finder                                                 */
@@ -349,70 +407,30 @@ int64_t * bgc_gfx_path_find_biastar( bgc_grid * grid, int startX, int startY, in
          endY   < 0 || endY   >= grid->h )
         return NULL;
 
-    bgc_node * startOpenList = NULL, * endOpenList = NULL,
-         * startNode = &grid->matrix[startX + startY * grid->w ],
-         * endNode = &grid->matrix[endX + endY * grid->w ],
-         * node,
-         * neighbor;
+    search s = { grid, weight <= 1 ? 1 : weight, heuristic, NULL };
+    uint32_t a, b;
 
-    double ng;
-
-    if ( weight <= 1 ) weight = 1;
-
-    resetGrid( grid );
-
-    // set the `g` and `f` value of the start node to be 0
-    // and push it into the start open list
-    startNode->g = 0;
-    startNode->f = 0;
-    startOpenList = node_add(startOpenList,startNode);
-    startNode->opened = BY_START;
-
-    // set the `g` and `f` value of the end node to be 0
-    // and push it into the open open list
-    endNode->g = 0;
-    endNode->f = 0;
-    endOpenList = node_add(endOpenList,endNode);
-    endNode->opened = BY_END;
-
-    // while both the open lists are not empty
-    while ( startOpenList && endOpenList ) {
-
-        // pop the position of start node which has the minimum `f` value.
-        node = startOpenList;
-        node->closed = 1;
-        startOpenList = node_remove( startOpenList, node );
-
-        checkNeighbor(grid,node,node->x,node->y-1,endX,endY,BY_START,BY_END,startOpenList);
-        checkNeighbor(grid,node,node->x+1,node->y,endX,endY,BY_START,BY_END,startOpenList);
-        checkNeighbor(grid,node,node->x,node->y+1,endX,endY,BY_START,BY_END,startOpenList);
-        checkNeighbor(grid,node,node->x-1,node->y,endX,endY,BY_START,BY_END,startOpenList);
-        if ( options & BGC_PF_DIAG ) {
-            checkNeighbor(grid,node,node->x-1,node->y-1,startX,startY,BY_START,BY_END,startOpenList);
-            checkNeighbor(grid,node,node->x+1,node->y-1,startX,startY,BY_START,BY_END,startOpenList);
-            checkNeighbor(grid,node,node->x+1,node->y+1,startX,startY,BY_START,BY_END,startOpenList);
-            checkNeighbor(grid,node,node->x-1,node->y+1,startX,startY,BY_START,BY_END,startOpenList);
+    if ( node_new( grid, startX, startY, &a ) ) {
+        grid->cell[ startX + ( size_t ) startY * grid->w ] |= CELL_START;
+        if ( startX == endX && startY == endY ) b = a;
+        else if ( !node_new( grid, endX, endY, &b ) ) {
+            nodes_release( grid );
+            return NULL;
         }
+        size_t end = endX + ( size_t ) endY * grid->w;
+        grid->cell[ end ] = ( grid->cell[ end ] & CELL_WALKABLE ) | CELL_END;
 
-        // pop the position of end node which has the minimum `f` value.
-        node = endOpenList;
-        node->closed = 1;
-        endOpenList = node_remove( endOpenList, node );
+        if ( open_add( grid, &grid->open[ 0 ], a, 0 ) && open_add( grid, &grid->open[ 1 ], b, 0 ) )
+            while ( grid->open[ 0 ].count && grid->open[ 1 ].count )
+                if ( advance( &s, options, CELL_START, startX, startY, endX, endY ) ||
+                     advance( &s, options, CELL_END, startX, startY, endX, endY ) ) break;
+    }
 
-        checkNeighbor(grid,node,node->x,node->y-1,startX,startY,BY_END,BY_START,endOpenList);
-        checkNeighbor(grid,node,node->x+1,node->y,startX,startY,BY_END,BY_START,endOpenList);
-        checkNeighbor(grid,node,node->x,node->y+1,startX,startY,BY_END,BY_START,endOpenList);
-        checkNeighbor(grid,node,node->x-1,node->y,startX,startY,BY_END,BY_START,endOpenList);
-        if ( options & BGC_PF_DIAG ) {
-            checkNeighbor(grid,node,node->x-1,node->y-1,startX,startY,BY_END,BY_START,endOpenList);
-            checkNeighbor(grid,node,node->x+1,node->y-1,startX,startY,BY_END,BY_START,endOpenList);
-            checkNeighbor(grid,node,node->x+1,node->y+1,startX,startY,BY_END,BY_START,endOpenList);
-            checkNeighbor(grid,node,node->x-1,node->y+1,startX,startY,BY_END,BY_START,endOpenList);
-        }
-    } // end while not open list empty
+    /* already there: a path of one point */
+    if ( s.results && startX == endX && startY == endY ) s.results[ 2 ] = s.results[ 3 ] = -1;
 
-    // fail to find the path
-    return NULL;
+    nodes_release( grid );
+    return s.results;
 }
 
 /* --------------------------------------------------------------------------- */

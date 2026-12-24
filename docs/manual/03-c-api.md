@@ -2383,28 +2383,25 @@ void bgc_gfx_scroll_region(int64_t n, bgc_region * r);
 | `bgc_gfx_scroll_draw` | Draws scroll `n` inside a clipping region |
 | `bgc_gfx_scroll_region` | Turns a region from the coordinates of scroll `n` into screen ones |
 
-`bgc_node` is a cell of the path search:
+`bgc_node` is a cell reached by the path search:
 
 ```c
 typedef struct _node {
+    int64_t g, h;
     int x, y;
-    int64_t f, g, h;
-    int walkable;
-    int opened;
-    int closed;
-    struct _node * parent;
-    struct _node * next, * prev;
+    uint32_t parent;
+    uint32_t next, prev;
 } bgc_node;
 ```
 
 | Field | Meaning |
 |---|---|
+| `g`, `h` | Cost from the start and estimated cost to the goal |
 | `x`, `y` | Cell |
-| `g`, `h`, `f` | Cost from the start, estimated cost to the goal and their sum |
-| `walkable` | Whether it can be crossed |
-| `opened`, `closed` | Marks of the search |
-| `parent` | Previous cell of the path |
-| `next`, `prev` | Neighbours in the pending list |
+| `parent` | Previous node of the path, plus 1 (0: none) |
+| `next`, `prev` | Neighbours in the pending list, plus 1 (0: none) |
+
+A program does not need these fields: it creates the grid with `bgc_gfx_path_new` and only passes it to the other functions.
 
 ## Shaders
 
