@@ -108,6 +108,25 @@ index b31c10c..f4ef4b7 100644
  }
  
  void
+diff --git a/src/library/program.h b/src/library/program.h
+index 5106309..19ca265 100644
+--- a/src/library/program.h
++++ b/src/library/program.h
+@@ -124,12 +124,12 @@ struct program_t {
+     
+     static std::pair< typename type::iterator, bool > find(const char * names,type & t,const char * key) {
+       auto tmp = std::equal_range(t.begin(),t.end(),key,lt(names));
+-      return std::make_pair(tmp.first,tmp.first != t.end());
++      return std::make_pair(tmp.first,tmp.first != tmp.second);   // end() is not "not found": the range is empty
+     }
+ 
+     static std::pair< typename type::const_iterator, bool > find(const char * names,const type & t,const char * key) {
+       auto tmp = std::equal_range(t.begin(),t.end(),key,lt(names));
+-      return std::make_pair(tmp.first,tmp.first != t.end());
++      return std::make_pair(tmp.first,tmp.first != tmp.second);   // end() is not "not found": the range is empty
+     }
+   };
+ 
 diff --git a/src/library/state.cc b/src/library/state.cc
 index 2c2bb15..a5ca713 100644
 --- a/src/library/state.cc
