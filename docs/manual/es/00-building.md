@@ -65,6 +65,8 @@ Qué necesita cada plataforma:
 | macOS (en un Mac) | Las herramientas de línea de órdenes de Xcode y `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
 | macOS (osxcross) | osxcross con el SDK 10.10 y los paquetes de MacPorts de SDL2, image, mixer, ogg, vorbis y theora |
 
+**PS4 y los archivos de Sony.** Un `.pkg` de PS4 lleva tres archivos que son de Sony: `sce_module/libc.prx`, `sce_module/libSceFios2.prx` y `sce_sys/about/right.sprx`. BGD3 no los incluye ni los distribuye: el paquete los toma de la instalación de OpenOrbis de quien compila (`$OPENORBIS/samples/piglet`). Sin ellos no hay un paquete que funcione, y obtenerlos y el uso que se haga de ellos son responsabilidad del usuario.
+
 Variables, solo para las *toolchains* que tengas (en `~/.profile`, con tus rutas):
 
 ```sh
