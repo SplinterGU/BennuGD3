@@ -21,6 +21,26 @@ index ec8b1d1..4d19f57 100644
     /* Use wpos_temp as position input from here on:
      */
     t->inputs[t->inputMapping[FRAG_ATTRIB_WPOS]] = ureg_src(wpos_temp);
+diff --git a/src/library/egl.c b/src/library/egl.c
+index 48baae1..f0d2a38 100644
+--- a/src/library/egl.c
++++ b/src/library/egl.c
+@@ -962,12 +962,15 @@ EGLAPI EGLBoolean eglSwapBuffers(EGLDisplay dpy,EGLSurface _surface)
+ 
+   if(surface -> double_buffered == EGL_BACK_BUFFER) {
+     assert(rsx_gcm_context != 0);
++    // without this the status stays "flipped" and the wait below returns at once: the CPU ran ahead of the screen
++    gcmResetFlipStatus();
+     int r = gcmSetFlip(rsx_gcm_context, surface -> buffer);
+     assert(r == 0);
+ 
+     // flush the command buffer:
+     rsx_flush(rsx_gcm_context);
+     gcmSetWaitFlip(rsx_gcm_context); // Prevent the RSX from continuing until the flip has finished.
++    rsx_flush(rsx_gcm_context);
+     surface -> buffer = !surface -> buffer;
+     (*current_rsxgl_ctx -> callback)(current_rsxgl_ctx,RSXEGL_POST_CPU_SWAP);
+ 
 diff --git a/src/library/framebuffer.cc b/src/library/framebuffer.cc
 index b31c10c..f4ef4b7 100644
 --- a/src/library/framebuffer.cc
