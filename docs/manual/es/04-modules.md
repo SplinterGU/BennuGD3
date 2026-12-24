@@ -74,6 +74,21 @@ Una *string* llega como un número: `string_get` da su texto y `string_discard` 
 
 Un `double` viaja dentro de un `int64_t`, sin convertir: para leer un argumento, `*(double *) &params[i]`, y para devolverlo, lo mismo con el resultado.
 
+Un `float` (letra `F`) ocupa solo 4 de los 8 bytes. Para leerlo o devolverlo se usa **siempre** la macro `_STACK_FPTR`, que elige los 4 bytes correctos en cada plataforma:
+
+```c
+#include "arrange.h"   /* en bgdapps/include, como bgddl.h */
+
+static int64_t mod_doble( INSTANCE * my, int64_t * params ) {
+    float x = *_STACK_FPTR( float, &params[0] );   /* leer un float */
+    int64_t r = 0;
+    *_STACK_FPTR( float, &r ) = x * 2.0f;          /* devolver un float */
+    return r;
+}
+```
+
+No usar `*(float *) &params[i]`: en PC funciona, pero en PlayStation 3 (*big endian*) lee los otros 4 bytes y el valor llega como 0. Vale lo mismo para cualquier valor de menos de 8 bytes leído con un puntero; convertir el número (`(int) params[i]`) sí es correcto en todas. Esto solo afecta al módulo para `bgd3i`: en el programa nativo, el manifiesto entrega cada argumento ya con su tipo de C.
+
 ### 3. El manifiesto para código nativo
 
 `libmod_hello.bgdn`:
@@ -172,7 +187,7 @@ Una directiva puede limitarse a unas plataformas: `@lib[unix] m`, `@libdir[!wind
 
 ### La vida del módulo
 
-Un módulo que necesite preparar o liberar algo pone el código C entre una de estas líneas y `@end`: `@init` (arranque del programa), `@fini` (final), `@oncreate` y `@ondestroy` (se crea o se destruye un proceso), `@onexec` (un proceso se ejecuta). `@hook prioridad expresión()` llama a una función una vez por *frame*.
+Un módulo que necesite preparar o liberar algo pone el código C entre una de estas líneas y `@end`: `@init` (arranque del programa), `@fini` (final), `@oncreate` y `@ondestroy` (se crea o se destruye un proceso), `@onexec` (un proceso se ejecuta). `@hook prioridad expresión()` llama a una función una vez por *frame*. Si el `@init` necesita que otro módulo ya esté inicializado, ver [Inicializar otro módulo antes](#inicializar-otro-módulo-antes).
 
 Los argumentos van de `$0` a `$99`. Una función que devuelve una *string* devuelve `bgdn_str_dup( texto )`. Una función del módulo sin línea en el manifiesto detiene la compilación, que muestra su nombre y su firma. Los programas nativos no tienen depurador.
 
@@ -205,6 +220,27 @@ static inline int64_t bgdn_vec2_hit( bgc_instance * proc ) {
 @end
 ```
 
+## Lo que puede usar una función del manifiesto
+
+El cuerpo de una función del `.bgdn` es código en C que se coloca en el programa generado. Para él están estas ayudas de
+`<bgdcore/native.h>`:
+
+| Ayuda | Para qué |
+|---|---|
+| `const char *bgdn_sg(const void *p)` | Un argumento `string` como cadena de C: `NULL` pasa a ser `""` |
+| `char *bgdn_str_dup(const char *a)` | La *string* que se devuelve, copiada de una cadena de C |
+| `char *bgdn_str_take(char *m)` | La *string* que se devuelve, a partir de memoria obtenida con `malloc` (que libera) |
+| `char *bgdn_strcat(const char *a, const char *b)` | Una *string* nueva, `a` seguida de `b` |
+| `int bgdn_strcmp(const char *a, const char *b)` | `strcmp` que acepta `NULL` |
+| `char *bgdn_itoa(int64_t n)`, `char *bgdn_utoa(uint64_t n)`, `char *bgdn_ftoa(double n)` | Un número como *string*, escrito como lo escribe BGDScript |
+| `char *bgdn_chr2str(int64_t c)` | La *string* de un carácter |
+| `char *bgdn_ptoa(int64_t p)`, `int64_t bgdn_atop(const char *s)` | Un puntero como 16 cifras hexadecimales, y al revés |
+| `bgdn_use(x)`, `bgdn_discard(x)` | Conservar una *string* que se guarda en algún sitio, y soltarla |
+| `void bgdn_fatal(const char *m)` | Termina el programa con un error de ejecución |
+| `double bgdn_dbl(int64_t b)`, `int64_t bgdn_bits(double d)` | Un `double` transportado en un entero de 64 bits |
+| `float bgdn_f(int64_t b)`, `int64_t bgdn_fb(float f)` | Un `float` transportado en un entero de 64 bits |
+| `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Tipos enteros para leer y escribir variables del programa, que pueden no estar alineadas |
+
 ## Con una biblioteca externa
 
 El ejemplo de `examples/24-user-module/` es un módulo que usa una biblioteca propia (`extlib/`). El manifiesto la añade con `@includedir extlib/include`, `@libdir extlib/lib` y `@lib mini`. Se compila desde esa carpeta:
@@ -225,3 +261,25 @@ $BIN/bgd3c vec2_demo.prg -o vec2_demo.dcb3 && $BIN/bgd3i vec2_demo.dcb3
 $BIN/bgd3c -t c --project project vec2_demo.prg
 cmake -S project -B project/build && cmake --build project/build && ./project/build/vec2_demo
 ```
+
+## Inicializar otro módulo antes
+
+Si la inicialización de un módulo necesita que otro ya esté inicializado, se lo pide al motor con `bgd_module_initialize` (en `bgdrtm.h`):
+
+```c
+void __bgdexport( libmod_hello, module_initialize )() {
+    bgd_module_initialize( "libmod_gfx" );   /* primero el video */
+    /* inicializacion propia */
+}
+```
+
+En el manifiesto se escribe igual, dentro de `@init`:
+
+```
+@init
+    bgd_module_initialize("libmod_gfx");
+@end
+```
+
+El módulo pedido se inicializa una sola vez, así que el orden de los `import` del programa deja de importar. Hay que declararlo además en `modules_dependency`: sin eso, el programa nativo no lo incluye y la traducción da error. La función devuelve -1 si el módulo no existe. Las finalizaciones se ejecutan en el orden inverso al de las inicializaciones.
+

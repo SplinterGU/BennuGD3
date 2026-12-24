@@ -89,7 +89,16 @@ BGDScript   int shader_get_language()          C   int bgc_gfx_shader_get_langua
             int shader_get_max_version()           int bgc_gfx_shader_get_max_version(void);
 ```
 
-El lenguaje es `SHADER_LANGUAGE_GLSL`, `SHADER_LANGUAGE_GLSLES` u otro `SHADER_LANGUAGE_*`; las versiones son números como 130 o 460.
+El lenguaje es una de las constantes de la tabla de abajo, normalmente `SHADER_LANGUAGE_GLSL` (BGDScript) / `BGC_SHADER_LANGUAGE_GLSL` (C) o `SHADER_LANGUAGE_GLSLES` (BGDScript) / `BGC_SHADER_LANGUAGE_GLSLES` (C); las versiones son números como 130 o 460.
+
+| BGDScript | C |
+|---|---|
+| `SHADER_LANGUAGE_NONE` | `BGC_SHADER_LANGUAGE_NONE` |
+| `SHADER_LANGUAGE_ARB_ASSEMBLY` | `BGC_SHADER_LANGUAGE_ARB_ASSEMBLY` |
+| `SHADER_LANGUAGE_GLSL` | `BGC_SHADER_LANGUAGE_GLSL` |
+| `SHADER_LANGUAGE_GLSLES` | `BGC_SHADER_LANGUAGE_GLSLES` |
+| `SHADER_LANGUAGE_HLSL` | `BGC_SHADER_LANGUAGE_HLSL` |
+| `SHADER_LANGUAGE_CG` | `BGC_SHADER_LANGUAGE_CG` |
 
 ```bgd
 int lang = shader_get_language();
@@ -113,7 +122,12 @@ BGDScript   pointer shader_create_params(int count)
             int shader_set_param(pointer params, int type, int location, pointer values,
                                  int matrices, int rows, int columns, int transpose)
             int shader_set_param(pointer params, int type, int location, int file, int graph, int image_unit)
-            int shader_get_param(pointer params, int location, int pointer type, ...)
+            int shader_get_param(pointer params, int location, int pointer type, pointer value)
+            int shader_get_param(pointer params, int location, int pointer type, int pointer count,
+                                 pointer pointer values)
+            int shader_get_param(pointer params, int location, int pointer type, pointer pointer values,
+                                 int pointer matrices, int pointer rows, int pointer columns,
+                                 int pointer transpose)
 C           bgc_shader_parameters *bgc_gfx_shader_create_parameters(int num_params);
             void bgc_gfx_shader_free_parameters(bgc_shader_parameters *params);
             int bgc_gfx_shader_getuniformlocation(bgc_shader *shader, const char *name);
@@ -124,7 +138,26 @@ C           bgc_shader_parameters *bgc_gfx_shader_create_parameters(int num_para
                                                int64_t code, int image_unit);
 ```
 
-Un juego de parámetros contiene `count` valores para los *uniforms* de un *shader*. `location` es lo que devuelve `shader_get_param_location`, -1 si no existe ese *uniform*. `type` es `UNIFORM_INT`, `UNIFORM_UINT`, `UNIFORM_FLOAT`, sus variantes `_ARRAY` y vectoriales (`UNIFORM_FLOAT2_ARRAY`, ...), `UNIFORM_MATRIX` o `SHADER_IMAGE`. `shader_set_param` devuelve 0, o -1 si el tipo no corresponde a la forma.
+Un juego de parámetros contiene `count` valores para los *uniforms* de un *shader*. `location` es lo que devuelve `shader_get_param_location`, -1 si no existe ese *uniform*. `type` es una de las constantes de la tabla de abajo. `shader_set_param` devuelve 0, o -1 si el tipo no corresponde a la forma.
+
+| BGDScript | C |
+|---|---|
+| `UNIFORM_INT` | `BGC_UNIFORM_INT` |
+| `UNIFORM_INT_ARRAY` | `BGC_UNIFORM_INT_ARRAY` |
+| `UNIFORM_INT2_ARRAY` | `BGC_UNIFORM_INT2_ARRAY` |
+| `UNIFORM_INT3_ARRAY` | `BGC_UNIFORM_INT3_ARRAY` |
+| `UNIFORM_INT4_ARRAY` | `BGC_UNIFORM_INT4_ARRAY` |
+| `UNIFORM_UINT` | `BGC_UNIFORM_UINT` |
+| `UNIFORM_UINT_ARRAY` | `BGC_UNIFORM_UINT_ARRAY` |
+| `UNIFORM_UINT2_ARRAY` | `BGC_UNIFORM_UINT2_ARRAY` |
+| `UNIFORM_UINT3_ARRAY` | `BGC_UNIFORM_UINT3_ARRAY` |
+| `UNIFORM_UINT4_ARRAY` | `BGC_UNIFORM_UINT4_ARRAY` |
+| `UNIFORM_FLOAT` | `BGC_UNIFORM_FLOAT` |
+| `UNIFORM_FLOAT_ARRAY` | `BGC_UNIFORM_FLOAT_ARRAY` |
+| `UNIFORM_FLOAT2_ARRAY` | `BGC_UNIFORM_FLOAT2_ARRAY` |
+| `UNIFORM_FLOAT3_ARRAY` | `BGC_UNIFORM_FLOAT3_ARRAY` |
+| `UNIFORM_FLOAT4_ARRAY` | `BGC_UNIFORM_FLOAT4_ARRAY` |
+| `UNIFORM_MATRIX` | `BGC_UNIFORM_MATRIX` |
 
 - Un `int` o un `float` sueltos se copian.
 - De los **vectores y matrices** se guarda la **dirección**: los valores se leen en cada dibujo, así que la memoria debe existir mientras los parámetros estén en uso.
@@ -168,10 +201,18 @@ C           los mismos nombres con el prefijo bgc_gfx_; bgc_media *bgc_gfx_media
 
 Reproduce vídeo **Ogg Theora** (`.ogv`), con sonido Vorbis. `media_load` devuelve `null` si no puede, y guarda en `graph` el código de un gráfico cuyo contenido es el *frame* actual: dáselo a un proceso para mostrar el vídeo. El vídeo empieza en pausa; `media_play` lo arranca y devuelve 0.
 
-- `media_get_status` es `MEDIA_STATUS_ERROR` (-1), `MEDIA_STATUS_STOPPED`, `MEDIA_STATUS_PLAYING`, `MEDIA_STATUS_PAUSED` o `MEDIA_STATUS_ENDED`.
+- `media_get_status` es una de las constantes de la tabla de abajo.
 - Los tiempos van en milisegundos.
 - El volumen va de 0 a 128. `media_set_volume` devuelve el anterior.
 - `media_unload` libera el vídeo y su gráfico.
+
+| BGDScript | C | Nota |
+|---|---|---|
+| `MEDIA_STATUS_ERROR` | `BGC_MEDIA_STATUS_ERROR` | -1 |
+| `MEDIA_STATUS_STOPPED` | `BGC_MEDIA_STATUS_STOPPED` |  |
+| `MEDIA_STATUS_PLAYING` | `BGC_MEDIA_STATUS_PLAYING` |  |
+| `MEDIA_STATUS_PAUSED` | `BGC_MEDIA_STATUS_PAUSED` |  |
+| `MEDIA_STATUS_ENDED` | `BGC_MEDIA_STATUS_ENDED` |  |
 
 ```bgd
 int vg;

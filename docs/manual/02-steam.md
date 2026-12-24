@@ -32,7 +32,7 @@ The Steam client must be running. While developing, a `steam_appid.txt` file wit
 
 Requests are answered later. Steam's answers are processed once per frame, so the program must keep running `frame`. In C, call `bgc_platform_pump` and run the frame hooks through the dispatcher (`bgc_run`), or draw frames with the graphics functions.
 
-In C the names are those of BGDScript with `bgc_` in front, except `bgc_steam_item_definition_count`, `..._id` and `..._property`. Functions that return a string return `""` when there is nothing.
+In C the names are those of BGDScript with `bgc_` in front, except `bgc_steam_item_definition_count`, `bgc_steam_item_definition_id` and `bgc_steam_item_definition_property`. Functions that return a string return `""` when there is nothing.
 
 Anyone can replace Valve's library, so what these functions answer can be forged: validate anything of value on a server.
 
@@ -205,15 +205,15 @@ BGDScript   int steam_poll_event()
 C           int64_t bgc_steam_poll_event(void);
 ```
 
-Returns the next pending answer, or `STEAM_EVENT_NONE` (0). Call it every frame until it returns 0: up to 32 answers wait to be read, and later ones are lost. In C the names begin with `BGC_`.
+Returns the next pending answer, or `STEAM_EVENT_NONE` (BGDScript) / `BGC_STEAM_EVENT_NONE` (C) (0). Call it every frame until it returns 0: up to 32 answers wait to be read, and later ones are lost. In C the names begin with `BGC_`.
 
-| Event | Meaning |
-|---|---|
-| `STEAM_EVENT_INVENTORY_OK`, `_FAIL` | The inventory was read, or not |
-| `STEAM_EVENT_PRICES_OK`, `_FAIL` | The prices arrived, or not |
-| `STEAM_EVENT_PURCHASE_OK` | The items bought are in the inventory |
-| `STEAM_EVENT_PURCHASE_CANCEL`, `_FAIL` | The player cancelled, or the order was refused |
-| `STEAM_EVENT_CONSUME_OK`, `_FAIL` | The items were consumed, or not |
+| Event (BGDScript) | C | Meaning |
+|---|---|---|
+| `STEAM_EVENT_INVENTORY_OK`, `STEAM_EVENT_INVENTORY_FAIL` | `BGC_STEAM_EVENT_INVENTORY_OK`, `BGC_STEAM_EVENT_INVENTORY_FAIL` | The inventory was read, or not |
+| `STEAM_EVENT_PRICES_OK`, `STEAM_EVENT_PRICES_FAIL` | `BGC_STEAM_EVENT_PRICES_OK`, `BGC_STEAM_EVENT_PRICES_FAIL` | The prices arrived, or not |
+| `STEAM_EVENT_PURCHASE_OK` | `BGC_STEAM_EVENT_PURCHASE_OK` | The items bought are in the inventory |
+| `STEAM_EVENT_PURCHASE_CANCEL`, `STEAM_EVENT_PURCHASE_FAIL` | `BGC_STEAM_EVENT_PURCHASE_CANCEL`, `BGC_STEAM_EVENT_PURCHASE_FAIL` | The player cancelled, or the order was refused |
+| `STEAM_EVENT_CONSUME_OK`, `STEAM_EVENT_CONSUME_FAIL` | `BGC_STEAM_EVENT_CONSUME_OK`, `BGC_STEAM_EVENT_CONSUME_FAIL` | The items were consumed, or not |
 
 ```bgd
 say(steam_poll_event() == STEAM_EVENT_NONE);    // 1

@@ -6,6 +6,7 @@
 | [1. The BGDScript language](01-language.md) | Syntax, types, expressions, control flow, processes, preprocessor |
 | 2. Reference by topic | One entry per function, with its BGDScript and C signatures: [processes](02-processes.md), [graphics](02-graphics.md), [screen and window](02-screen.md), [text and fonts](02-text.md), [drawing](02-draw.md), [collisions and paths](02-collision.md), [shaders and video](02-shaders-video.md), [input](02-input.md), [sound](02-sound.md), [network](02-net.md), [Steam](02-steam.md), [ads](02-ads.md), [in-app purchases](02-iap.md), [strings](02-strings.md), [mathematics](02-math.md), [memory, sorting and lists](02-memory.md), [files and directories](02-files.md), [time, output and system](02-system.md) |
 | [3. Programming in C](03-c.md) | Build a program, processes, differences from BGDScript |
+| [3. C library: the rest of the API](03-c-api.md) | Everything `libbgdcore` offers in C beyond the functions of part 2 |
 | [4. Tools and platforms](04-tools.md) | `bgd3c`, `bgd3i`, packaging, debugging, your own modules, interpreted or native |
 | [Modules of your own](04-modules.md) | Writing BGDScript functions in C |
 | [Appendices](05-appendices.md) | Constants, predefined variables, differences from BGD2 |

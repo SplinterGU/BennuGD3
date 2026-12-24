@@ -90,16 +90,16 @@ printf("%d %d %d\n", bgc_key_pressed(BGC_KEY_A), bgc_key_down(BGC_KEY_A), bgc_ke
 
 | Teclas | Constantes |
 |---|---|
-| Letras y dígitos | `_A` ... `_Z`, `_0` ... `_9` (también los dígitos del teclado numérico) |
-| Teclas de función | `_F1` ... `_F12` |
-| Flechas y edición | `_UP`, `_DOWN`, `_LEFT`, `_RIGHT`, `_HOME`, `_END`, `_PGUP`, `_PGDN`, `_INS`, `_DEL`, `_BACKSPACE`, `_TAB`, `_ENTER`, `_ESC`, `_SPACE` |
-| Modificadores | `_CONTROL`, `_ALT` (cualquier lado), `_L_CONTROL`, `_R_CONTROL`, `_L_ALT`, `_R_ALT`, `_L_SHIFT`, `_R_SHIFT`, `_CAPS_LOCK`, `_NUM_LOCK`, `_SCROLL_LOCK`, `_L_WINDOWS`, `_R_WINDOWS`, `_MENU` |
-| Puntuación | `_MINUS`, `_PLUS`, `_L_BRACKET`, `_R_BRACKET`, `_SEMICOLON`, `_APOSTROPHE`, `_WAVE`, `_BACKSLASH`, `_COMMA`, `_POINT`, `_SLASH`, `_LESS`, `_GREATER`, `_PRN_SCR` |
-| Teclado numérico | `_C_INS`, `_C_END`, `_C_DOWN`, `_C_PGDN`, `_C_LEFT`, `_C_CENTER`, `_C_RIGHT`, `_C_HOME`, `_C_UP`, `_C_PGUP` (del 0 al 9, en ese orden); `_C_DEL` (punto), `_C_ENTER`, `_C_BACKSLASH` (dividir), `_C_ASTERISK`, `_C_MINUS`, `_C_PLUS` |
+| Letras y dígitos | `_A` (BGDScript) / `BGC_KEY_A` (C), `_B` (BGDScript) / `BGC_KEY_B` (C), `_C` (BGDScript) / `BGC_KEY_C` (C), `_D` (BGDScript) / `BGC_KEY_D` (C), `_E` (BGDScript) / `BGC_KEY_E` (C), `_F` (BGDScript) / `BGC_KEY_F` (C), `_G` (BGDScript) / `BGC_KEY_G` (C), `_H` (BGDScript) / `BGC_KEY_H` (C), `_I` (BGDScript) / `BGC_KEY_I` (C), `_J` (BGDScript) / `BGC_KEY_J` (C), `_K` (BGDScript) / `BGC_KEY_K` (C), `_L` (BGDScript) / `BGC_KEY_L` (C), `_M` (BGDScript) / `BGC_KEY_M` (C), `_N` (BGDScript) / `BGC_KEY_N` (C), `_O` (BGDScript) / `BGC_KEY_O` (C), `_P` (BGDScript) / `BGC_KEY_P` (C), `_Q` (BGDScript) / `BGC_KEY_Q` (C), `_R` (BGDScript) / `BGC_KEY_R` (C), `_S` (BGDScript) / `BGC_KEY_S` (C), `_T` (BGDScript) / `BGC_KEY_T` (C), `_U` (BGDScript) / `BGC_KEY_U` (C), `_V` (BGDScript) / `BGC_KEY_V` (C), `_W` (BGDScript) / `BGC_KEY_W` (C), `_X` (BGDScript) / `BGC_KEY_X` (C), `_Y` (BGDScript) / `BGC_KEY_Y` (C), `_Z` (BGDScript) / `BGC_KEY_Z` (C), `_0` (BGDScript) / `BGC_KEY_0` (C), `_1` (BGDScript) / `BGC_KEY_1` (C), `_2` (BGDScript) / `BGC_KEY_2` (C), `_3` (BGDScript) / `BGC_KEY_3` (C), `_4` (BGDScript) / `BGC_KEY_4` (C), `_5` (BGDScript) / `BGC_KEY_5` (C), `_6` (BGDScript) / `BGC_KEY_6` (C), `_7` (BGDScript) / `BGC_KEY_7` (C), `_8` (BGDScript) / `BGC_KEY_8` (C), `_9` (BGDScript) / `BGC_KEY_9` (C) (también los dígitos del teclado numérico) |
+| Teclas de función | `_F1` (BGDScript) / `BGC_KEY_F1` (C) ... `_F12` (BGDScript) / `BGC_KEY_F12` (C) |
+| Flechas y edición | `_UP` (BGDScript) / `BGC_KEY_UP` (C), `_DOWN` (BGDScript) / `BGC_KEY_DOWN` (C), `_LEFT` (BGDScript) / `BGC_KEY_LEFT` (C), `_RIGHT` (BGDScript) / `BGC_KEY_RIGHT` (C), `_HOME` (BGDScript) / `BGC_KEY_HOME` (C), `_END` (BGDScript) / `BGC_KEY_END` (C), `_PGUP` (BGDScript) / `BGC_KEY_PGUP` (C), `_PGDN` (BGDScript) / `BGC_KEY_PGDN` (C), `_INS` (BGDScript) / `BGC_KEY_INS` (C), `_DEL` (BGDScript) / `BGC_KEY_DEL` (C), `_BACKSPACE` (BGDScript) / `BGC_KEY_BACKSPACE` (C), `_TAB` (BGDScript) / `BGC_KEY_TAB` (C), `_ENTER` (BGDScript) / `BGC_KEY_ENTER` (C), `_ESC` (BGDScript) / `BGC_KEY_ESC` (C), `_SPACE` (BGDScript) / `BGC_KEY_SPACE` (C) |
+| Modificadores | `_CONTROL` (BGDScript) / `BGC_KEY_CONTROL` (C), `_ALT` (BGDScript) / `BGC_KEY_ALT` (C) (cualquier lado), `_L_CONTROL` (BGDScript) / `BGC_KEY_L_CONTROL` (C), `_R_CONTROL` (BGDScript) / `BGC_KEY_R_CONTROL` (C), `_L_ALT` (BGDScript) / `BGC_KEY_L_ALT` (C), `_R_ALT` (BGDScript) / `BGC_KEY_R_ALT` (C), `_L_SHIFT` (BGDScript) / `BGC_KEY_L_SHIFT` (C), `_R_SHIFT` (BGDScript) / `BGC_KEY_R_SHIFT` (C), `_CAPS_LOCK` (BGDScript) / `BGC_KEY_CAPS_LOCK` (C), `_NUM_LOCK` (BGDScript) / `BGC_KEY_NUM_LOCK` (C), `_SCROLL_LOCK` (BGDScript) / `BGC_KEY_SCROLL_LOCK` (C), `_L_WINDOWS` (BGDScript) / `BGC_KEY_L_WINDOWS` (C), `_R_WINDOWS` (BGDScript) / `BGC_KEY_R_WINDOWS` (C), `_MENU` (BGDScript) / `BGC_KEY_MENU` (C) |
+| Puntuación | `_MINUS` (BGDScript) / `BGC_KEY_MINUS` (C), `_PLUS` (BGDScript) / `BGC_KEY_PLUS` (C), `_L_BRACKET` (BGDScript) / `BGC_KEY_L_BRACKET` (C), `_R_BRACKET` (BGDScript) / `BGC_KEY_R_BRACKET` (C), `_SEMICOLON` (BGDScript) / `BGC_KEY_SEMICOLON` (C), `_APOSTROPHE` (BGDScript) / `BGC_KEY_APOSTROPHE` (C), `_WAVE` (BGDScript) / `BGC_KEY_WAVE` (C), `_BACKSLASH` (BGDScript) / `BGC_KEY_BACKSLASH` (C), `_COMMA` (BGDScript) / `BGC_KEY_COMMA` (C), `_POINT` (BGDScript) / `BGC_KEY_POINT` (C), `_SLASH` (BGDScript) / `BGC_KEY_SLASH` (C), `_LESS` (BGDScript) / `BGC_KEY_LESS` (C), `_GREATER` (BGDScript) / `BGC_KEY_GREATER` (C), `_PRN_SCR` (BGDScript) / `BGC_KEY_PRN_SCR` (C) |
+| Teclado numérico | `_C_INS` (BGDScript) / `BGC_KEY_C_INS` (C), `_C_END` (BGDScript) / `BGC_KEY_C_END` (C), `_C_DOWN` (BGDScript) / `BGC_KEY_C_DOWN` (C), `_C_PGDN` (BGDScript) / `BGC_KEY_C_PGDN` (C), `_C_LEFT` (BGDScript) / `BGC_KEY_C_LEFT` (C), `_C_CENTER` (BGDScript) / `BGC_KEY_C_CENTER` (C), `_C_RIGHT` (BGDScript) / `BGC_KEY_C_RIGHT` (C), `_C_HOME` (BGDScript) / `BGC_KEY_C_HOME` (C), `_C_UP` (BGDScript) / `BGC_KEY_C_UP` (C), `_C_PGUP` (BGDScript) / `BGC_KEY_C_PGUP` (C) (del 0 al 9, en ese orden); `_C_DEL` (BGDScript) / `BGC_KEY_C_DEL` (C) (punto), `_C_ENTER` (BGDScript) / `BGC_KEY_C_ENTER` (C), `_C_BACKSLASH` (BGDScript) / `BGC_KEY_C_BACKSLASH` (C) (dividir), `_C_ASTERISK` (BGDScript) / `BGC_KEY_C_ASTERISK` (C), `_C_MINUS` (BGDScript) / `BGC_KEY_C_MINUS` (C), `_C_PLUS` (BGDScript) / `BGC_KEY_C_PLUS` (C) |
 
-El teclado numérico tiene sus propios códigos: `_1`, `_UP`, `_ENTER`... no responden a él, diga lo que diga Bloq Num. `_EQUALS` **no** es la tecla `=`: responde al `+` del teclado numérico, igual que `_C_PLUS`. Las teclas son posiciones físicas, con el nombre de la distribución de EE. UU.: `_PLUS` es la segunda tecla a la derecha del `0` (allí `=`, otro carácter en otras distribuciones). `_ASTERISK` nunca se pulsa.
+El teclado numérico tiene sus propios códigos: `_1` (BGDScript) / `BGC_KEY_1` (C), `_UP` (BGDScript) / `BGC_KEY_UP` (C), `_ENTER` (BGDScript) / `BGC_KEY_ENTER` (C)... no responden a él, diga lo que diga Bloq Num. `_EQUALS` (BGDScript) / `BGC_KEY_EQUALS` (C) **no** es la tecla `=`: responde al `+` del teclado numérico, igual que `_C_PLUS` (BGDScript) / `BGC_KEY_C_PLUS` (C). Las teclas son posiciones físicas, con el nombre de la distribución de EE. UU.: `_PLUS` (BGDScript) / `BGC_KEY_PLUS` (C) es la segunda tecla a la derecha del `0` (allí `=`, otro carácter en otras distribuciones). `_ASTERISK` (BGDScript) / `BGC_KEY_ASTERISK` (C) nunca se pulsa.
 
-En Android el botón de retroceso es `_ESC`.
+En Android el botón de retroceso es `_ESC` (BGDScript) / `BGC_KEY_ESC` (C).
 
 ## keyboard
 
@@ -112,7 +112,7 @@ C           bgc_input_get_state()->keyboard.scancode, .ascii, .shift_status
 |---|---|
 | `scan_code` | Código de la tecla recién pulsada, mientras se mantiene; 0 si no hay |
 | `ascii` | Carácter de esa tecla, según la distribución y Mayús |
-| `shift_status` | Modificadores ahora: `STAT_SHIFT`, `STAT_CTRL`, `STAT_ALT`, `STAT_LSHIFT`, `STAT_RSHIFT`, `STAT_LCTRL`, `STAT_RCTRL`, `STAT_LALT`, `STAT_RALT`, `STAT_NUM`, `STAT_CAPS` (en C, `BGC_KSTAT_...`) |
+| `shift_status` | Modificadores ahora: `STAT_SHIFT` (BGDScript) / `BGC_KSTAT_SHIFT` (C), `STAT_CTRL` (BGDScript) / `BGC_KSTAT_CTRL` (C), `STAT_ALT` (BGDScript) / `BGC_KSTAT_ALT` (C), `STAT_LSHIFT` (BGDScript) / `BGC_KSTAT_LSHIFT` (C), `STAT_RSHIFT` (BGDScript) / `BGC_KSTAT_RSHIFT` (C), `STAT_LCTRL` (BGDScript) / `BGC_KSTAT_LCTRL` (C), `STAT_RCTRL` (BGDScript) / `BGC_KSTAT_RCTRL` (C), `STAT_LALT` (BGDScript) / `BGC_KSTAT_LALT` (C), `STAT_RALT` (BGDScript) / `BGC_KSTAT_RALT` (C), `STAT_NUM` (BGDScript) / `BGC_KSTAT_NUM` (C), `STAT_CAPS` (BGDScript) / `BGC_KSTAT_CAPS` (C) (en C, `BGC_KSTAT_...`) |
 
 Las teclas pulsadas en el mismo *frame* se entregan una por *frame*, así que no se pierde lo tecleado. `ascii` cubre los caracteres del 32 al 126; las demás letras dan 0, y las teclas sin carácter dan el código de tecla de SDL (Enter 13, Escape 27, las flechas por encima de 1073741824).
 
@@ -129,7 +129,8 @@ printf("%d %d\n", (int)st->keyboard.scancode, (int)st->keyboard.ascii);    // 0 
 
 ```
 BGDScript   mouse.x, mouse.y, mouse.left, ...
-C           bgc_input_get_state()->mouse.x, .y, .left, ...
+C           bgc_input_get_state()->mouse.x, bgc_input_get_state()->mouse.y,
+            bgc_input_get_state()->mouse.left, ...
 ```
 
 | Campo | Contenido |
@@ -249,9 +250,42 @@ C           int64_t bgc_joy_get_ball(int64_t ball, int64_t *dx, int64_t *dy);
 Un botón o un eje se indica de una de dos formas:
 
 - **Por número**, desde 0, según lo informa el dispositivo. Cambia entre modelos.
-- **Por nombre**, el mismo en todos los mandos conocidos: `JOY_BUTTON_A`, `_B`, `_X`, `_Y`, `_BACK`, `_GUIDE`, `_START`, `_LEFTSTICK`, `_RIGHTSTICK`, `_LEFTSHOULDER`, `_RIGHTSHOULDER`, `_DPAD_UP`, `_DPAD_DOWN`, `_DPAD_LEFT`, `_DPAD_RIGHT`, `_MISC1`, `_PADDLE1` ... `_PADDLE4`, `_TOUCHPAD`; `JOY_AXIS_LEFTX`, `_LEFTY`, `_RIGHTX`, `_RIGHTY`, `_TRIGGERLEFT`, `_TRIGGERRIGHT`. En C los nombres empiezan por `BGC_`. La correspondencia es la de SDL; un mando que SDL no conoce no tiene nombres.
+- **Por nombre**, el mismo en todos los mandos conocidos. Sus botones y sus ejes son los de las dos tablas de abajo. La correspondencia es la de SDL; un mando que SDL no conoce no tiene nombres.
 
-Un botón da 0 o 1. Un eje va de -32768 a 32767 (izquierda y arriba son negativos) y un gatillo de 0 a 32767. Un *hat* da `JOY_HAT_CENTERED` (0) o una combinación de `JOY_HAT_UP`, `_RIGHT`, `_DOWN`, `_LEFT`. `joy_getball` da el movimiento de un *trackball* y devuelve 0, o -1 si no hay tal bola.
+| BGDScript | C |
+|---|---|
+| `JOY_BUTTON_A` | `BGC_JOY_BUTTON_A` |
+| `JOY_BUTTON_B` | `BGC_JOY_BUTTON_B` |
+| `JOY_BUTTON_X` | `BGC_JOY_BUTTON_X` |
+| `JOY_BUTTON_Y` | `BGC_JOY_BUTTON_Y` |
+| `JOY_BUTTON_BACK` | `BGC_JOY_BUTTON_BACK` |
+| `JOY_BUTTON_GUIDE` | `BGC_JOY_BUTTON_GUIDE` |
+| `JOY_BUTTON_START` | `BGC_JOY_BUTTON_START` |
+| `JOY_BUTTON_LEFTSTICK` | `BGC_JOY_BUTTON_LEFTSTICK` |
+| `JOY_BUTTON_RIGHTSTICK` | `BGC_JOY_BUTTON_RIGHTSTICK` |
+| `JOY_BUTTON_LEFTSHOULDER` | `BGC_JOY_BUTTON_LEFTSHOULDER` |
+| `JOY_BUTTON_RIGHTSHOULDER` | `BGC_JOY_BUTTON_RIGHTSHOULDER` |
+| `JOY_BUTTON_DPAD_UP` | `BGC_JOY_BUTTON_DPAD_UP` |
+| `JOY_BUTTON_DPAD_DOWN` | `BGC_JOY_BUTTON_DPAD_DOWN` |
+| `JOY_BUTTON_DPAD_LEFT` | `BGC_JOY_BUTTON_DPAD_LEFT` |
+| `JOY_BUTTON_DPAD_RIGHT` | `BGC_JOY_BUTTON_DPAD_RIGHT` |
+| `JOY_BUTTON_MISC1` | `BGC_JOY_BUTTON_MISC1` |
+| `JOY_BUTTON_PADDLE1` | `BGC_JOY_BUTTON_PADDLE1` |
+| `JOY_BUTTON_PADDLE2` | `BGC_JOY_BUTTON_PADDLE2` |
+| `JOY_BUTTON_PADDLE3` | `BGC_JOY_BUTTON_PADDLE3` |
+| `JOY_BUTTON_PADDLE4` | `BGC_JOY_BUTTON_PADDLE4` |
+| `JOY_BUTTON_TOUCHPAD` | `BGC_JOY_BUTTON_TOUCHPAD` |
+
+| BGDScript | C |
+|---|---|
+| `JOY_AXIS_LEFTX` | `BGC_JOY_AXIS_LEFTX` |
+| `JOY_AXIS_LEFTY` | `BGC_JOY_AXIS_LEFTY` |
+| `JOY_AXIS_RIGHTX` | `BGC_JOY_AXIS_RIGHTX` |
+| `JOY_AXIS_RIGHTY` | `BGC_JOY_AXIS_RIGHTY` |
+| `JOY_AXIS_TRIGGERLEFT` | `BGC_JOY_AXIS_TRIGGERLEFT` |
+| `JOY_AXIS_TRIGGERRIGHT` | `BGC_JOY_AXIS_TRIGGERRIGHT` |
+
+Un botón da 0 o 1. Un eje va de -32768 a 32767 (izquierda y arriba son negativos) y un gatillo de 0 a 32767. Un *hat* da `JOY_HAT_CENTERED` (BGDScript) / `BGC_JOY_HAT_CENTERED` (C) (0) o una combinación de `JOY_HAT_UP` (BGDScript) / `BGC_JOY_HAT_UP` (C), `JOY_HAT_RIGHT` (BGDScript) / `BGC_JOY_HAT_RIGHT` (C), `JOY_HAT_DOWN` (BGDScript) / `BGC_JOY_HAT_DOWN` (C), `JOY_HAT_LEFT` (BGDScript) / `BGC_JOY_HAT_LEFT` (C). `joy_getball` da el movimiento de un *trackball* y devuelve 0, o -1 si no hay tal bola.
 
 ```bgd
 joy_select(15);                                           // ahí no hay ningún mando
@@ -272,16 +306,16 @@ BGDScript   int joy_query(int what)
 C           int64_t bgc_joy_query_specific(int64_t joy, int64_t what, int64_t element);
 ```
 
-| `what` (en C, `BGC_...`) | Resultado |
-|---|---|
-| `JOY_QUERY_FIRST_ATTACHED` | Número del primer mando, o -1. La única para `joy_query(what)` |
-| `JOY_QUERY_ATTACHED` | 1 si está conectado |
-| `JOY_QUERY_HAS_RUMBLE`, `_HAS_RUMBLE_TRIGGERS`, `_HAS_LED` | 1 si lo tiene |
-| `JOY_QUERY_TYPE` | `JOY_TYPE_GAMECONTROLLER`, `_WHEEL`, `_ARCADE_STICK`, `_FLIGHT_STICK`, `_DANCE_PAD`, `_GUITAR`, `_DRUM_KIT`, `_ARCADE_PAD`, `_THROTTLE`, `_UNKNOWN` |
-| `JOY_QUERY_POWERLEVEL` | `JOY_POWER_EMPTY`, `_LOW`, `_MEDIUM`, `_FULL`, `_WIRED`, `_UNKNOWN` |
-| `JOY_QUERY_HAS`, `_HAS_BUTTON`, `_HAS_AXIS` | 1 si tiene el botón o el eje `element` |
-| Un `JOY_BUTTON_...` o `JOY_AXIS_...` | Su valor, como `joy_getbutton` y `joy_getaxis` |
-| `JOY_QUERY_NAME` | En C, un `const char *` convertido a entero. En BGDScript usa `joy_name` |
+| `what` (BGDScript) | C | Resultado |
+|---|---|---|
+| `JOY_QUERY_FIRST_ATTACHED` | `BGC_JOY_QUERY_FIRST_ATTACHED` | Número del primer mando, o -1. La única para `joy_query(what)` |
+| `JOY_QUERY_ATTACHED` | `BGC_JOY_QUERY_ATTACHED` | 1 si está conectado |
+| `JOY_QUERY_HAS_RUMBLE`, `JOY_QUERY_HAS_RUMBLE_TRIGGERS`, `JOY_QUERY_HAS_LED` | `BGC_JOY_QUERY_HAS_RUMBLE`, `BGC_JOY_QUERY_HAS_RUMBLE_TRIGGERS`, `BGC_JOY_QUERY_HAS_LED` | 1 si lo tiene |
+| `JOY_QUERY_TYPE` | `BGC_JOY_QUERY_TYPE` | `JOY_TYPE_GAMECONTROLLER` (BGDScript) / `BGC_JOY_TYPE_GAMECONTROLLER` (C), `JOY_TYPE_WHEEL` (BGDScript) / `BGC_JOY_TYPE_WHEEL` (C), `JOY_TYPE_ARCADE_STICK` (BGDScript) / `BGC_JOY_TYPE_ARCADE_STICK` (C), `JOY_TYPE_FLIGHT_STICK` (BGDScript) / `BGC_JOY_TYPE_FLIGHT_STICK` (C), `JOY_TYPE_DANCE_PAD` (BGDScript) / `BGC_JOY_TYPE_DANCE_PAD` (C), `JOY_TYPE_GUITAR` (BGDScript) / `BGC_JOY_TYPE_GUITAR` (C), `JOY_TYPE_DRUM_KIT` (BGDScript) / `BGC_JOY_TYPE_DRUM_KIT` (C), `JOY_TYPE_ARCADE_PAD` (BGDScript) / `BGC_JOY_TYPE_ARCADE_PAD` (C), `JOY_TYPE_THROTTLE` (BGDScript) / `BGC_JOY_TYPE_THROTTLE` (C), `JOY_TYPE_UNKNOWN` (BGDScript) / `BGC_JOY_TYPE_UNKNOWN` (C) |
+| `JOY_QUERY_POWERLEVEL` | `BGC_JOY_QUERY_POWERLEVEL` | `JOY_POWER_EMPTY` (BGDScript) / `BGC_JOY_POWER_EMPTY` (C), `JOY_POWER_LOW` (BGDScript) / `BGC_JOY_POWER_LOW` (C), `JOY_POWER_MEDIUM` (BGDScript) / `BGC_JOY_POWER_MEDIUM` (C), `JOY_POWER_FULL` (BGDScript) / `BGC_JOY_POWER_FULL` (C), `JOY_POWER_WIRED` (BGDScript) / `BGC_JOY_POWER_WIRED` (C), `JOY_POWER_UNKNOWN` (BGDScript) / `BGC_JOY_POWER_UNKNOWN` (C) |
+| `JOY_QUERY_HAS`, `JOY_QUERY_HAS_BUTTON`, `JOY_QUERY_HAS_AXIS` | `BGC_JOY_QUERY_HAS`, `BGC_JOY_QUERY_HAS_BUTTON`, `BGC_JOY_QUERY_HAS_AXIS` | 1 si tiene el botón o el eje `element` |
+| Un `JOY_BUTTON_...` o `JOY_AXIS_...` | | Su valor, como `joy_getbutton` y `joy_getaxis` |
+| `JOY_QUERY_NAME` | `BGC_JOY_QUERY_NAME` | En C, un `const char *` convertido a entero. En BGDScript usa `joy_name` |
 
 ```bgd
 say(joy_query(15, JOY_QUERY_HAS_RUMBLE));                 // 0
@@ -297,6 +331,8 @@ printf("%d\n", (int)bgc_joy_query_specific(15, BGC_JOY_QUERY_HAS_RUMBLE, 0));   
 BGDScript   int joy_set(int joy, JOY_SET_RUMBLE, int low, int high, int ms)
             int joy_set(int joy, JOY_SET_RUMBLE_TRIGGERS, int left, int right, int ms)
             int joy_set(int joy, JOY_SET_LED, int red, int green, int blue)
+            int joy_set(int joy, int what, int a, int b)
+            int joy_set(int joy, int what, int a, int b, int c)
 C           int64_t bgc_joy_set_specific(int64_t joy, int64_t what, int64_t arg1, int64_t arg2, int64_t arg3);
 ```
 
@@ -318,7 +354,8 @@ BGDScript   int joy_getaccel(float pointer x, float pointer y, float pointer z)
 C           int64_t bgc_joy_get_accel(float *x, float *y, float *z);
             int64_t bgc_joy_get_accel_specific(int64_t joy, float *x, float *y, float *z);
 
-BGDScript   int joy_getgyro(...)                        las mismas formas
+BGDScript   int joy_getgyro(float pointer x, float pointer y, float pointer z)
+            int joy_getgyro(int joy, float pointer x, float pointer y, float pointer z)
 C           int64_t bgc_joy_get_gyro(...);              bgc_joy_get_gyro_specific(...);
 ```
 
@@ -360,7 +397,17 @@ BGDScript   sensors[i].active, .type, .instance_id, .name, .values[j]        i d
 C           bgc_sensor_data *bgc_input_sensors(void);
 ```
 
-Los sensores del dispositivo (un teléfono, una consola), que se buscan al arrancar el programa. `type` es `SENSOR_ACCEL`, `SENSOR_GYRO`, `SENSOR_ACCEL_L`, `SENSOR_GYRO_L`, `SENSOR_ACCEL_R`, `SENSOR_GYRO_R` o `SENSOR_UNKNOWN`, y `values` son las últimas lecturas. Un ordenador normalmente no tiene ninguno. Los sensores de un mando se leen con [`joy_getaccel`](#joy_getaccel-joy_getgyro).
+Los sensores del dispositivo (un teléfono, una consola), que se buscan al arrancar el programa. `type` es una de las constantes de la tabla de abajo, y `values` son las últimas lecturas. Un ordenador normalmente no tiene ninguno. Los sensores de un mando se leen con [`joy_getaccel`](#joy_getaccel-joy_getgyro).
+
+| BGDScript | C |
+|---|---|
+| `SENSOR_ACCEL` | `BGC_SENSOR_ACCEL` |
+| `SENSOR_GYRO` | `BGC_SENSOR_GYRO` |
+| `SENSOR_ACCEL_L` | `BGC_SENSOR_ACCEL_L` |
+| `SENSOR_GYRO_L` | `BGC_SENSOR_GYRO_L` |
+| `SENSOR_ACCEL_R` | `BGC_SENSOR_ACCEL_R` |
+| `SENSOR_GYRO_R` | `BGC_SENSOR_GYRO_R` |
+| `SENSOR_UNKNOWN` | `BGC_SENSOR_UNKNOWN` |
 
 ```bgd
 int i, n = 0;

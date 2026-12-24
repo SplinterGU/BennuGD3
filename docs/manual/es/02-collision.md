@@ -40,7 +40,7 @@ Cada llamada devuelve el **siguiente**, así que un `while` los recorre todos; d
 
 Solo colisionan los procesos con el mismo `ctype`, en ejecución o congelados. `collision_info` tiene los datos de la última encontrada: `collided_id`, `collider_cbox` y `collided_cbox` (códigos de caja, -1 para la virtual) y `penetration_x`, `penetration_y`, cuánto se solapan; mover al que llama esos valores los separa.
 
-Si el gráfico no tiene cajas de colisión se usa una **caja virtual**: `cshape` (`SHAPE_BOX` o `SHAPE_CIRCLE`) y `cbox`, por defecto el gráfico entero.
+Si el gráfico no tiene cajas de colisión se usa una **caja virtual**: `cshape` (`SHAPE_BOX` (BGDScript) / `BGC_SHAPE_BOX` (C) o `SHAPE_CIRCLE` (BGDScript) / `BGC_SHAPE_CIRCLE` (C)) y `cbox`, por defecto el gráfico entero.
 
 ```bgd
 graph = map_new(16, 16, B_CLEAR);
@@ -71,9 +71,12 @@ BGDScript   int box_set(int file, int graph, int code, int shape, int x, int y, 
             int box_set(int code, int shape, int x, int y, int width, int height)
             int box_get(int file, int graph, int code, int pointer shape, int pointer x, int pointer y,
                         int pointer width, int pointer height)
-            int box_get(int code, int pointer shape, ...)
-            int box_get_by_pos(int file, int graph, int pos, int pointer code, int pointer shape, ...)
-            int box_get_by_pos(int pos, int pointer code, ...)
+            int box_get(int code, int pointer shape, int pointer x, int pointer y, int pointer width,
+                        int pointer height)
+            int box_get_by_pos(int file, int graph, int pos, int pointer code, int pointer shape,
+                               int pointer x, int pointer y, int pointer width, int pointer height)
+            int box_get_by_pos(int pos, int pointer code, int pointer shape, int pointer x, int pointer y,
+                               int pointer width, int pointer height)
             int box_remove(int file, int graph, int code)
             int box_remove(int code)
 C           void bgc_gfx_bitmap_set_cbox(bgc_graph *map, int64_t code, int64_t shape, int64_t x, int64_t y,
@@ -85,8 +88,17 @@ C           void bgc_gfx_bitmap_set_cbox(bgc_graph *map, int64_t code, int64_t s
 
 Un gráfico puede tener varias cajas, cada una con un `code` que elige el programa. Las formas cortas usan el gráfico del que llama.
 
-- Con `SHAPE_BOX`, (x, y) es la esquina superior izquierda dentro del gráfico. Un ancho o alto de 0 es el del gráfico.
-- Con `SHAPE_CIRCLE`, (x, y) es el centro y `width` el radio, o uno de `GRAPH_SIZE`, `GRAPH_WIDTH`, `GRAPH_HEIGHT`, `GRAPH_MIN_SIZE`, `GRAPH_MAX_SIZE`, `GRAPH_AVERAGE_SIZE`; `height` no se usa.
+- Con `SHAPE_BOX` (BGDScript) / `BGC_SHAPE_BOX` (C), (x, y) es la esquina superior izquierda dentro del gráfico. Un ancho o alto de 0 es el del gráfico.
+- Con `SHAPE_CIRCLE` (BGDScript) / `BGC_SHAPE_CIRCLE` (C), (x, y) es el centro y `width` el radio, o una de las constantes de la tabla de abajo; `height` no se usa.
+
+| BGDScript | C |
+|---|---|
+| `GRAPH_SIZE` | `BGC_BITMAP_CB_CIRCLE_GRAPH_SIZE` |
+| `GRAPH_WIDTH` | `BGC_BITMAP_CB_CIRCLE_GRAPH_WIDTH` |
+| `GRAPH_HEIGHT` | `BGC_BITMAP_CB_CIRCLE_GRAPH_HEIGHT` |
+| `GRAPH_MIN_SIZE` | `BGC_BITMAP_CB_CIRCLE_GRAPH_MIN_SIZE` |
+| `GRAPH_MAX_SIZE` | `BGC_BITMAP_CB_CIRCLE_GRAPH_MAX_SIZE` |
+| `GRAPH_AVERAGE_SIZE` | `BGC_BITMAP_CB_CIRCLE_GRAPH_AVERAGE_SIZE` |
 
 `box_get_by_pos` recorre las cajas, con `pos` desde 0. Las funciones `get` devuelven 1 si la caja existe y 0 si no.
 
@@ -206,7 +218,7 @@ C           bgc_grid *bgc_gfx_path_new(bgc_graph *gr);
 
 `path_new` crea una rejilla a partir de un mapa, una celda por píxel: los píxeles negros o transparentes se pueden recorrer; los demás son muros. Es una copia, así que los cambios posteriores en el mapa no se ven.
 
-`path_find` devuelve las celdas desde (x0, y0) hasta (x1, y1), en parejas x, y terminadas en -1, -1, o `null` si no hay camino. `options` es 0 o `PF_DIAG` para permitir diagonales. `heuristic` es `PF_MANHATTAN` (la predeterminada), `PF_EUCLIDEAN`, `PF_OCTILE` o `PF_CHEBYSHEV`, y un `weight` mayor que 1 busca más rápido un camino que quizá no sea el más corto. Libera cada resultado con `path_free_results`.
+`path_find` devuelve las celdas desde (x0, y0) hasta (x1, y1), en parejas x, y terminadas en -1, -1, o `null` si no hay camino. `options` es 0 o `PF_DIAG` (BGDScript) / `BGC_PF_DIAG` (C) para permitir diagonales. `heuristic` es `PF_MANHATTAN` (BGDScript) / `BGC_PF_MANHATTAN` (C) (la predeterminada), `PF_EUCLIDEAN` (BGDScript) / `BGC_PF_EUCLIDEAN` (C), `PF_OCTILE` (BGDScript) / `BGC_PF_OCTILE` (C) o `PF_CHEBYSHEV` (BGDScript) / `BGC_PF_CHEBYSHEV` (C), y un `weight` mayor que 1 busca más rápido un camino que quizá no sea el más corto. Libera cada resultado con `path_free_results`.
 
 ```bgd
 int m = map_new(10, 5, B_CLEAR);

@@ -20,7 +20,19 @@ En BGDScript estas funciones vienen de `libmod_gfx`; en C, de `<bgdcore/bgdcore.
 
 Las **fuentes** son números. La fuente 0 es la del sistema, siempre disponible.
 
-La **alineación** dice qué punto del texto queda en (x, y): `ALIGN_TOP_LEFT`, `ALIGN_TOP`, `ALIGN_TOP_RIGHT`, `ALIGN_CENTER_LEFT`, `ALIGN_CENTER`, `ALIGN_CENTER_RIGHT`, `ALIGN_BOTTOM_LEFT`, `ALIGN_BOTTOM`, `ALIGN_BOTTOM_RIGHT`. En C empiezan por `BGC_`.
+La **alineación** dice qué punto del texto queda en (x, y). Es una de las constantes de la tabla de abajo. En C empiezan por `BGC_`.
+
+| BGDScript | C |
+|---|---|
+| `ALIGN_TOP_LEFT` | `BGC_ALIGN_TOP_LEFT` |
+| `ALIGN_TOP` | `BGC_ALIGN_TOP` |
+| `ALIGN_TOP_RIGHT` | `BGC_ALIGN_TOP_RIGHT` |
+| `ALIGN_CENTER_LEFT` | `BGC_ALIGN_CENTER_LEFT` |
+| `ALIGN_CENTER` | `BGC_ALIGN_CENTER` |
+| `ALIGN_CENTER_RIGHT` | `BGC_ALIGN_CENTER_RIGHT` |
+| `ALIGN_BOTTOM_LEFT` | `BGC_ALIGN_BOTTOM_LEFT` |
+| `ALIGN_BOTTOM` | `BGC_ALIGN_BOTTOM` |
+| `ALIGN_BOTTOM_RIGHT` | `BGC_ALIGN_BOTTOM_RIGHT` |
 
 **Estilo.** Un texto nuevo toma `text.z` (-512), `text.color_r`, `text.color_g`, `text.color_b`, `text.alpha` y `text.region`. En C están en `bgc_gfx_state.text`.
 
@@ -63,7 +75,22 @@ C           int64_t bgc_gfx_text_new_var(int64_t fontid, int64_t x, int64_t y, i
             int64_t bgc_gfx_text_new_var2(..., int64_t z, ...);
 ```
 
-El texto muestra el valor actual de la variable, así que cambia en pantalla cuando cambia ella. La variable debe existir mientras exista el texto. `write_var` averigua su tipo; `write_value` lo recibe en `type`: `TEXT_INT`, `TEXT_QWORD`, `TEXT_INT32`, `TEXT_DWORD`, `TEXT_SHORT`, `TEXT_WORD`, `TEXT_SBYTE`, `TEXT_BYTE`, `TEXT_CHAR`, `TEXT_DOUBLE`, `TEXT_FLOAT`, `TEXT_STRING`, `TEXT_CHARARRAY` o `TEXT_POINTER`. En C, `TEXT_STRING` es una *string* del intérprete; usa `BGC_TEXT_CHARARRAY` para un *array* de `char`.
+El texto muestra el valor actual de la variable, así que cambia en pantalla cuando cambia ella. La variable debe existir mientras exista el texto. `write_var` averigua su tipo; `write_value` lo recibe en `type`: una de las constantes de la tabla de abajo, o bien `TEXT_CHARARRAY` o `TEXT_POINTER` (BGDScript) / `BGC_TEXT_POINTER` (C). En C, `TEXT_STRING` (BGDScript) / `BGC_TEXT_STRING` (C) es una *string* del intérprete; usa `BGC_TEXT_CHARARRAY` para un *array* de `char`.
+
+| BGDScript | C |
+|---|---|
+| `TEXT_INT` | `BGC_TEXT_INT` |
+| `TEXT_QWORD` | `BGC_TEXT_QWORD` |
+| `TEXT_INT32` | `BGC_TEXT_INT32` |
+| `TEXT_DWORD` | `BGC_TEXT_DWORD` |
+| `TEXT_SHORT` | `BGC_TEXT_SHORT` |
+| `TEXT_WORD` | `BGC_TEXT_WORD` |
+| `TEXT_SBYTE` | `BGC_TEXT_SBYTE` |
+| `TEXT_BYTE` | `BGC_TEXT_BYTE` |
+| `TEXT_CHAR` | `BGC_TEXT_CHAR` |
+| `TEXT_DOUBLE` | `BGC_TEXT_DOUBLE` |
+| `TEXT_FLOAT` | `BGC_TEXT_FLOAT` |
+| `TEXT_STRING` | `BGC_TEXT_STRING` |
 
 ```bgd
 int score = 0;
@@ -200,18 +227,30 @@ printf("%d\n", (int)bgc_gfx_font_load_file("missing.fnt"));    // -1
 ## fnt_new
 
 ```
-BGDScript   int fnt_new()
+BGDScript   int fnt_new(
             int fnt_new(int charset)
-            int fnt_new(int file, int graph, int charset, int width, int height,
-                        int first, int last, int flags)
-            ... optionally followed by: string charmap
-            ... optionally followed by: int cell_width, int cell_height, int margin_left,
-                                        int margin_top, int spacing
-            int fnt_new(int file, int graph, int x, int y, int area_width, int area_height,
-                        int charset, int width, int height, int first, int last, int flags)
-                        (con los mismos parámetros opcionales)
+            int fnt_new(int file, int graph, int charset, int width, int height, int first, int last,
+                        int flags)
+            int fnt_new(int file, int graph, int charset, int width, int height, int first, int last,
+                        int flags, string charmap)
+            int fnt_new(int file, int graph, int charset, int width, int height, int first, int last,
+                        int flags, int cell_width, int cell_height, int margin_left, int margin_top,
+                        int spacing)
+            int fnt_new(int file, int graph, int charset, int width, int height, int first, int last,
+                        int flags, string charmap, int cell_width, int cell_height, int margin_left,
+                        int margin_top, int spacing)
+            int fnt_new(int file, int graph, int x, int y, int area_width, int area_height, int charset,
+                        int width, int height, int first, int last, int flags)
+            int fnt_new(int file, int graph, int x, int y, int area_width, int area_height, int charset,
+                        int width, int height, int first, int last, int flags, string charmap)
+            int fnt_new(int file, int graph, int x, int y, int area_width, int area_height, int charset,
+                        int width, int height, int first, int last, int flags, int cell_width,
+                        int cell_height, int margin_left, int margin_top, int spacing)
+            int fnt_new(int file, int graph, int x, int y, int area_width, int area_height, int charset,
+                        int width, int height, int first, int last, int flags, string charmap,
+                        int cell_width, int cell_height, int margin_left, int margin_top, int spacing)
 C           int64_t bgc_gfx_font_new(int64_t charset);
-            int64_t bgc_gfx_font_new_from_bitmap(bgc_graph *map, struct SDL_Surface *source, bgc_region *clip,
+            int64_t bgc_gfx_font_new_from_bitmap(bgc_graph *map, bgc_surface *source, bgc_region *clip,
                         int64_t charset, int64_t width, int64_t height, int64_t first, int64_t last,
                         int64_t options, const unsigned char *charmap, int64_t cell_width,
                         int64_t cell_height, int64_t cell_margin_left, int64_t cell_margin_top,
@@ -220,7 +259,7 @@ C           int64_t bgc_gfx_font_new(int64_t charset);
 
 Todas las fuentes, incluida la del sistema, dibujan como un carácter las secuencias UTF-8 de una *string*. Las fuentes tienen 256 glifos, los de Latin-1; los demás caracteres salen como `?`. Un texto Latin-1 cuyos bytes formen por casualidad una secuencia UTF-8 (como `Ã±`) se dibuja como ese carácter.
 
-Una fuente con juego de caracteres `CHARSET_UTF8` contiene los glifos de Latin-1 (0 a 255) y lee como UTF-8 las *strings* que se escriben con ella, así que el texto de un archivo puede escribirse sin convertirlo; los demás caracteres salen como `?`. La fuente del sistema no es de esta clase: ver [`utf8_to_latin1`](02-strings.md#utf8_to_latin1-latin1_to_utf8).
+Una fuente con juego de caracteres `CHARSET_UTF8` (BGDScript) / `BGC_CHARSET_UTF8` (C) contiene los glifos de Latin-1 (0 a 255) y lee como UTF-8 las *strings* que se escriben con ella, así que el texto de un archivo puede escribirse sin convertirlo; los demás caracteres salen como `?`. La fuente del sistema no es de esta clase: ver [`utf8_to_latin1`](02-strings.md#utf8_to_latin1-latin1_to_utf8).
 
 ```bgd
 int sheet = map_new(128, 48, B_CLEAR);    // 16 x 3 celdas de 8 x 16: caracteres del 32 al 79

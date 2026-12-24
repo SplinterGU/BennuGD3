@@ -114,7 +114,7 @@ adb install -r out/android/game.apk
 ```
 
 * **Firma.** La primera vez con `--release` sin `android_keystore` se crea `~/.config/bgd3/android.keystore` y se pide una contraseña. Guarda copia de ambas: sin ellas no se puede actualizar lo ya publicado. La contraseña puede darse en `BGD_KEYSTORE_PASS` (`BGD_KEY_PASS` si la de la clave es otra).
-* **En el juego.** La pantalla es siempre completa; el botón atrás llega como `_ESC`; `say` sale en `adb logcat -s bgd3`; pon `screen.scale_resolution_aspectratio = SRA_PRESERVE` para mantener las proporciones.
+* **En el juego.** La pantalla es siempre completa; el botón atrás llega como `_ESC` (BGDScript) / `BGC_KEY_ESC` (C); `say` sale en `adb logcat -s bgd3`; pon `screen.scale_resolution_aspectratio = SRA_PRESERVE` para mantener las proporciones.
 * **ABI.** Los APK llevan `arm64-v8a`, `armeabi-v7a` y `x86_64`; `ANDROID_ABI=arm64-v8a` compila solo una, para probar más rápido.
 * **Gradle** se usa con anuncios, compras o `--release`; la primera vez descarga sus dependencias.
 * **Tu propia clave.** `android_keystore` (ruta absoluta o relativa al juego) y `android_keyalias` en `package.ini` eligen otra, que debe existir:
@@ -125,7 +125,7 @@ adb install -r out/android/game.apk
 
   No hace falta cuenta de Google para firmar ni para instalar un APK. No subas una clave a un repositorio.
 * **Dentro del APK.** Un juego nativo lleva el motor dentro de `libmain.so`; SDL y las bibliotecas de imagen, sonido y vídeo van aparte. Solo entran los recursos del programa (ver [paquetes](04-tools.md#45-paquetes)).
-* **Android 15 o posterior.** La ventana deja libre el sitio de las barras del sistema y del recorte de la cámara. El gesto atrás mantiene `_ESC` durante 100 ms.
+* **Android 15 o posterior.** La ventana deja libre el sitio de las barras del sistema y del recorte de la cámara. El gesto atrás mantiene `_ESC` (BGDScript) / `BGC_KEY_ESC` (C) durante 100 ms.
 * **Publicar en Google Play** exige una cuenta de desarrollador (pago único). Pon tus `android_package`, `title`, icono, `android_version_code` (mayor en cada versión) e ID de AdMob, y sube el `.aab` de `--release`.
 
 | Problema | Causa |
@@ -156,7 +156,7 @@ PKG_CONFIG_PATH_CUSTOM=$PWD/tmp/sdk_win64/lib/pkgconfig \
     x86_64-w64-mingw32-gcc game.c -o game.exe $(x86_64-w64-mingw32-pkg-config --cflags --libs bgdcore)
 ```
 
-**Otra biblioteca.** `BGDCORE_ROOT_WINDOWS`, `_ANDROID`, `_SWITCH`, `_PS3` y `_MACOS` hacen que `bgd3c -t` use la `libbgd3core` de otra carpeta.
+**Otra biblioteca.** `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3` y `BGDCORE_ROOT_MACOS` hacen que `bgd3c -t` use la `libbgd3core` de otra carpeta.
 
 **Probar programas de Windows con wine.**
 

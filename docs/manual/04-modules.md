@@ -74,6 +74,21 @@ A string arrives as a number: `string_get` gives its text and `string_discard` r
 
 A `double` travels inside an `int64_t`, not converted: read an argument with `*(double *) &params[i]`, and return a result the same way.
 
+A `float` (letter `F`) takes only 4 of the 8 bytes. To read or return one, **always** use the `_STACK_FPTR` macro, which picks the right 4 bytes on each platform:
+
+```c
+#include "arrange.h"   /* in bgdapps/include, like bgddl.h */
+
+static int64_t mod_twice( INSTANCE * my, int64_t * params ) {
+    float x = *_STACK_FPTR( float, &params[0] );   /* read a float */
+    int64_t r = 0;
+    *_STACK_FPTR( float, &r ) = x * 2.0f;          /* return a float */
+    return r;
+}
+```
+
+Do not use `*(float *) &params[i]`: it works on a PC, but on PlayStation 3 (big endian) it reads the other 4 bytes and the value arrives as 0. The same goes for any value narrower than 8 bytes read through a pointer; converting the number (`(int) params[i]`) is correct everywhere. This only concerns the module for `bgd3i`: in the native program the manifest passes every argument already with its C type.
+
 ### 3. The manifest for native code
 
 `libmod_hello.bgdn`:
@@ -172,7 +187,7 @@ A directive can be limited to some platforms: `@lib[unix] m`, `@libdir[!windows]
 
 ### Life of the module
 
-A module that needs to prepare or release something puts the C code between one of these lines and `@end`: `@init` (start of the program), `@fini` (end), `@oncreate` and `@ondestroy` (a process is created or destroyed), `@onexec` (a process runs). `@hook priority expression()` calls a function once per frame.
+A module that needs to prepare or release something puts the C code between one of these lines and `@end`: `@init` (start of the program), `@fini` (end), `@oncreate` and `@ondestroy` (a process is created or destroyed), `@onexec` (a process runs). `@hook priority expression()` calls a function once per frame. If `@init` needs another module to be initialized already, see [Initializing another module first](#initializing-another-module-first).
 
 The arguments go from `$0` to `$99`. A function that returns a string returns `bgdn_str_dup( text )`. A function of the module without a line in the manifest stops the compilation, which shows its name and signature. Native programs have no debugger.
 
@@ -205,6 +220,27 @@ static inline int64_t bgdn_vec2_hit( bgc_instance * proc ) {
 @end
 ```
 
+## What a function of the manifest can use
+
+The body of a function of the `.bgdn` is C code placed in the generated program. These helpers of `<bgdcore/native.h>` are
+there for it:
+
+| Helper | Use |
+|---|---|
+| `const char *bgdn_sg(const void *p)` | A string argument as a C string: `NULL` becomes `""` |
+| `char *bgdn_str_dup(const char *a)` | The string to return, copied from a C string |
+| `char *bgdn_str_take(char *m)` | The string to return, from memory obtained with `malloc` (which it frees) |
+| `char *bgdn_strcat(const char *a, const char *b)` | A new string, `a` followed by `b` |
+| `int bgdn_strcmp(const char *a, const char *b)` | `strcmp` that accepts `NULL` |
+| `char *bgdn_itoa(int64_t n)`, `char *bgdn_utoa(uint64_t n)`, `char *bgdn_ftoa(double n)` | A number as a string, written as BGDScript writes it |
+| `char *bgdn_chr2str(int64_t c)` | The string of one character |
+| `char *bgdn_ptoa(int64_t p)`, `int64_t bgdn_atop(const char *s)` | A pointer as 16 hexadecimal digits, and back |
+| `bgdn_use(x)`, `bgdn_discard(x)` | Keep a string that is stored somewhere, and release it |
+| `void bgdn_fatal(const char *m)` | Ends the program with a run time error |
+| `double bgdn_dbl(int64_t b)`, `int64_t bgdn_bits(double d)` | A `double` carried in a 64 bit integer |
+| `float bgdn_f(int64_t b)`, `int64_t bgdn_fb(float f)` | A `float` carried in a 64 bit integer |
+| `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Integer types to read and write variables of the program, which may not be aligned |
+
 ## With an external library
 
 The example in `examples/24-user-module/` is a module that uses a library of its own (`extlib/`). The manifest adds it with `@includedir extlib/include`, `@libdir extlib/lib` and `@lib mini`. It is built from that folder:
@@ -225,3 +261,25 @@ $BIN/bgd3c vec2_demo.prg -o vec2_demo.dcb3 && $BIN/bgd3i vec2_demo.dcb3
 $BIN/bgd3c -t c --project project vec2_demo.prg
 cmake -S project -B project/build && cmake --build project/build && ./project/build/vec2_demo
 ```
+
+## Initializing another module first
+
+If a module needs another one to be initialized before its own initialization, it asks the engine with `bgd_module_initialize` (in `bgdrtm.h`):
+
+```c
+void __bgdexport( libmod_hello, module_initialize )() {
+    bgd_module_initialize( "libmod_gfx" );   /* the video first */
+    /* own initialization */
+}
+```
+
+The manifest writes it the same way, inside `@init`:
+
+```
+@init
+    bgd_module_initialize("libmod_gfx");
+@end
+```
+
+The requested module is initialized only once, so the order of the program's `import` lines no longer matters. It must also be declared in `modules_dependency`: without that the native program does not include it and the translation fails. The function returns -1 if the module does not exist. Finalizations run in the reverse order of the initializations.
+

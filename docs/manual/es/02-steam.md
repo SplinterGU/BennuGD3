@@ -32,7 +32,7 @@ El cliente de Steam tiene que estar en marcha. Mientras desarrollas, un archivo 
 
 Las peticiones se responden más tarde. Las respuestas de Steam se procesan una vez por *frame*, así que el programa debe seguir ejecutando `frame`. En C, llama a `bgc_platform_pump` y ejecuta los *hooks* de *frame* con el *dispatcher* (`bgc_run`), o dibuja *frames* con las funciones gráficas.
 
-En C los nombres son los de BGDScript con `bgc_` delante, excepto `bgc_steam_item_definition_count`, `..._id` y `..._property`. Las funciones que devuelven una *string* devuelven `""` cuando no hay nada.
+En C los nombres son los de BGDScript con `bgc_` delante, excepto `bgc_steam_item_definition_count`, `bgc_steam_item_definition_id` y `bgc_steam_item_definition_property`. Las funciones que devuelven una *string* devuelven `""` cuando no hay nada.
 
 Cualquiera puede sustituir la biblioteca de Valve, así que lo que responden estas funciones puede falsificarse: valida en un servidor todo lo que tenga valor.
 
@@ -205,15 +205,15 @@ BGDScript   int steam_poll_event()
 C           int64_t bgc_steam_poll_event(void);
 ```
 
-Devuelve la siguiente respuesta pendiente, o `STEAM_EVENT_NONE` (0). Llámala en cada *frame* hasta que devuelva 0: esperan a ser leídas hasta 32 respuestas, y las posteriores se pierden. En C los nombres empiezan por `BGC_`.
+Devuelve la siguiente respuesta pendiente, o `STEAM_EVENT_NONE` (BGDScript) / `BGC_STEAM_EVENT_NONE` (C) (0). Llámala en cada *frame* hasta que devuelva 0: esperan a ser leídas hasta 32 respuestas, y las posteriores se pierden. En C los nombres empiezan por `BGC_`.
 
-| Evento | Significado |
-|---|---|
-| `STEAM_EVENT_INVENTORY_OK`, `_FAIL` | El inventario se leyó, o no |
-| `STEAM_EVENT_PRICES_OK`, `_FAIL` | Los precios llegaron, o no |
-| `STEAM_EVENT_PURCHASE_OK` | Los objetos comprados están en el inventario |
-| `STEAM_EVENT_PURCHASE_CANCEL`, `_FAIL` | El jugador canceló, o el pedido se rechazó |
-| `STEAM_EVENT_CONSUME_OK`, `_FAIL` | Los objetos se consumieron, o no |
+| Evento (BGDScript) | C | Significado |
+|---|---|---|
+| `STEAM_EVENT_INVENTORY_OK`, `STEAM_EVENT_INVENTORY_FAIL` | `BGC_STEAM_EVENT_INVENTORY_OK`, `BGC_STEAM_EVENT_INVENTORY_FAIL` | El inventario se leyó, o no |
+| `STEAM_EVENT_PRICES_OK`, `STEAM_EVENT_PRICES_FAIL` | `BGC_STEAM_EVENT_PRICES_OK`, `BGC_STEAM_EVENT_PRICES_FAIL` | Los precios llegaron, o no |
+| `STEAM_EVENT_PURCHASE_OK` | `BGC_STEAM_EVENT_PURCHASE_OK` | Los objetos comprados están en el inventario |
+| `STEAM_EVENT_PURCHASE_CANCEL`, `STEAM_EVENT_PURCHASE_FAIL` | `BGC_STEAM_EVENT_PURCHASE_CANCEL`, `BGC_STEAM_EVENT_PURCHASE_FAIL` | El jugador canceló, o el pedido se rechazó |
+| `STEAM_EVENT_CONSUME_OK`, `STEAM_EVENT_CONSUME_FAIL` | `BGC_STEAM_EVENT_CONSUME_OK`, `BGC_STEAM_EVENT_CONSUME_FAIL` | Los objetos se consumieron, o no |
 
 ```bgd
 say(steam_poll_event() == STEAM_EVENT_NONE);    // 1

@@ -20,7 +20,7 @@ En BGDScript estas funciones vienen de `libmod_misc`. En C están en `<bgdcore/m
 
 ## Conceptos comunes
 
-Los **ángulos** son enteros en milésimas de grado: 90000 son 90°. `PI` es 180000. Los ángulos crecen en sentido contrario a las agujas del reloj en la pantalla, con 0 hacia la derecha; la `y` de la pantalla crece hacia abajo.
+Los **ángulos** son enteros en milésimas de grado: 90000 son 90°. En BGDScript `PI` vale 180000; en C se escribe `180000`. Los ángulos crecen en sentido contrario a las agujas del reloj en la pantalla, con 0 hacia la derecha; la `y` de la pantalla crece hacia abajo.
 
 **Tipos.** `clamp`, `between`, `rangechk`, `towards`, `remap`, `normalize` y `sgn` tienen una forma entera y otra `double`, que se elige según los argumentos.
 

@@ -77,7 +77,7 @@ C           void bgc_audio_quit(void);
 | Campo | Predeterminado | Significado |
 |---|---|---|
 | `sound.freq` | 44100 | 11025, 22050, 44100 o 48000; los demás valores se suben al siguiente |
-| `sound.mode` | `MODE_STEREO` | `MODE_MONO`, `MODE_STEREO`, `MODE_STEREO_2_1`, `MODE_SURROUND_4_1`, `_5_1`, `_7_1` |
+| `sound.mode` | `MODE_STEREO` (BGDScript) / `BGC_AUDIO_MODE_STEREO` (C) | `MODE_MONO` (BGDScript) / `BGC_AUDIO_MODE_MONO` (C), `MODE_STEREO` (BGDScript) / `BGC_AUDIO_MODE_STEREO` (C), `MODE_STEREO_2_1` (BGDScript) / `BGC_AUDIO_MODE_STEREO_2_1` (C), `MODE_SURROUND_4_1` (BGDScript) / `BGC_AUDIO_MODE_SURROUND_4_1` (C), `MODE_SURROUND_5_1` (BGDScript) / `BGC_AUDIO_MODE_SURROUND_5_1` (C), `MODE_SURROUND_7_1` (BGDScript) / `BGC_AUDIO_MODE_SURROUND_7_1` (C) |
 | `sound.channels` | 32 | Sonidos a la vez, de 1 a 32 |
 
 ```bgd
@@ -103,7 +103,7 @@ C           int64_t bgc_audio_load_music(const char *filename);
             int bgc_audio_unload_music(int64_t id);
 ```
 
-Con `result`, el archivo se carga en segundo plano: `result` vale `LOAD_WAITING` (-2) mientras carga y después la música, o 0. Esta forma no abre el dispositivo de audio por sí sola. En C usa `bgc_load_async` (`<bgdcore/bgload.h>`).
+Con `result`, el archivo se carga en segundo plano: `result` vale `LOAD_WAITING` (BGDScript) / `BGC_LOAD_WAITING` (C) (-2) mientras carga y después la música, o 0. Esta forma no abre el dispositivo de audio por sí sola. En C usa `bgc_load_async` (`<bgdcore/bgload.h>`).
 
 `music_unload` con un puntero también pone la variable a 0, y devuelve -1 si ya valía -1. Descargar cualquier música detiene la que esté sonando.
 
@@ -134,11 +134,16 @@ C           int bgc_audio_play_music(int64_t id, int loops);
             int bgc_audio_fade_music_in(int64_t id, int loops, int ms);
             int bgc_audio_fade_music_in_pos(int64_t id, int loops, int ms, double position);
             int bgc_audio_fade_music_off(int ms);
-            int bgc_audio_stop_music(void);     ..._pause_music, ..._resume_music, bgc_audio_music_rewind
-            int bgc_audio_is_playing_music(void);     ..._is_paused_music, ..._is_fading_music
+            int bgc_audio_stop_music(void);
+            int bgc_audio_pause_music(void);
+            int bgc_audio_resume_music(void);
+            int bgc_audio_music_rewind(void);
+            int bgc_audio_is_playing_music(void);
+            int bgc_audio_is_paused_music(void);
+            int bgc_audio_is_fading_music(void);
 ```
 
-En la música, `loops` es el número de veces que suena: 1 la reproduce una vez y -1 para siempre. `music_play` devuelve 0, o -1 si no puede. `music_is_fading` devuelve `MIX_NO_FADING`, `MIX_FADING_IN` o `MIX_FADING_OUT` (en C, `BGC_MIX_...`). `position` va en segundos. Una música en pausa sigue contando como sonando.
+En la música, `loops` es el número de veces que suena: 1 la reproduce una vez y -1 para siempre. `music_play` devuelve 0, o -1 si no puede. `music_is_fading` devuelve `MIX_NO_FADING` (BGDScript) / `BGC_MIX_NO_FADING` (C), `MIX_FADING_IN` (BGDScript) / `BGC_MIX_FADING_IN` (C) o `MIX_FADING_OUT` (BGDScript) / `BGC_MIX_FADING_OUT` (C). `position` va en segundos. Una música en pausa sigue contando como sonando.
 
 ```bgd
 int m = music_load("sample.ogg");
@@ -191,13 +196,15 @@ printf("%d\n", bgc_audio_get_music_volume(m));      // 64
 BGDScript   int music_set_playback_position(double seconds)     también: music_set_time_position
             double music_get_playback_position(int music)       también: music_get_time_position
             double music_get_duration()           double music_get_duration(int music)
-            double music_get_loop_start()         (int music)
-            double music_get_loop_end()           (int music)
-            double music_get_loop_len()           (int music)
+            double music_get_loop_start()           double music_get_loop_start(int music)
+            double music_get_loop_end()           double music_get_loop_end(int music)
+            double music_get_loop_len()           double music_get_loop_len(int music)
 C           int bgc_audio_set_music_playback_position(double position);
             double bgc_audio_get_music_playback_position(int64_t id);
             double bgc_audio_get_music_duration(int64_t id);      0 = la actual
-            ..._get_music_loop_start_time, ..._loop_end_time, ..._loop_length_time
+            double bgc_audio_get_music_loop_start_time(int64_t id);
+            double bgc_audio_get_music_loop_end_time(int64_t id);
+            double bgc_audio_get_music_loop_length_time(int64_t id);
 ```
 
 Todo en segundos. Sin número se refieren a la música que está sonando. Los puntos de bucle son los guardados en el archivo; si no los hay son 0 o negativos. Lo que puede leerse o fijarse depende del formato. Necesitan SDL_mixer 2.6 y devuelven -1 con uno anterior.
@@ -216,18 +223,40 @@ printf("%d\n", bgc_audio_get_music_duration(m) > 0);    // 1
 
 ```
 BGDScript   int music_get_type()                  int music_get_type(int music)
-            string music_get_title()              (int music)
-            string music_get_title_tag()          (int music)
-            string music_get_artist_tag()         (int music)
-            string music_get_album_tag()          (int music)
-            string music_get_copyright_tag()      (int music)
+            string music_get_title()           string music_get_title(int music)
+            string music_get_title_tag()       string music_get_title_tag(int music)
+            string music_get_artist_tag()      string music_get_artist_tag(int music)
+            string music_get_album_tag()       string music_get_album_tag(int music)
+            string music_get_copyright_tag()   string music_get_copyright_tag(int music)
             int get_num_music_decoders()
             string get_music_decoder(int index)
             int has_music_decoder(string name)
-C           bgc_audio_get_music_type(id), bgc_audio_get_music_title(id), ...   0 = la actual
+C           int bgc_audio_get_music_type(int64_t id);
+            const char *bgc_audio_get_music_title(int64_t id);
+            const char *bgc_audio_get_music_title_tag(int64_t id);
+            const char *bgc_audio_get_music_artist_tag(int64_t id);
+            const char *bgc_audio_get_music_album_tag(int64_t id);
+            const char *bgc_audio_get_music_copyright_tag(int64_t id);
+            int bgc_audio_get_num_music_decoders(void);
+            const char *bgc_audio_get_music_decoder(int index);
+            int bgc_audio_has_music_decoder(const char *name);
+            // id 0: la música actual
 ```
 
-`music_get_title` da la etiqueta del título, o el nombre del archivo si no la hay. Los tipos son `MUSIC_TYPE_WAV`, `_OGG`, `_MP3`, `_FLAC`, `_MOD`, `_MID`, `_OPUS` (también `_OPU`), `_CMD` y `_NONE`.
+`music_get_title` da la etiqueta del título, o el nombre del archivo si no la hay. Los tipos son los de la tabla de abajo.
+
+| BGDScript | C |
+|---|---|
+| `MUSIC_TYPE_WAV` | `BGC_MUSIC_TYPE_WAV` |
+| `MUSIC_TYPE_OGG` | `BGC_MUSIC_TYPE_OGG` |
+| `MUSIC_TYPE_MP3` | `BGC_MUSIC_TYPE_MP3` |
+| `MUSIC_TYPE_FLAC` | `BGC_MUSIC_TYPE_FLAC` |
+| `MUSIC_TYPE_MOD` | `BGC_MUSIC_TYPE_MOD` |
+| `MUSIC_TYPE_MID` | `BGC_MUSIC_TYPE_MID` |
+| `MUSIC_TYPE_OPUS` | `BGC_MUSIC_TYPE_OPUS` |
+| `MUSIC_TYPE_OPU` | `BGC_MUSIC_TYPE_OPUS` |
+| `MUSIC_TYPE_CMD` | `BGC_MUSIC_TYPE_CMD` |
+| `MUSIC_TYPE_NONE` | `BGC_MUSIC_TYPE_NONE` |
 
 ```bgd
 int m = music_load("sample.ogg");
@@ -284,8 +313,12 @@ C           int bgc_audio_play_sound(int64_t id, int loops, int channel);
             int bgc_audio_fade_sound_in(int64_t id, int loops, int fade_ms, int channel);
             int bgc_audio_fade_sound_in_timed(int64_t id, int loops, int fade_ms, int channel, int ms);
             int bgc_audio_fade_channel_off(int channel, int fade_ms);
-            int bgc_audio_stop_sound(int channel);     ..._pause_sound, ..._resume_sound
-            int bgc_audio_is_playing_sound(int channel);     ..._is_paused_sound, bgc_audio_is_fading_channel
+            int bgc_audio_stop_sound(int channel);
+            int bgc_audio_pause_sound(int channel);
+            int bgc_audio_resume_sound(int channel);
+            int bgc_audio_is_playing_sound(int channel);
+            int bgc_audio_is_paused_sound(int channel);
+            int bgc_audio_is_fading_channel(int channel);
             int64_t bgc_audio_expire_channel(int64_t channel, int64_t ms);
 ```
 
@@ -390,8 +423,14 @@ BGDScript   int sound_group_channel(int channel, int group)
             int sound_group_oldest(int group)         int sound_group_newer(int group)
             int sound_group_halt(int group)
             int sound_group_fade_out(int group, int ms)
-C           bgc_audio_group_channel, ..._group_channels, ..._group_available, ..._group_count,
-            ..._group_oldest, ..._group_newer, bgc_audio_group_stop, bgc_audio_group_fade_out
+C           int64_t bgc_audio_group_channel(int64_t channel, int tag);
+            int64_t bgc_audio_group_channels(int64_t from, int64_t to, int tag);
+            int64_t bgc_audio_group_available(int tag);
+            int64_t bgc_audio_group_count(int tag);
+            int64_t bgc_audio_group_oldest(int tag);
+            int64_t bgc_audio_group_newer(int tag);
+            int64_t bgc_audio_group_stop(int tag);
+            int64_t bgc_audio_group_fade_out(int tag, int ms);
 ```
 
 Un grupo es un número que el programa da a algunos canales. `sound_group_available` devuelve un canal libre del grupo, o -1; `sound_group_oldest` y `sound_group_newer`, el canal que lleva más y menos tiempo sonando. `count` es el número de canales del grupo, y -1 significa todos los canales.

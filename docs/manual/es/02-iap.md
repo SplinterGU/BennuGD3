@@ -70,7 +70,7 @@ BGDScript   int iap_initialize()
 C           int64_t bgc_iap_initialize(void);
 ```
 
-Inicia la conexión, que se responde con `IAP_EVENT_SETUP_OK` o `IAP_EVENT_SETUP_FAIL`. Devuelve 1, o 0 donde no hay compras. Tras conectar, las compras pagadas y no consumidas (el juego se cerró a medias) llegan de nuevo como `IAP_EVENT_PURCHASE_OK`.
+Inicia la conexión, que se responde con `IAP_EVENT_SETUP_OK` (BGDScript) / `BGC_IAP_EVENT_SETUP_OK` (C) o `IAP_EVENT_SETUP_FAIL` (BGDScript) / `BGC_IAP_EVENT_SETUP_FAIL` (C). Devuelve 1, o 0 donde no hay compras. Tras conectar, las compras pagadas y no consumidas (el juego se cerró a medias) llegan de nuevo como `IAP_EVENT_PURCHASE_OK` (BGDScript) / `BGC_IAP_EVENT_PURCHASE_OK` (C).
 
 ```bgd
 say(iap_initialize());    // 0
@@ -121,14 +121,14 @@ BGDScript   int iap_poll_event()
 C           int64_t bgc_iap_poll_event(void);
 ```
 
-Devuelve el siguiente evento, o `IAP_EVENT_NONE` (0). En C los nombres empiezan por `BGC_`.
+Devuelve el siguiente evento, o `IAP_EVENT_NONE` (BGDScript) / `BGC_IAP_EVENT_NONE` (C) (0). En C los nombres empiezan por `BGC_`.
 
-| Evento | Significado |
-|---|---|
-| `IAP_EVENT_SETUP_OK`, `_FAIL` | Conectado a Google Play, o no |
-| `IAP_EVENT_PURCHASE_OK` | Se compró un producto |
-| `IAP_EVENT_PURCHASE_CANCEL`, `_FAIL` | El jugador canceló, o falló |
-| `IAP_EVENT_CONSUME_OK`, `_FAIL` | Respuesta a `iap_consume` |
+| Evento (BGDScript) | C | Significado |
+|---|---|---|
+| `IAP_EVENT_SETUP_OK`, `IAP_EVENT_SETUP_FAIL` | `BGC_IAP_EVENT_SETUP_OK`, `BGC_IAP_EVENT_SETUP_FAIL` | Conectado a Google Play, o no |
+| `IAP_EVENT_PURCHASE_OK` | `BGC_IAP_EVENT_PURCHASE_OK` | Se compró un producto |
+| `IAP_EVENT_PURCHASE_CANCEL`, `IAP_EVENT_PURCHASE_FAIL` | `BGC_IAP_EVENT_PURCHASE_CANCEL`, `BGC_IAP_EVENT_PURCHASE_FAIL` | El jugador canceló, o falló |
+| `IAP_EVENT_CONSUME_OK`, `IAP_EVENT_CONSUME_FAIL` | `BGC_IAP_EVENT_CONSUME_OK`, `BGC_IAP_EVENT_CONSUME_FAIL` | Respuesta a `iap_consume` |
 
 Una compra pendiente de pago envía `PURCHASE_OK` solo cuando se paga.
 
@@ -149,7 +149,7 @@ C           const char *bgc_iap_get_last_purchase_sku(void);
             const char *bgc_iap_get_last_purchase_token(void);
 ```
 
-El producto y el *token* del último `IAP_EVENT_PURCHASE_OK` devuelto por `iap_poll_event`. Un juego que venda algo de valor debería verificar el *token* en su propio servidor.
+El producto y el *token* del último `IAP_EVENT_PURCHASE_OK` (BGDScript) / `BGC_IAP_EVENT_PURCHASE_OK` (C) devuelto por `iap_poll_event`. Un juego que venda algo de valor debería verificar el *token* en su propio servidor.
 
 ```bgd
 say("[" + iap_get_last_purchase_sku() + "]");    // []

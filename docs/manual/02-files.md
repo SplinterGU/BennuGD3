@@ -35,15 +35,15 @@ BGDScript   int fclose(int handle)
 C           void bgc_file_close(bgc_file *fp);
 ```
 
-| BGDScript | C mode | Opens |
+| BGDScript | C | Opens |
 |---|---|---|
 | `O_READ` | `"rb0"` | to read |
-| `O_READWRITE` (`O_RDWR`) | `"r+b0"` | to read and write an existing file |
+| `O_READWRITE`, `O_RDWR` | `"r+b0"` | to read and write an existing file |
 | `O_WRITE` | `"wb0"` | to write; the file is created or emptied |
 | `O_ZREAD` | `"rb"` | a compressed file, to read |
 | `O_ZWRITE` | `"wb6"` | a compressed file, to write |
 
-A compressed file (gzip) has to be opened with `O_ZREAD`: with `O_READ` you get the compressed bytes, without any error.
+A compressed file (gzip) has to be opened with `O_ZREAD` (BGDScript) / `"rb"` (C): with `O_READ` (BGDScript) / `"rb0"` (C) you get the compressed bytes, without any error.
 
 ```bgd
 int f = fopen("data.txt", O_WRITE);
@@ -147,7 +147,7 @@ BGDScript   int fseek(int handle, int offset, int from)   C   int bgc_file_seek(
             int fflush(int handle)                            int bgc_file_flush(bgc_file *fp);
 ```
 
-`from` is `SEEK_SET` (start), `SEEK_CUR` (current position) or `SEEK_END`. `fseek` returns 0 if it succeeds. `feof` is true only after a read has reached the end.
+`from` is `SEEK_SET` (BGDScript) / `SEEK_SET` (C, `<stdio.h>`) (start), `SEEK_CUR` (BGDScript) / `SEEK_CUR` (C, `<stdio.h>`) (current position) or `SEEK_END` (BGDScript) / `SEEK_END` (C, `<stdio.h>`). `fseek` returns 0 if it succeeds. `feof` is true only after a read has reached the end.
 
 ```bgd
 int f = fopen("abc.txt", O_WRITE);

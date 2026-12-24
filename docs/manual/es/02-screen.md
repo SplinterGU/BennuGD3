@@ -31,18 +31,18 @@ C           int bgc_gfx_set_mode(int width, int height, int flags);
 
 Crea la ventana o la cambia. Devuelve 0, o -1 si no puede. Un ancho o alto de 0 toma el tamaño del monitor.
 
-| *Flag* | Efecto |
-|---|---|
-| `MODE_WINDOW` | Una ventana (0, el valor por defecto) |
-| `MODE_FULLSCREEN` | Pantalla completa |
-| `MODE_FRAMELESS` | Ventana sin bordes |
-| `MODE_GRAB_INPUT` | Retiene ratón y teclado en la ventana |
-| `MODE_WAITVSYNC` | Espera al sincronismo vertical |
-| `MODE_VULKAN`, `MODE_OPENGL` | Fuerza el *renderer*; solo al crear la ventana |
+| *Flag* (BGDScript) | C | Efecto |
+|---|---|---|
+| `MODE_WINDOW` | `BGC_MODE_WINDOW` | Una ventana (0, el valor por defecto) |
+| `MODE_FULLSCREEN` | `BGC_MODE_FULLSCREEN` | Pantalla completa |
+| `MODE_FRAMELESS` | `BGC_MODE_FRAMELESS` | Ventana sin bordes |
+| `MODE_GRAB_INPUT` | `BGC_MODE_GRAB_INPUT` | Retiene ratón y teclado en la ventana |
+| `MODE_WAITVSYNC` | `BGC_MODE_WAITVSYNC` | Espera al sincronismo vertical |
+| `MODE_VULKAN`, `MODE_OPENGL` | `BGC_MODE_VULKAN`, `BGC_MODE_OPENGL` | Fuerza el *renderer*; solo al crear la ventana |
 
 En C los nombres empiezan por `BGC_`. En Android la pantalla es siempre completa.
 
-**Escalado.** Para dibujar con una resolución y mostrar otra, pon `screen.scale_resolution` a `ancho * 10000 + alto` de la ventana **antes** de `set_mode`; 0 toma el tamaño del monitor y -1 (el valor por defecto) no escala. `screen.scale_resolution_aspectratio` es `SRA_PRESERVE` (bandas negras), `SRA_OVERSCAN` (recorta) o `SRA_FIT` (estira). `screen.fullscreen` = 1 es lo mismo que el *flag*. Las variables de entorno `SCALE_RESOLUTION` y `SCALE_RESOLUTION_ASPECTRATIO` mandan sobre las dos.
+**Escalado.** Para dibujar con una resolución y mostrar otra, pon `screen.scale_resolution` a `ancho * 10000 + alto` de la ventana **antes** de `set_mode`; 0 toma el tamaño del monitor y -1 (el valor por defecto) no escala. `screen.scale_resolution_aspectratio` es `SRA_PRESERVE` (BGDScript) / `BGC_SRA_PRESERVE` (C) (bandas negras), `SRA_OVERSCAN` (BGDScript) / `BGC_SRA_OVERSCAN` (C) (recorta) o `SRA_FIT` (BGDScript) / `BGC_SRA_FIT` (C) (estira). `screen.fullscreen` = 1 es lo mismo que el *flag*. Las variables de entorno `SCALE_RESOLUTION` y `SCALE_RESOLUTION_ASPECTRATIO` mandan sobre las dos. Al escalar, todo se dibuja a la resolución de `set_mode` y el fotograma terminado se amplía a la ventana, así que las rotaciones, los *zooms* y las figuras se ven con el mismo tamaño de píxel que el resto.
 
 ```bgd
 say(set_mode(320, 200, MODE_WAITVSYNC));  // 0
@@ -114,9 +114,12 @@ BGDScript   int window_set_title(string title)        C   void bgc_gfx_set_capti
                                 int pointer max_h,
                                 int pointer min_w,
                                 int pointer min_h)
-            int window_show() / window_hide()             int bgc_gfx_window_show(void); ..._hide
-            int window_minimize() / window_maximize()     int bgc_gfx_window_minimize(void); ..._maximize
-            int window_restore() / window_raise()         int bgc_gfx_window_restore(void); ..._raise
+            int window_show()                             int bgc_gfx_window_show(void);
+            int window_hide()                             int bgc_gfx_window_hide(void);
+            int window_minimize()                         int bgc_gfx_window_minimize(void);
+            int window_maximize()                         int bgc_gfx_window_maximize(void);
+            int window_restore()                          int bgc_gfx_window_restore(void);
+            int window_raise()                            int bgc_gfx_window_raise(void);
             int window_set_dpi_aware()                    int bgc_gfx_window_set_dpi_aware(void);
 ```
 
@@ -149,7 +152,15 @@ C           int bgc_gfx_desktop_get_size(int64_t *w, int64_t *h);
             int bgc_gfx_display_get_orientation(void);
 ```
 
-El tamaño del escritorio (1, o -1 si no se sabe) y la orientación del monitor: `ORIENTATION_UNKNOWN`, `ORIENTATION_LANDSCAPE`, `ORIENTATION_PORTRAIT` y sus variantes `_FLIPPED`.
+El tamaño del escritorio (1, o -1 si no se sabe) y la orientación del monitor, que es una de las constantes de la tabla de abajo.
+
+| BGDScript | C |
+|---|---|
+| `ORIENTATION_UNKNOWN` | `BGC_ORIENTATION_UNKNOWN` |
+| `ORIENTATION_LANDSCAPE` | `BGC_ORIENTATION_LANDSCAPE` |
+| `ORIENTATION_PORTRAIT` | `BGC_ORIENTATION_PORTRAIT` |
+| `ORIENTATION_LANDSCAPE_FLIPPED` | `BGC_ORIENTATION_LANDSCAPE_FLIPPED` |
+| `ORIENTATION_PORTRAIT_FLIPPED` | `BGC_ORIENTATION_PORTRAIT_FLIPPED` |
 
 ```bgd
 int w, h;
@@ -168,7 +179,7 @@ BGDScript   int texture_set_quality(int quality)
 C           int64_t bgc_gfx_set_texture_quality(int64_t quality);
 ```
 
-`Q_NEAREST` (píxeles nítidos), `Q_LINEAR`, `Q_BEST` o `Q_MIPMAP`. Se aplica a los gráficos que se creen o carguen **después**. Devuelve 1, o 0 con cualquier otro valor.
+`Q_NEAREST` (BGDScript) / `BGC_Q_NEAREST` (C) (píxeles nítidos), `Q_LINEAR` (BGDScript) / `BGC_Q_LINEAR` (C), `Q_BEST` (BGDScript) / `BGC_Q_BEST` (C) o `Q_MIPMAP` (BGDScript) / `BGC_Q_MIPMAP` (C). Se aplica a los gráficos que se creen o carguen **después**. Devuelve 1, o 0 con cualquier otro valor.
 
 ```bgd
 texture_set_quality(Q_LINEAR);
@@ -185,7 +196,7 @@ BGDScript   int screen_get()
 C           bgc_graph *bgc_gfx_g_get_screen(void);
 ```
 
-Crea un gráfico con lo que hay en la pantalla y devuelve su código, o 0. Descárgalo cuando ya no haga falta.
+Crea un gráfico con lo que hay en la pantalla y devuelve su código, o 0. Descárgalo cuando ya no haga falta. El gráfico tiene el tamaño dado a `set_mode`, sea cual sea el de la ventana.
 
 ```bgd
 frame;
@@ -249,7 +260,7 @@ Un *scroll* muestra, dentro de una región, una parte de un gráfico más grande
 
 `scroll_start` devuelve 0 si `n` está fuera de rango, y `scroll_stop` devuelve 0 si no hay un *scroll* con ese número.
 
-`flags` repite el gráfico en vez de detenerse en sus bordes: `SCROLL_HWRAP` en horizontal y `SCROLL_VWRAP` en vertical para `graph`, `SCROLL_BACK_HWRAP` y `SCROLL_BACK_VWRAP` para `back` (en C, con `BGC_` delante).
+`flags` repite el gráfico en vez de detenerse en sus bordes: `SCROLL_HWRAP` (BGDScript) / `BGC_SCROLL_HWRAP` (C) en horizontal y `SCROLL_VWRAP` (BGDScript) / `BGC_SCROLL_VWRAP` (C) en vertical para `graph`, `SCROLL_BACK_HWRAP` (BGDScript) / `BGC_SCROLL_BACK_HWRAP` (C) y `SCROLL_BACK_VWRAP` (BGDScript) / `BGC_SCROLL_BACK_VWRAP` (C) para `back` (en C, con `BGC_` delante).
 
 Cada *scroll* se controla con `scroll[n]` (en C, `bgc_gfx_state.scroll_extra[n]`):
 
@@ -266,7 +277,7 @@ Cada *scroll* se controla con `scroll[n]` (en C, `bgc_gfx_state.scroll_extra[n]`
 | `follow` (`follows` en C) | Número de otro *scroll* del que copiar la posición; -1 es ninguno |
 | `alpha`, `color_r/g/b`, `blendmode1` | Dibujo del gráfico principal; con `2`, el del fondo |
 
-Un proceso se dibuja dentro de un *scroll*, con coordenadas de *scroll*, si su variable `ctype` es `C_SCROLL`; `cnumber` es una máscara de bits de los *scrolls*, 0 para todos.
+Un proceso se dibuja dentro de un *scroll*, con coordenadas de *scroll*, si su variable `ctype` es `C_SCROLL` (BGDScript) / `BGC_C_SCROLL` (C); `cnumber` es una máscara de bits de los *scrolls*, 0 para todos.
 
 La posición se aplica al dibujar el *frame*, así que `scroll_move` solo hace falta para tener los valores nuevos dentro del mismo *frame*.
 

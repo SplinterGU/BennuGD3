@@ -110,7 +110,7 @@ C           bgc_net *bgc_net_open(int mode, int protocol, const char *address, i
             void bgc_net_close(bgc_net *n);
 ```
 
-`mode` is `NET_MODE_SERVER`, `NET_MODE_CLIENT` or `NET_MODE_CLIENT_ASYNC` (see [`net_status`](#net_status)), and `protocol` `NET_PROTO_TCP` or `NET_PROTO_UDP` (in C, `BGC_NET_...`). `address` is a name or an IPv4 or IPv6 address; empty (`NULL` in C) means any for a server and this machine for a client. Opening a TCP client with `NET_MODE_CLIENT` waits until the server answers or refuses.
+`mode` is `NET_MODE_SERVER` (BGDScript) / `BGC_NET_MODE_SERVER` (C), `NET_MODE_CLIENT` (BGDScript) / `BGC_NET_MODE_CLIENT` (C) or `NET_MODE_CLIENT_ASYNC` (BGDScript) / `BGC_NET_MODE_CLIENT_ASYNC` (C) (see [`net_status`](#net_status)), and `protocol` `NET_PROTO_TCP` (BGDScript) / `BGC_NET_PROTO_TCP` (C) or `NET_PROTO_UDP` (BGDScript) / `BGC_NET_PROTO_UDP` (C). `address` is a name or an IPv4 or IPv6 address; empty (`NULL` in C) means any for a server and this machine for a client. Opening a TCP client with `NET_MODE_CLIENT` (BGDScript) / `BGC_NET_MODE_CLIENT` (C) waits until the server answers or refuses.
 
 ```bgd
 int pointer p = net_open(NET_MODE_CLIENT, NET_PROTO_TCP, "127.0.0.1", 1);
@@ -128,9 +128,9 @@ BGDScript   int net_status(pointer connection)
 C           int bgc_net_status(bgc_net *n);
 ```
 
-A TCP client opened with `NET_MODE_CLIENT_ASYNC` is returned at once, still connecting, and `net_status` tells how it goes, without waiting: `NET_CONNECTING`, `NET_CONNECTED` or `NET_ERROR` (it could not connect; close it). Call it once per frame until it stops returning `NET_CONNECTING`; nothing can be sent before, and `net_wait` ignores it meanwhile. Turning a name into an address still waits.
+A TCP client opened with `NET_MODE_CLIENT_ASYNC` (BGDScript) / `BGC_NET_MODE_CLIENT_ASYNC` (C) is returned at once, still connecting, and `net_status` tells how it goes, without waiting: `NET_CONNECTING` (BGDScript) / `BGC_NET_CONNECTING` (C), `NET_CONNECTED` (BGDScript) / `BGC_NET_CONNECTED` (C) or `NET_ERROR` (BGDScript) / `BGC_NET_ERROR` (C) (it could not connect; close it). Call it once per frame until it stops returning `NET_CONNECTING` (BGDScript) / `BGC_NET_CONNECTING` (C); nothing can be sent before, and `net_wait` ignores it meanwhile. Turning a name into an address still waits.
 
-Any other connection is `NET_CONNECTED`. A connection closed by the other end is seen when `net_recv` returns 0 (`NET_DISCONNECTED`), not here.
+Any other connection is `NET_CONNECTED` (BGDScript) / `BGC_NET_CONNECTED` (C). A connection closed by the other end is seen when `net_recv` returns 0 (`NET_DISCONNECTED` (BGDScript) / `BGC_NET_DISCONNECTED` (C)), not here.
 
 ```bgd
 int pointer p = net_open(NET_MODE_CLIENT_ASYNC, NET_PROTO_TCP, "127.0.0.1", 1);
@@ -155,7 +155,7 @@ BGDScript   int net_wait(pointer connections, int timeout_ms, pointer events)
 C           int bgc_net_wait(bgc_list *connections, int timeout_ms, bgc_list *events);
 ```
 
-Waits until some connection of the list has something to read, at most `timeout_ms` milliseconds (-1: without limit). Returns how many, 0 if the time passed, or -1 (`NET_ERROR`) on error.
+Waits until some connection of the list has something to read, at most `timeout_ms` milliseconds (-1: without limit). Returns how many, 0 if the time passed, or -1 (`NET_ERROR` (BGDScript) / `BGC_NET_ERROR` (C)) on error.
 
 `events` is emptied and filled with them; it can be `null`. For a TCP server, what is added is not the server but **the new connection** with the client, which the program must close. `net_is_new_connection` tells the two cases apart.
 

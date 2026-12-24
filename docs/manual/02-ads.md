@@ -93,7 +93,7 @@ C           int64_t bgc_ads_show_banner(const char *unit, int64_t position);
             int64_t bgc_ads_hide_banner(void);
 ```
 
-Shows a banner over the game, at `ADS_BANNER_POS_TOP` or `ADS_BANNER_POS_BOTTOM`, replacing the one there was.
+Shows a banner over the game, at `ADS_BANNER_POS_TOP` (BGDScript) / `BGC_ADS_BANNER_POS_TOP` (C) or `ADS_BANNER_POS_BOTTOM` (BGDScript) / `BGC_ADS_BANNER_POS_BOTTOM` (C), replacing the one there was.
 
 ```bgd
 say(ads_show_banner("ca-app-pub-3940256099942544/6300978111", ADS_BANNER_POS_BOTTOM));    // 0
@@ -116,7 +116,7 @@ C           int64_t bgc_ads_load_interstitial(const char *unit);
             int64_t bgc_ads_show_interstitial(void);
 ```
 
-A full screen ad. `show` returns 0 if none is loaded. When it closes, `ADS_EVENT_INTERSTITIAL_CLOSED` arrives; load the next one then.
+A full screen ad. `show` returns 0 if none is loaded. When it closes, `ADS_EVENT_INTERSTITIAL_CLOSED` (BGDScript) / `BGC_ADS_EVENT_INTERSTITIAL_CLOSED` (C) arrives; load the next one then.
 
 ```bgd
 ads_load_interstitial("ca-app-pub-3940256099942544/1033173712");
@@ -141,7 +141,7 @@ C           int64_t bgc_ads_load_rewarded(const char *unit);
             int64_t bgc_ads_show_rewarded(void);
 ```
 
-An ad the player watches to get something. Give the reward on `ADS_EVENT_REWARDED_EARNED`, not on showing it. `show` returns 0 if none is loaded.
+An ad the player watches to get something. Give the reward on `ADS_EVENT_REWARDED_EARNED` (BGDScript) / `BGC_ADS_EVENT_REWARDED_EARNED` (C), not on showing it. `show` returns 0 if none is loaded.
 
 ```bgd
 say(ads_is_rewarded_loaded());    // 0
@@ -162,7 +162,7 @@ C           int64_t bgc_ads_check_consent(void);
             int64_t bgc_ads_set_child_directed(int64_t value);
 ```
 
-In the European Economic Area the player must be asked before ads are shown. Call `ads_check_consent`, wait for `ADS_EVENT_CONSENT_READY`, call `ads_show_consent_form` (it only shows the form if one is needed) and wait for `ADS_EVENT_CONSENT_FORM_DISMISSED`. Once `ads_check_consent` has been called, no ad is loaded while consent is missing.
+In the European Economic Area the player must be asked before ads are shown. Call `ads_check_consent`, wait for `ADS_EVENT_CONSENT_READY` (BGDScript) / `BGC_ADS_EVENT_CONSENT_READY` (C), call `ads_show_consent_form` (it only shows the form if one is needed) and wait for `ADS_EVENT_CONSENT_FORM_DISMISSED` (BGDScript) / `BGC_ADS_EVENT_CONSENT_FORM_DISMISSED` (C). Once `ads_check_consent` has been called, no ad is loaded while consent is missing.
 
 `set_child_directed`: 1 for content aimed at children, 0 for not, another value for unspecified.
 
@@ -183,20 +183,20 @@ BGDScript   int ads_poll_event()
 C           int64_t bgc_ads_poll_event(void);
 ```
 
-Returns the next event, or `ADS_EVENT_NONE` (0). Events queue up, for example while an ad covers the game. In C the names begin with `BGC_`.
+Returns the next event, or `ADS_EVENT_NONE` (BGDScript) / `BGC_ADS_EVENT_NONE` (C) (0). Events queue up, for example while an ad covers the game. In C the names begin with `BGC_`.
 
-| Event | Meaning |
-|---|---|
-| `ADS_EVENT_INTERSTITIAL_LOADED` | A full screen ad is ready |
-| `ADS_EVENT_INTERSTITIAL_LOAD_FAILED` | It could not be loaded |
-| `ADS_EVENT_INTERSTITIAL_CLOSED` | The full screen ad was closed |
-| `ADS_EVENT_REWARDED_LOADED` | A rewarded ad is ready |
-| `ADS_EVENT_REWARDED_LOAD_FAILED` | It could not be loaded |
-| `ADS_EVENT_REWARDED_EARNED` | The player earned the reward |
-| `ADS_EVENT_REWARDED_CLOSED` | The rewarded ad was closed |
-| `ADS_EVENT_REWARDED_SHOW_FAILED` | It could not be shown |
-| `ADS_EVENT_CONSENT_READY`, `_ERROR` | Answer to `ads_check_consent` |
-| `ADS_EVENT_CONSENT_FORM_DISMISSED`, `_ERROR` | Answer to `ads_show_consent_form` |
+| Event (BGDScript) | C | Meaning |
+|---|---|---|
+| `ADS_EVENT_INTERSTITIAL_LOADED` | `BGC_ADS_EVENT_INTERSTITIAL_LOADED` | A full screen ad is ready |
+| `ADS_EVENT_INTERSTITIAL_LOAD_FAILED` | `BGC_ADS_EVENT_INTERSTITIAL_LOAD_FAILED` | It could not be loaded |
+| `ADS_EVENT_INTERSTITIAL_CLOSED` | `BGC_ADS_EVENT_INTERSTITIAL_CLOSED` | The full screen ad was closed |
+| `ADS_EVENT_REWARDED_LOADED` | `BGC_ADS_EVENT_REWARDED_LOADED` | A rewarded ad is ready |
+| `ADS_EVENT_REWARDED_LOAD_FAILED` | `BGC_ADS_EVENT_REWARDED_LOAD_FAILED` | It could not be loaded |
+| `ADS_EVENT_REWARDED_EARNED` | `BGC_ADS_EVENT_REWARDED_EARNED` | The player earned the reward |
+| `ADS_EVENT_REWARDED_CLOSED` | `BGC_ADS_EVENT_REWARDED_CLOSED` | The rewarded ad was closed |
+| `ADS_EVENT_REWARDED_SHOW_FAILED` | `BGC_ADS_EVENT_REWARDED_SHOW_FAILED` | It could not be shown |
+| `ADS_EVENT_CONSENT_READY`, `ADS_EVENT_CONSENT_ERROR` | `BGC_ADS_EVENT_CONSENT_READY`, `BGC_ADS_EVENT_CONSENT_ERROR` | Answer to `ads_check_consent` |
+| `ADS_EVENT_CONSENT_FORM_DISMISSED`, `ADS_EVENT_CONSENT_FORM_ERROR` | `BGC_ADS_EVENT_CONSENT_FORM_DISMISSED`, `BGC_ADS_EVENT_CONSENT_FORM_ERROR` | Answer to `ads_show_consent_form` |
 
 A load also fails while consent is missing.
 

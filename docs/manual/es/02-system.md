@@ -129,7 +129,7 @@ BGDScript   int exec(int mode, string program, int argc, string pointer argv)
 C           sin función de BGD3: usa las de la plataforma
 ```
 
-Ejecuta un programa, buscado en el `PATH`, con `argc` argumentos de `argv`. Con `_P_WAIT` espera y devuelve el código de salida; con `_P_NOWAIT` vuelve enseguida, con el número de proceso en Unix. Devuelve -1 si no se puede lanzar. No está disponible en Switch ni en PS3.
+Ejecuta un programa, buscado en el `PATH`, con `argc` argumentos de `argv`. Con `_P_WAIT` (BGDScript) / `BGC_P_WAIT` (C) espera y devuelve el código de salida; con `_P_NOWAIT` (BGDScript) / `BGC_P_NOWAIT` (C) vuelve enseguida, con el número de proceso en Unix. Devuelve -1 si no se puede lanzar. No está disponible en Switch ni en PS3.
 
 ```bgd
 string args[1];
@@ -153,7 +153,9 @@ BGDScript   int error_code()                      C   int64_t bgc_rt_error_code(
 
 Información sobre el último error de ejecución, para usarla en un [gestor de errores](01-language.md#18-errores-de-ejecución).
 
-| Código | Constante en C | Error |
+`error_message` devuelve `ERROR: Runtime error in PROCESO(id) - texto`, sin salto de línea al final, igual en el intérprete y en el programa nativo. Si no ha habido ningún error, devuelve una cadena vacía.
+
+| Código (BGDScript) | C | Error |
 |---|---|---|
 | `ERR_NONE` (0) | `BGC_ERR_NONE` | ninguno |
 | `ERR_DIV_ZERO` (1) | `BGC_ERR_DIV_ZERO` | división por cero |
@@ -161,6 +163,17 @@ Información sobre el último error de ejecución, para usarla en un [gestor de 
 | `ERR_UNKNOWN` (3) | `BGC_ERR_UNKNOWN` | función, proceso o tipo desconocido |
 | `ERR_STACK` (4) | `BGC_ERR_STACK` | desbordamiento de pila |
 | `ERR_OTHER` (5) | `BGC_ERR_OTHER` | cualquier otro |
+| `ERR_NULL_POINTER` (6) | `BGC_ERR_NULL_POINTER` | lectura o escritura por un puntero nulo |
+
+`ERR_NULL_POINTER` (BGDScript) / `BGC_ERR_NULL_POINTER` (C) lo generan los programas BGDScript, en todas las plataformas,
+al leer o escribir por un puntero nulo: lectura, escritura, asignación compuesta, `++` y `--`, `p[n]`, `p.campo`, *strings*,
+*strings* de tamaño fijo y copias de *struct* y de *array*. Lo trata el gestor del proceso que hace el acceso; en el
+intérprete, si no tiene gestor, el programa acaba con el mensaje del error. En el programa nativo solo se comprueba en los
+programas que usan `ONERROR`; en los demás, el programa cae.
+
+No se detectan, y el programa puede caer: un puntero nulo pasado a una función de un módulo, un desplazamiento negativo
+(`p[-1]`) o de 64 KiB o más, y cualquier otra dirección no válida.
+programa. Lo trata el gestor del proceso que hace el acceso; si no tiene, el programa también cae. Otras direcciones inválidas no se capturan.
 
 En C estas funciones informan de los errores que producen los módulos de BGD3. Los errores de tu propio código, como una división por cero, no se capturan.
 

@@ -49,8 +49,8 @@ def split_signature(lines):
         return [y for x in block for y in DECLARATION_GAP.split(x.strip() if DECLARATION_GAP.search(x) else x)]
     return dedent(one_per_line(dedent(bgd))), dedent(one_per_line(dedent(c)))
 
-def prepare(text):
-    """Puts a header on every code block."""
+def prepare(text, declarations=False):
+    """Puts a header on every code block. With `declarations`, C blocks without a program are syntax, not examples."""
     out, lines, i = [], text.split('\n'), 0
     while i < len(lines):
         m = re.match(r'^```(\w*)$', lines[i])
@@ -66,6 +66,8 @@ def prepare(text):
                 out += labelled(T['syntax'] + ' · BGDScript', '', bgd, 'syntax')
             if c:
                 out += labelled(T['syntax'] + ' · C', '', c, 'syntax')
+        elif declarations and lang == 'c' and not any('int main' in x for x in body):
+            out += labelled(T['syntax'] + ' · C', lang, body, 'syntax')
         elif lang in LANGS:
             out += labelled(LANGS[lang] if lang == 'sh' else T['example'] + ' · ' + LANGS[lang], lang, body, 'example')
         else:
@@ -76,6 +78,20 @@ def prepare(text):
 def slug(heading):
     return re.sub(r'[^\w\- ]', '', heading.lstrip('# ').strip().lower()).replace(' ', '-')
 
+def fit_tables(html):
+    """Columns take the width of their words: long names may only be cut at _ . -> or (, short cells not at all."""
+    def names(m):
+        text = m.group(2).replace('-&gt;', '<wbr>-&gt;').replace('_', '_<wbr>').replace('.', '<wbr>.').replace('(', '(<wbr>')
+        return m.group(1) + text + '</code>'
+
+    def cell(m):
+        tag, attrs, inner = m.group(1), m.group(2), m.group(3)
+        if len(re.sub(r'<[^>]*>', '', inner)) <= 14:
+            attrs += ' class="short"'
+        return f'<{tag}{attrs}>' + re.sub(r'(<code[^>]*>)(.*?)</code>', names, inner, flags=re.S) + f'</{tag}>'
+
+    return re.sub(r'<table>.*?</table>', lambda t: re.sub(r'<(t[hd])\b([^>]*)>(.*?)</\1>', cell, t.group(0), flags=re.S), html, flags=re.S)
+
 def convert(markdown):
     return subprocess.run(['pandoc', '-f', 'gfm', '-t', 'html5'], input=markdown, capture_output=True, text=True, check=True).stdout
 
@@ -83,13 +99,13 @@ def main():
     version, date = re.search(r'^\| (\d[\w.]*) \| ([\d-]+) \|', read('REVISION'), re.M).groups()
     commit = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
     topics = re.findall(r'\]\((02-[\w-]+)\.md\)', read('README'))
-    order = ['00-building', '01-language'] + topics + ['03-c', '04-tools', '05-appendices'] + \
+    order = ['00-building', '01-language'] + topics + ['03-c', '03-c-api', '04-tools', '05-appendices'] + \
             ['05-reference-' + x for x in ('core', 'misc', 'input', 'graphics', 'sound', 'net', 'stores')] + \
             ['04-modules', '06-examples', '07-environment', '08-index']
     first = {s: slug(read(s).split('\n')[0]) for s in order}
     body, toc = [], []
     for stem in order:
-        frag = convert(prepare(read(stem)))
+        frag = fit_tables(convert(prepare(read(stem), stem == '03-c-api')))
         frag = re.sub(r'(<h[1-6][^>]*\sid=")', lambda m: m.group(1) + stem + '--', frag)
 
         def link(m):
@@ -104,7 +120,7 @@ def main():
 
         frag = re.sub(r'<a\s+href="([^"]*)"[^>]*>(.*?)</a>', link, frag, flags=re.S)
         h = re.search(r'<h1[^>]*id="([^"]+)"[^>]*>(.*?)</h1>', frag, re.S)
-        level = 'sub' if stem.startswith(('02-', '05-reference')) else 'top'
+        level = 'sub' if stem.startswith(('02-', '03-c-api', '05-reference')) else 'top'
         toc.append(f'<li class="{level}"><a href="#{h.group(1)}">{h.group(2)}</a></li>')
         body.append(f'<section>{frag}</section>')
 
@@ -125,8 +141,9 @@ p:has(+ .code), p:has(+ pre) { break-after: avoid; }
 .code { margin: 8px 0; }
 .label { margin: 0; padding: 2px 8px; font-size: 7.5pt; font-weight: bold; break-after: avoid; background: #e4e4e4; border: 1px solid #ddd; border-bottom: 0; }
 .syntax .label { background: #d8e6f3; border-color: #b9cfe4; } .syntax pre { background: #eef4fa; border-color: #b9cfe4; }
-table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 8.5pt; }
-th, td { border: 1px solid #bbb; padding: 3px 5px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 8.5pt; } td code { font-size: 7.5pt; }
+th, td { border: 1px solid #bbb; padding: 3px 4px; text-align: left; vertical-align: top; }
+.short { white-space: nowrap; }
 th { background: #eee; } tr { break-inside: avoid; }
 a { color: #0b4f8a; text-decoration: none; }
 nav ul { list-style: none; padding: 0; } nav li.top { font-weight: bold; margin-top: 6px; } nav li.sub { margin-left: 16px; }

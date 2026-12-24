@@ -20,7 +20,7 @@ In BGDScript these functions come from `libmod_misc`. In C they are in `<bgdcore
 
 ## Common concepts
 
-**Angles** are integers in thousandths of a degree: 90000 is 90°. `PI` is 180000. Angles grow counterclockwise on screen, with 0 to the right; screen `y` grows downwards.
+**Angles** are integers in thousandths of a degree: 90000 is 90°. In BGDScript `PI` is 180000; in C write `180000`. Angles grow counterclockwise on screen, with 0 to the right; screen `y` grows downwards.
 
 **Types.** `clamp`, `between`, `rangechk`, `towards`, `remap`, `normalize` and `sgn` have an integer and a `double` form, chosen by the arguments.
 

@@ -40,6 +40,8 @@ Las **coordenadas** empiezan en (0, 0), la esquina superior izquierda del gráfi
 ```
 BGDScript   int rgb(byte r, byte g, byte b)
             int rgba(byte r, byte g, byte b, byte a)
+            int rgb(int file, int graph, byte r, byte g, byte b)
+            int rgba(int file, int graph, byte r, byte g, byte b, byte a)
 C           BGC_BGDCOLOR(r, g, b, a)
 ```
 
@@ -60,6 +62,9 @@ printf("%u\n", BGC_BGDCOLOR(1, 2, 3, 4));      // 16909060
 ```
 BGDScript   int rgb_get(int color, byte pointer r, byte pointer g, byte pointer b)
             int rgba_get(int color, byte pointer r, byte pointer g, byte pointer b, byte pointer a)
+            int rgb_get(int file, int graph, int color, byte pointer r, byte pointer g, byte pointer b)
+            int rgba_get(int file, int graph, int color, byte pointer r, byte pointer g, byte pointer b,
+                         byte pointer a)
 C           BGC_BGDCOLOR_R(c), BGC_BGDCOLOR_G(c), BGC_BGDCOLOR_B(c), BGC_BGDCOLOR_A(c)
 ```
 
@@ -84,7 +89,7 @@ BGDScript   int map_new(int width, int height)
 C           bgc_graph *bgc_gfx_bitmap_new_syslib(int64_t w, int64_t h);
 ```
 
-Crea un gráfico y devuelve su código, o 0 si no puede. Con el *flag* `B_CLEAR` queda borrado a transparente; en C llama a `bgc_gfx_clear`.
+Crea un gráfico y devuelve su código, o 0 si no puede. Con el *flag* `B_CLEAR` (BGDScript) / `BGC_B_CLEAR` (C) queda borrado a transparente; en C llama a `bgc_gfx_clear`.
 
 ```bgd
 int g = map_new(32, 16, B_CLEAR);
@@ -108,7 +113,7 @@ C           int64_t bgc_gfx_load_image(const char *filename);
 
 Carga un archivo MAP o una imagen (PNG y los demás formatos de SDL_image) y devuelve su código, o 0 si no puede.
 
-Con un segundo parámetro carga en segundo plano y vuelve enseguida. `result` vale `LOAD_WAITING` (-2, de `libmod_misc`) mientras carga y después toma el valor que devolvería la forma corta. La variable debe existir hasta entonces.
+Con un segundo parámetro carga en segundo plano y vuelve enseguida. `result` vale `LOAD_WAITING` (BGDScript) / `BGC_LOAD_WAITING` (C) (-2, de `libmod_misc`) mientras carga y después toma el valor que devolvería la forma corta. La variable debe existir hasta entonces.
 
 ```bgd
 int g = map_new(8, 8, B_CLEAR);
@@ -273,12 +278,14 @@ printf("%d\n", (int)bgc_gfx_get_pixel(g, 5, 5));     // 0
 
 ```
 BGDScript   int map_put(int file, int dest, int src_file, int src, int x, int y)
-            int map_put(int file, int dest, int src_file, int src, int x, int y,
-                        int angle, int size_x, int size_y, int flags,
-                        int r, int g, int b, int alpha)
-            ... followed by: int blend_mode
-            ... followed by: int src_rgb, int dst_rgb, int src_alpha, int dst_alpha,
-                             int eq_rgb, int eq_alpha
+            int map_put(int file, int dest, int src_file, int src, int x, int y, int angle, int size_x,
+                        int size_y, int flags, int r, int g, int b, int alpha)
+            int map_put(int file, int dest, int src_file, int src, int x, int y, int angle, int size_x,
+                        int size_y, int flags, int r, int g, int b, int alpha, int blend_mode)
+            int map_put(int file, int dest, int src_file, int src, int x, int y, int angle, int size_x,
+                        int size_y, int flags, int r, int g, int b, int alpha, int blend_mode,
+                        int src_rgb, int dst_rgb,
+                        int src_alpha, int dst_alpha, int eq_rgb, int eq_alpha)
 C           int bgc_gfx_map_put(bgc_graph *dest, bgc_graph *orig, int64_t x, int64_t y);
             void bgc_gfx_blit(bgc_graph *dest, bgc_region *clip, double x, double y, int64_t flags,
                               int64_t angle, double size_x, double size_y, double center_x, double center_y,
@@ -288,7 +295,27 @@ C           int bgc_gfx_map_put(bgc_graph *dest, bgc_graph *orig, int64_t x, int
 
 Dibuja `src` en `dest`, con el **centro** de `src` en (x, y). Devuelve 1, o 0 si un gráfico no existe.
 
-`angle` va en milésimas de grado y `size_x`, `size_y` son porcentajes, como en las variables de un proceso. `flags` añade `B_HMIRROR`, `B_VMIRROR`, `B_TRANSLUCENT`, `B_NOCOLORKEY` y otros. `r`, `g`, `b` y `alpha` multiplican los colores de `src`; 255 los deja igual. `blend_mode` es una de las constantes `BLEND_*`; `BLEND_CUSTOM` usa los seis últimos valores. En C, pasa `BGC_POINT_UNDEFINED` como centro para usar el del gráfico.
+`angle` va en milésimas de grado y `size_x`, `size_y` son porcentajes, como en las variables de un proceso. `flags` añade `B_HMIRROR` (BGDScript) / `BGC_B_HMIRROR` (C), `B_VMIRROR` (BGDScript) / `BGC_B_VMIRROR` (C), `B_TRANSLUCENT` (BGDScript) / `BGC_B_TRANSLUCENT` (C), `B_NOCOLORKEY` (BGDScript) / `BGC_B_NOCOLORKEY` (C) y otros. `r`, `g`, `b` y `alpha` multiplican los colores de `src`; 255 los deja igual. `blend_mode` es una de las constantes de la tabla de abajo; `BLEND_CUSTOM` (BGDScript) / `BGC_BLEND_CUSTOM` (C) usa los seis últimos valores. En C, pasa `BGC_POINT_UNDEFINED` como centro para usar el del gráfico.
+
+| BGDScript | C | Qué hace |
+|---|---|---|
+| `BLEND_CUSTOM` | `BGC_BLEND_CUSTOM` | Mezcla con los factores y las ecuaciones que indiques |
+| `BLEND_DISABLED` | `BGC_BLEND_DISABLED` | Automático, según los *flags*: con `B_NOCOLORKEY` (BGDScript) / `BGC_B_NOCOLORKEY` (C) funciona como `SET`; con `B_ABLEND` (BGDScript) / `BGC_B_ABLEND` (C) como `ADD`; con `B_SBLEND` (BGDScript) / `BGC_B_SBLEND` (C) como `SUBTRACT`; en otro caso como `NORMAL` |
+| `BLEND_NONE` | `BGC_BLEND_NONE` | Igual que `DISABLED` |
+| `BLEND_NORMAL` | `BGC_BLEND_NORMAL` | La transparencia habitual: color = s×a + d×(1−a); alpha = a×a + dA×(1−a) |
+| `BLEND_PREMULTIPLIED_ALPHA` | `BGC_BLEND_PREMULTIPLIED_ALPHA` | Para colores ya multiplicados por su alpha: color = s + d×(1−a); alpha = a + dA×(1−a) |
+| `BLEND_MULTIPLY` | `BGC_BLEND_MULTIPLY` | Oscurece: color = s×d; alpha como en `NORMAL` |
+| `BLEND_ADD` | `BGC_BLEND_ADD` | Aclara: color = d + s×a; alpha = a×a + dA |
+| `BLEND_SUBTRACT` | `BGC_BLEND_SUBTRACT` | Color = s − d (el origen menos el destino, nunca menor que 0); alpha = a − dA, que sobre un gráfico opaco da 0 y lo deja invisible |
+| `BLEND_MOD_ALPHA` | `BGC_BLEND_MOD_ALPHA` | Conserva los colores; alpha = dA×a |
+| `BLEND_SET_ALPHA` | `BGC_BLEND_SET_ALPHA` | Conserva los colores; alpha = a |
+| `BLEND_SET` | `BGC_BLEND_SET` | Sustituye el destino por el origen, alpha incluido |
+| `BLEND_NORMAL_KEEP_ALPHA` | `BGC_BLEND_NORMAL_KEEP_ALPHA` | Color como en `NORMAL`; el alpha del destino no cambia |
+| `BLEND_NORMAL_ADD_ALPHA` | `BGC_BLEND_NORMAL_ADD_ALPHA` | Color como en `NORMAL`; alpha = a + dA |
+| `BLEND_NORMAL_FACTOR_ALPHA` | `BGC_BLEND_NORMAL_FACTOR_ALPHA` | Color como en `NORMAL`; alpha = a×(1−dA) + dA, así que un destino opaco sigue opaco |
+| `BLEND_ALPHA_MASK` | `BGC_BLEND_ALPHA_MASK` | Conserva los colores; alpha = dA×(1−a): el origen borra el destino donde es opaco |
+
+En la tabla, `s` y `a` son el color y el alpha de lo que se dibuja, `d` y `dA` los del destino (de 0 a 1); los nombres sin prefijo son los modos de esta tabla. Con el *renderer* por software (PS3) solo están `NORMAL`, `MULTIPLY`, `ADD` y `SET`; los demás modos dibujan como `NORMAL`, y el alpha del destino no sigue estas fórmulas.
 
 ```bgd
 int src = map_new(3, 3, B_CLEAR);
@@ -315,14 +342,20 @@ bgc_gfx_blit(dest, NULL, 5, 5, 0, 45000, 200, 200, BGC_POINT_UNDEFINED, BGC_POIN
 ## map_block_copy
 
 ```
-BGDScript   int map_block_copy(int file, int dest, int dx, int dy, int src_file, int src,
-                               int x, int y, int width, int height, int flags)
-            ... followed by: int r, int g, int b, int alpha
-            ... followed by: int blend_mode
-            ... followed by: int src_rgb, int dst_rgb, int src_alpha, int dst_alpha,
-                             int eq_rgb, int eq_alpha
-            int map_block_copy(int file, int dest, int dx, int dy, int src,
-                               int x, int y, int width, int height, int flags)
+BGDScript   int map_block_copy(int file, int dest, int dx, int dy, int src_file, int src, int x, int y,
+                               int width, int height, int flags)
+            int map_block_copy(int file, int dest, int dx, int dy, int src_file, int src, int x, int y,
+                               int width, int height, int flags, int r, int g, int b, int alpha)
+            int map_block_copy(int file, int dest, int dx, int dy, int src_file, int src, int x, int y,
+                               int width, int height, int flags, int r, int g, int b, int alpha,
+                               int blend_mode)
+            int map_block_copy(int file, int dest, int dx, int dy, int src_file, int src, int x, int y,
+                               int width, int height, int flags, int r, int g, int b, int alpha,
+                               int blend_mode,
+                        int src_rgb, int dst_rgb, int src_alpha, int dst_alpha, int eq_rgb,
+                               int eq_alpha)
+            int map_block_copy(int file, int dest, int dx, int dy, int src, int x, int y, int width,
+                               int height, int flags)
 C           int bgc_gfx_map_block_copy(int64_t dest_file, int64_t dest_graph, int64_t dest_x, int64_t dest_y,
                                int64_t file, int64_t graph, int64_t x, int64_t y, int64_t w, int64_t h,
                                int64_t flags, uint8_t r, uint8_t g, uint8_t b, uint8_t alpha,
@@ -355,12 +388,21 @@ printf("%d\n", (int)bgc_gfx_get_pixel(dest, 0, 0));      // 16909311
 ```
 BGDScript   int map_info(int file, int graph, int what)
             int map_info_set(int file, int graph, int what, int value)
+            int map_info(int file, int graph, int what, int value)
 C           gr->width, gr->height
             void bgc_gfx_graphic_center(bgc_graph *gr, int64_t *x, int64_t *y);
             void bgc_gfx_bitmap_set_cpoint(bgc_graph *map, uint64_t point, int64_t x, int64_t y);
 ```
 
-`what` es `G_WIDTH`, `G_HEIGHT`, `G_DEPTH` (32), `G_CENTER_X` o `G_CENTER_Y`; solo los dos últimos pueden fijarse. `map_info` devuelve 0 si el gráfico no existe. `map_info(0, 0, ...)` da los datos de la pantalla. Las mismas funciones se llaman también `graphic_info` y `graphic_set`, y `map_info` con cuatro parámetros es `map_info_set`.
+`what` es una de las constantes de la tabla de abajo; solo los dos últimos pueden fijarse. `map_info` devuelve 0 si el gráfico no existe. `map_info(0, 0, ...)` da los datos de la pantalla. Las mismas funciones se llaman también `graphic_info` y `graphic_set`, y `map_info` con cuatro parámetros es `map_info_set`.
+
+| BGDScript | C | Nota |
+|---|---|---|
+| `G_WIDTH` | `BGC_G_WIDTH` |  |
+| `G_HEIGHT` | `BGC_G_HEIGHT` |  |
+| `G_DEPTH` | `BGC_G_DEPTH` | 32 |
+| `G_CENTER_X` | `BGC_G_CENTER_X` |  |
+| `G_CENTER_Y` | `BGC_G_CENTER_Y` |  |
 
 El centro es el punto medio del gráfico hasta que se fija. `center_set(file, graph, x, y)` fija los dos valores, y devuelve 1 o -1; `map_info_set` con uno de ellos deja el otro como estaba, o en el medio si no estaba fijado.
 

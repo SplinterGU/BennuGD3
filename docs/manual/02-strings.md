@@ -352,13 +352,16 @@ free(s);
 BGDScript   int utf8_len(string s)
 C           int64_t bgc_text_utf8_len(const char *s);
 
-BGDScript   string utf8_substr(string s, int first [, int len])
+BGDScript   string utf8_substr(string s, int first)
+            string utf8_substr(string s, int first, int len)
 C           char *bgc_text_utf8_substr(const char *s, int first, int len);
 
-BGDScript   int utf8_find(string s, string needle [, int first])
+BGDScript   int utf8_find(string s, string needle)
+            int utf8_find(string s, string needle, int first)
 C           int64_t bgc_text_utf8_find(const char *s, const char *needle, int first);
 
-BGDScript   int utf8_rfind(string s, string needle [, int first])
+BGDScript   int utf8_rfind(string s, string needle)
+            int utf8_rfind(string s, string needle, int first)
 C           int64_t bgc_text_utf8_rfind(const char *s, const char *needle, int first);
 
 BGDScript   int utf8_asc(string s)

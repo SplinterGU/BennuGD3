@@ -129,7 +129,7 @@ BGDScript   int exec(int mode, string program, int argc, string pointer argv)
 C           no BGD3 function: use the functions of the platform
 ```
 
-Runs a program, searched in the `PATH`, with `argc` arguments from `argv`. With `_P_WAIT` it waits and returns the exit code; with `_P_NOWAIT` it returns at once, with the process number on Unix. Returns -1 if it cannot be launched. It is not available on Switch or PS3.
+Runs a program, searched in the `PATH`, with `argc` arguments from `argv`. With `_P_WAIT` (BGDScript) / `BGC_P_WAIT` (C) it waits and returns the exit code; with `_P_NOWAIT` (BGDScript) / `BGC_P_NOWAIT` (C) it returns at once, with the process number on Unix. Returns -1 if it cannot be launched. It is not available on Switch or PS3.
 
 ```bgd
 string args[1];
@@ -153,7 +153,9 @@ BGDScript   int error_code()                      C   int64_t bgc_rt_error_code(
 
 Information about the last runtime error, to be used in an [error handler](01-language.md#18-runtime-errors).
 
-| Code | C constant | Error |
+`error_message` returns `ERROR: Runtime error in PROCESS(id) - text`, with no newline at the end, the same in the interpreter and in the native program. If there has been no error it returns an empty string.
+
+| Code (BGDScript) | C | Error |
 |---|---|---|
 | `ERR_NONE` (0) | `BGC_ERR_NONE` | none |
 | `ERR_DIV_ZERO` (1) | `BGC_ERR_DIV_ZERO` | division by zero |
@@ -161,6 +163,17 @@ Information about the last runtime error, to be used in an [error handler](01-la
 | `ERR_UNKNOWN` (3) | `BGC_ERR_UNKNOWN` | unknown function, process or type |
 | `ERR_STACK` (4) | `BGC_ERR_STACK` | stack overflow |
 | `ERR_OTHER` (5) | `BGC_ERR_OTHER` | any other |
+| `ERR_NULL_POINTER` (6) | `BGC_ERR_NULL_POINTER` | read or write through a null pointer |
+
+`ERR_NULL_POINTER` (BGDScript) / `BGC_ERR_NULL_POINTER` (C) is raised by BGDScript programs, on every platform, when they
+read or write through a null pointer: read, write, compound assignment, `++` and `--`, `p[n]`, `p.field`, strings, fixed-size
+strings and struct and array copies. It is handled by the handler of the process that does the access; in the interpreter,
+without a handler the program ends with the message of the error. The native program only checks it in programs that use
+`ONERROR`; in the others the program crashes.
+
+Not detected, and the program may crash: a null pointer passed to a function of a module, a negative offset (`p[-1]`) or one
+of 64 KiB or more, and any other invalid address.
+handled by the handler of the process that does the access; without one the program crashes too. Other invalid addresses are never caught.
 
 In C these functions report the errors raised by BGD3 modules. Errors of your own code, such as a division by zero, are not caught.
 

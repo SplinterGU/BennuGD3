@@ -18,7 +18,7 @@ How processes are created and run is explained in [1.6](01-language.md#16-proces
 
 ## Common concepts
 
-**Target.** A function that acts on processes takes an identifier (one instance), a type (`type name`: every instance of it) or, for signals, `ALL_PROCESS`.
+**Target.** A function that acts on processes takes an identifier (one instance), a type (`type name`: every instance of it) or, for signals, `ALL_PROCESS` (BGDScript) / `BGC_ALL_INSTANCES` (C).
 
 **Alive.** A process is alive while it is running, sleeping or frozen. A killed process, and one running its `onexit`, is not alive.
 
@@ -96,15 +96,15 @@ C           bgc_instance_get(id)->h->status
 
 Returns the state of the process, or 0 if it no longer exists.
 
-| Value | C constant | State |
-|---|---|---|
-| 1 | `BGC_STATUS_DEAD` | running its `onexit` |
-| 2 | `BGC_STATUS_KILLED` | killed, not removed yet |
-| 4 | `BGC_STATUS_RUNNING` | running |
-| 8 | `BGC_STATUS_SLEEPING` | sleeping |
-| 16 | `BGC_STATUS_FROZEN` | frozen |
+| Value | BGDScript | C | State |
+|---|---|---|---|
+| 1 | `STATUS_DEAD` | `BGC_STATUS_DEAD` | running its `onexit` |
+| 2 | `STATUS_KILLED` | `BGC_STATUS_KILLED` | killed, not removed yet |
+| 4 | `STATUS_RUNNING` | `BGC_STATUS_RUNNING` | running |
+| 8 | `STATUS_SLEEPING` | `BGC_STATUS_SLEEPING` | sleeping |
+| 16 | `STATUS_FROZEN` | `BGC_STATUS_FROZEN` | frozen |
 
-While the process is paused, 16384 (`BGC_STATUS_PAUSED_MASK`) is added. While it waits for a function that is using `frame`, 32768 (`BGC_STATUS_WAITING_MASK`) is added.
+While the process is paused, 16384 (`STATUS_PAUSED` in BGDScript, `BGC_STATUS_PAUSED_MASK` in C) is added. While it waits for a function that is using `frame`, 32768 (`STATUS_WAITING` in BGDScript, `BGC_STATUS_WAITING_MASK` in C) is added.
 
 ```bgd
 if (get_status(boss) == 8) ... end       // sleeping
@@ -122,7 +122,7 @@ BGDScript   int signal(int target, int sig)
 C           int64_t bgc_signal(int64_t target, int64_t sig, const bgc_instance *caller);
 ```
 
-Sends a signal to the live processes of `target`: an identifier, a type or `ALL_PROCESS` (every process except the caller). Returns 1 for an identifier, even if it does not exist, and 0 for a type or `ALL_PROCESS`.
+Sends a signal to the live processes of `target`: an identifier, a type or `ALL_PROCESS` (BGDScript) / `BGC_ALL_INSTANCES` (C) (every process except the caller). Returns 1 for an identifier, even if it does not exist, and 0 for a type or `ALL_PROCESS` (BGDScript) / `BGC_ALL_INSTANCES` (C).
 
 | BGDScript | C | Effect on the process |
 |---|---|---|
@@ -135,11 +135,20 @@ A signal can be modified:
 
 | BGDScript | C | Effect |
 |---|---|---|
-| `S_KILL_TREE`, ... | `+ BGC_SIGNAL_TREE` | also sent to the children, and theirs |
-| `S_KILL_FORCE`, ... | `+ BGC_SIGNAL_FORCE` | cannot be ignored |
-| `S_KILL_TREE_FORCE`, ... | both | both |
+| `S_KILL_TREE` | `BGC_SIGNAL_KILL + BGC_SIGNAL_TREE` | also sent to the children, and theirs |
+| `S_WAKEUP_TREE` | `BGC_SIGNAL_WAKEUP + BGC_SIGNAL_TREE` | also sent to the children, and theirs |
+| `S_SLEEP_TREE` | `BGC_SIGNAL_SLEEP + BGC_SIGNAL_TREE` | also sent to the children, and theirs |
+| `S_FREEZE_TREE` | `BGC_SIGNAL_FREEZE + BGC_SIGNAL_TREE` | also sent to the children, and theirs |
+| `S_KILL_FORCE` | `BGC_SIGNAL_KILL + BGC_SIGNAL_FORCE` | cannot be ignored |
+| `S_WAKEUP_FORCE` | `BGC_SIGNAL_WAKEUP + BGC_SIGNAL_FORCE` | cannot be ignored |
+| `S_SLEEP_FORCE` | `BGC_SIGNAL_SLEEP + BGC_SIGNAL_FORCE` | cannot be ignored |
+| `S_FREEZE_FORCE` | `BGC_SIGNAL_FREEZE + BGC_SIGNAL_FORCE` | cannot be ignored |
+| `S_KILL_TREE_FORCE` | `BGC_SIGNAL_KILL + BGC_SIGNAL_TREE + BGC_SIGNAL_FORCE` | both |
+| `S_WAKEUP_TREE_FORCE` | `BGC_SIGNAL_WAKEUP + BGC_SIGNAL_TREE + BGC_SIGNAL_FORCE` | both |
+| `S_SLEEP_TREE_FORCE` | `BGC_SIGNAL_SLEEP + BGC_SIGNAL_TREE + BGC_SIGNAL_FORCE` | both |
+| `S_FREEZE_TREE_FORCE` | `BGC_SIGNAL_FREEZE + BGC_SIGNAL_TREE + BGC_SIGNAL_FORCE` | both |
 
-`ALL_PROCESS` in C is `BGC_ALL_INSTANCES`.
+`ALL_PROCESS` (BGDScript) is `BGC_ALL_INSTANCES` (C).
 
 - A process that kills itself stops at that statement; its `onexit` runs right away. In C, the callback continues until it returns.
 - A process that puts itself to sleep or freezes itself continues until its next `frame`.
@@ -171,8 +180,8 @@ Sets what a process does when it receives `sig`: `S_IGN` ignores it and `S_DFL` 
 
 - A signal with `FORCE` cannot be ignored.
 - A signal and its `TREE` variant are set separately. A process that ignores a `TREE` signal still passes it to its children.
-- Returns 1 for an identifier and for the first form, and 0 for a type or `ALL_PROCESS`.
-- Applied to a type or `ALL_PROCESS`, it changes the processes that exist at that moment, not the ones created later.
+- Returns 1 for an identifier and for the first form, and 0 for a type or `ALL_PROCESS` (BGDScript) / `BGC_ALL_INSTANCES` (C).
+- Applied to a type or `ALL_PROCESS` (BGDScript) / `BGC_ALL_INSTANCES` (C), it changes the processes that exist at that moment, not the ones created later.
 
 ```bgd
 signal_action(s_kill, s_ign);    // signal(x, s_kill) no longer ends this process
@@ -237,7 +246,7 @@ C           void bgc_quit(int64_t exit_code);
 
 Ends the program. `message` is printed to standard output, and `code` is the exit code of the program (0 by default). No `onexit` runs.
 
-In BGDScript nothing after `exit` is executed. In C, the callback continues until it returns.
+In BGDScript nothing after `exit` is executed. In C, the callback continues until it returns. If that callback calls `bgc_quit` and returns `BGC_END`, the `on_exit` of its process does run.
 
 ```bgd
 exit("Cannot load the level", 1);

@@ -55,11 +55,13 @@ printf("%d\n", bgc_gfx_get_pixel(g, 1, 1) == (int64_t)BGC_BGDCOLOR(255, 0, 0, 25
 ## drawing_color, drawing_rgba
 
 ```
-BGDScript   int drawing_color(int color)              C   bgc_gfx_drawing_color_r, _g, _b, _a
+BGDScript   int drawing_color(int color)
+            int drawing_color(int id, int color)
             int drawing_rgba(byte r, byte g, byte b, byte a)
-            int drawing_color(int id, int color)          void bgc_gfx_drawing_set_color(bgc_drawing *d, uint8_t r,
-            int drawing_rgba(int id, byte r, byte g,          uint8_t g, uint8_t b, uint8_t a);
-                             byte b, byte a)
+            int drawing_rgba(int id, byte r, byte g, byte b, byte a)
+C           uint8_t bgc_gfx_drawing_color_r, bgc_gfx_drawing_color_g,
+                    bgc_gfx_drawing_color_b, bgc_gfx_drawing_color_a;
+            void bgc_gfx_drawing_set_color(bgc_drawing *d, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 ```
 
 Sets the color of the next shapes, or changes the one of an existing drawing (returns -1 if `id` is 0). Every shape also accepts a color as an extra last parameter, which is used only for that call.
@@ -95,10 +97,31 @@ BGDScript   int drawing_z()                             C   bgc_gfx_drawing_z
             int drawing_blendmode(int id, int mode)         void bgc_gfx_drawing_set_blend_mode(bgc_drawing *d, int64_t mode);
             int drawing_blendmode(int src_rgb, int dst_rgb, int src_alpha, int dst_alpha,
                                   int eq_rgb, int eq_alpha)
-            ... optionally preceded by: int id              bgc_gfx_drawing_set_custom_blend
+            int drawing_blendmode(int id, int src_rgb, int dst_rgb, int src_alpha, int dst_alpha,
+                                  int eq_rgb, int eq_alpha)        bgc_gfx_drawing_set_custom_blend
 ```
 
-`z` orders the drawings among processes and texts. `mode` is a `BLEND_*` constant; the form with six values sets `BLEND_CUSTOM`.
+`z` orders the drawings among processes and texts. `mode` is one of the constants of the table below; the form with six values sets `BLEND_CUSTOM` (BGDScript) / `BGC_BLEND_CUSTOM` (C).
+
+| BGDScript | C | What it does |
+|---|---|---|
+| `BLEND_CUSTOM` | `BGC_BLEND_CUSTOM` | Mixes with the factors and equations that you give |
+| `BLEND_DISABLED` | `BGC_BLEND_DISABLED` | Automatic, by the flags: with `B_NOCOLORKEY` (BGDScript) / `BGC_B_NOCOLORKEY` (C) it works as `SET`; with `B_ABLEND` (BGDScript) / `BGC_B_ABLEND` (C) as `ADD`; with `B_SBLEND` (BGDScript) / `BGC_B_SBLEND` (C) as `SUBTRACT`; otherwise as `NORMAL` |
+| `BLEND_NONE` | `BGC_BLEND_NONE` | The same as `DISABLED` |
+| `BLEND_NORMAL` | `BGC_BLEND_NORMAL` | Usual transparency: color = s×a + d×(1−a); alpha = a×a + dA×(1−a) |
+| `BLEND_PREMULTIPLIED_ALPHA` | `BGC_BLEND_PREMULTIPLIED_ALPHA` | For colors already multiplied by their alpha: color = s + d×(1−a); alpha = a + dA×(1−a) |
+| `BLEND_MULTIPLY` | `BGC_BLEND_MULTIPLY` | Darkens: color = s×d; alpha as in `NORMAL` |
+| `BLEND_ADD` | `BGC_BLEND_ADD` | Lightens: color = d + s×a; alpha = a×a + dA |
+| `BLEND_SUBTRACT` | `BGC_BLEND_SUBTRACT` | Color = s − d (the source minus the destination, never below 0); alpha = a − dA, which is 0 over an opaque graphic and leaves it invisible |
+| `BLEND_MOD_ALPHA` | `BGC_BLEND_MOD_ALPHA` | Keeps the colors; alpha = dA×a |
+| `BLEND_SET_ALPHA` | `BGC_BLEND_SET_ALPHA` | Keeps the colors; alpha = a |
+| `BLEND_SET` | `BGC_BLEND_SET` | Replaces the destination with the source, alpha included |
+| `BLEND_NORMAL_KEEP_ALPHA` | `BGC_BLEND_NORMAL_KEEP_ALPHA` | Color as in `NORMAL`; the alpha of the destination does not change |
+| `BLEND_NORMAL_ADD_ALPHA` | `BGC_BLEND_NORMAL_ADD_ALPHA` | Color as in `NORMAL`; alpha = a + dA |
+| `BLEND_NORMAL_FACTOR_ALPHA` | `BGC_BLEND_NORMAL_FACTOR_ALPHA` | Color as in `NORMAL`; alpha = a×(1−dA) + dA, so an opaque destination stays opaque |
+| `BLEND_ALPHA_MASK` | `BGC_BLEND_ALPHA_MASK` | Keeps the colors; alpha = dA×(1−a): the source erases the destination where it is opaque |
+
+In the table, `s` and `a` are the color and alpha of what is drawn, `d` and `dA` those of the destination (from 0 to 1); names without prefix are the modes of this table. With the software renderer (PS3) only `NORMAL`, `MULTIPLY`, `ADD` and `SET` are available; the other modes draw as `NORMAL`, and the alpha of the destination does not follow these formulas.
 
 ## Shapes
 
@@ -109,7 +132,7 @@ Each shape has these BGDScript functions, and in C `bgc_gfx_draw_NAME(graph, cli
 | `draw_point` | `x, y` | A pixel |
 | `draw_line` | `x1, y1, x2, y2` | A line, both ends included |
 | `draw_rectangle`, `draw_rectangle_filled` | `x, y, width, height` | A rectangle |
-| `draw_rectangle_round`, `..._filled` | `x, y, width, height, radius` | With rounded corners |
+| `draw_rectangle_round`, `draw_rectangle_round_filled` | `x, y, width, height, radius` | With rounded corners |
 | `draw_circle`, `draw_circle_filled` | `x, y, radius` | A circle |
 | `draw_ellipse`, `draw_ellipse_filled` | `x, y, radius_x, radius_y, angle` | An ellipse, rotated by `angle` |
 | `draw_arc`, `draw_arc_filled` | `x, y, radius, start, end` | Part of a circle |
@@ -118,6 +141,91 @@ Each shape has these BGDScript functions, and in C `bgc_gfx_draw_NAME(graph, cli
 | `draw_curve` (`bezier` in C) | `x1, y1, x2, y2, x3, y3, x4, y4, segments` | A Bezier curve |
 | `draw_polygon`, `draw_polygon_filled` | `count, points` | A closed polygon |
 | `draw_polyline` | `count, points, close` | Connected lines |
+
+All of them, with and without the color, and their C functions:
+
+```
+BGDScript   int draw_point(int x, int y)
+            int draw_point(int x, int y, int color)
+            int draw_line(int x1, int y1, int x2, int y2)
+            int draw_line(int x1, int y1, int x2, int y2, int color)
+            int draw_rectangle(int x, int y, int width, int height)
+            int draw_rectangle(int x, int y, int width, int height, int color)
+            int draw_rectangle_filled(int x, int y, int width, int height)
+            int draw_rectangle_filled(int x, int y, int width, int height, int color)
+            int draw_rectangle_round(int x, int y, int width, int height, int radius)
+            int draw_rectangle_round(int x, int y, int width, int height, int radius, int color)
+            int draw_rectangle_round_filled(int x, int y, int width, int height, int radius)
+            int draw_rectangle_round_filled(int x, int y, int width, int height, int radius, int color)
+            int draw_circle(int x, int y, int radius)
+            int draw_circle(int x, int y, int radius, int color)
+            int draw_circle_filled(int x, int y, int radius)
+            int draw_circle_filled(int x, int y, int radius, int color)
+            int draw_ellipse(int x, int y, int radius_x, int radius_y, int angle)
+            int draw_ellipse(int x, int y, int radius_x, int radius_y, int angle, int color)
+            int draw_ellipse_filled(int x, int y, int radius_x, int radius_y, int angle)
+            int draw_ellipse_filled(int x, int y, int radius_x, int radius_y, int angle, int color)
+            int draw_arc(int x, int y, int radius, int start, int end)
+            int draw_arc(int x, int y, int radius, int start, int end, int color)
+            int draw_arc_filled(int x, int y, int radius, int start, int end)
+            int draw_arc_filled(int x, int y, int radius, int start, int end, int color)
+            int draw_sector(int x, int y, int inner_radius, int outer_radius, int start, int end)
+            int draw_sector(int x, int y, int inner_radius, int outer_radius, int start, int end, int color)
+            int draw_sector_filled(int x, int y, int inner_radius, int outer_radius, int start, int end)
+            int draw_sector_filled(int x, int y, int inner_radius, int outer_radius, int start, int end, int color)
+            int draw_triangle(int x1, int y1, int x2, int y2, int x3, int y3)
+            int draw_triangle(int x1, int y1, int x2, int y2, int x3, int y3, int color)
+            int draw_triangle_filled(int x1, int y1, int x2, int y2, int x3, int y3)
+            int draw_triangle_filled(int x1, int y1, int x2, int y2, int x3, int y3, int color)
+            int draw_curve(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4, int segments)
+            int draw_curve(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4, int segments, int color)
+            int draw_polygon(int count, pointer points)
+            int draw_polygon(int count, pointer points, int color)
+            int draw_polygon_filled(int count, pointer points)
+            int draw_polygon_filled(int count, pointer points, int color)
+            int draw_polyline(int count, pointer points, int close)
+            int draw_polyline(int count, pointer points, int close, int color)
+C           void bgc_gfx_draw_point(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y);
+            bgc_drawing * bgc_gfx_drawing_point(int64_t x, int64_t y);
+            void bgc_gfx_draw_line(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t x2, int64_t y2);
+            bgc_drawing * bgc_gfx_drawing_line(int64_t x1, int64_t y1, int64_t x2, int64_t y2);
+            void bgc_gfx_draw_rectangle(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t w, int64_t h);
+            bgc_drawing * bgc_gfx_drawing_rectangle(int64_t x, int64_t y, int64_t w, int64_t h);
+            void bgc_gfx_draw_rectangle_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t w, int64_t h);
+            bgc_drawing * bgc_gfx_drawing_rectangle_filled(int64_t x, int64_t y, int64_t w, int64_t h);
+            void bgc_gfx_draw_rectangle_round(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t x2, int64_t y2, int64_t r);
+            bgc_drawing * bgc_gfx_drawing_rectangle_round(int64_t x, int64_t y, int64_t w, int64_t h, int64_t radius);
+            void bgc_gfx_draw_rectangle_round_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t x2, int64_t y2, int64_t r);
+            bgc_drawing * bgc_gfx_drawing_rectangle_round_filled(int64_t x, int64_t y, int64_t w, int64_t h, int64_t radius);
+            void bgc_gfx_draw_circle(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t r, int64_t * cache_size, void ** cache);
+            bgc_drawing * bgc_gfx_drawing_circle(int64_t x, int64_t y, int64_t radius);
+            void bgc_gfx_draw_circle_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t r, int64_t * cache_size, void ** cache);
+            bgc_drawing * bgc_gfx_drawing_circle_filled(int64_t x, int64_t y, int64_t radius);
+            void bgc_gfx_draw_ellipse(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t rx, int64_t ry, int64_t degrees);
+            bgc_drawing * bgc_gfx_drawing_ellipse(int64_t x, int64_t y, int64_t rx, int64_t ry, int64_t degrees);
+            void bgc_gfx_draw_ellipse_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t rx, int64_t ry, int64_t degrees);
+            bgc_drawing * bgc_gfx_drawing_ellipse_filled(int64_t x, int64_t y, int64_t rx, int64_t ry, int64_t degrees);
+            void bgc_gfx_draw_arc(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t r, int64_t start_angle, int64_t end_angle);
+            bgc_drawing * bgc_gfx_drawing_arc(int64_t x, int64_t y, int64_t radius, int64_t start_angle, int64_t end_angle);
+            void bgc_gfx_draw_arc_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t r, int64_t start_angle, int64_t end_angle);
+            bgc_drawing * bgc_gfx_drawing_arc_filled(int64_t x, int64_t y, int64_t radius, int64_t start_angle, int64_t end_angle);
+            void bgc_gfx_draw_sector(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t inner_radius, int64_t outer_radius, int64_t start_angle, int64_t end_angle);
+            bgc_drawing * bgc_gfx_drawing_sector(int64_t x, int64_t y, int64_t inner_radius, int64_t outer_radius, int64_t start_angle, int64_t end_angle);
+            void bgc_gfx_draw_sector_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t inner_radius, int64_t outer_radius, int64_t start_angle, int64_t end_angle);
+            bgc_drawing * bgc_gfx_drawing_sector_filled(int64_t x, int64_t y, int64_t inner_radius, int64_t outer_radius, int64_t start_angle, int64_t end_angle);
+            void bgc_gfx_draw_triangle(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t x2, int64_t y2, int64_t x3, int64_t y3);
+            bgc_drawing * bgc_gfx_drawing_triangle(int64_t x1, int64_t y1, int64_t x2, int64_t y2, int64_t x3, int64_t y3);
+            void bgc_gfx_draw_triangle_filled(bgc_graph * dest, bgc_region * clip, int64_t x, int64_t y, int64_t x2, int64_t y2, int64_t x3, int64_t y3);
+            bgc_drawing * bgc_gfx_drawing_triangle_filled(int64_t x1, int64_t y1, int64_t x2, int64_t y2, int64_t x3, int64_t y3);
+            void bgc_gfx_draw_bezier(bgc_graph * dest, bgc_region * clip, int64_t x1, int64_t y1, int64_t x2, int64_t y2, int64_t x3, int64_t y3, int64_t x4, int64_t y4, int64_t level, int64_t * cache_size, void ** cache);
+            bgc_drawing * bgc_gfx_drawing_bezier(int64_t x1, int64_t y1, int64_t x2, int64_t y2, int64_t x3, int64_t y3, int64_t x4, int64_t y4, int64_t level);
+            void bgc_gfx_draw_polygon(bgc_graph * dest, bgc_region * clip, int nun_vertices, float * vertices);
+            bgc_drawing * bgc_gfx_drawing_polygon(int64_t num_vertices, float * vertices);
+            void bgc_gfx_draw_polygon_filled(bgc_graph * dest, bgc_region * clip, int nun_vertices, float * vertices);
+            bgc_drawing * bgc_gfx_drawing_polygon_filled(int64_t num_vertices, float * vertices);
+            void bgc_gfx_draw_polyline(bgc_graph * dest, bgc_region * clip, int nun_vertices, float * vertices, int close_loop);
+            bgc_drawing * bgc_gfx_drawing_polyline(int64_t num_vertices, float * vertices, int64_t close_loop);
+```
 
 All of them are `int`. Angles are in thousandths of a degree, 0 to the right, growing clockwise on the screen. `points` is an array of `g_pointf` (in C, `float` pairs x, y).
 
@@ -194,7 +302,14 @@ BGDScript   int draw_points(int count, pointer points)          array of g_point
             int draw_lines(int count, pointer points)           count points, joined one after another
             int draw_rectangles(int count, pointer rects)       array of g_rectw
             int draw_rectangles_filled(int count, pointer rects)
-C           bgc_gfx_draw_points / lines / rectangles / rectangles_filled, with bgc_point and bgc_irect
+C           void bgc_gfx_draw_points(bgc_graph * dest, bgc_region * clip, int64_t count, bgc_point * points);
+            bgc_drawing * bgc_gfx_drawing_points(int64_t count, bgc_point * points);
+            void bgc_gfx_draw_lines(bgc_graph * dest, bgc_region * clip, int64_t count, bgc_point * points);
+            bgc_drawing * bgc_gfx_drawing_lines(int64_t count, bgc_point * points);
+            void bgc_gfx_draw_rectangles(bgc_graph * dest, bgc_region * clip, int64_t count, bgc_irect * rects);
+            bgc_drawing * bgc_gfx_drawing_rectangles(int64_t count, bgc_irect * rects);
+            void bgc_gfx_draw_rectangles_filled(bgc_graph * dest, bgc_region * clip, int64_t count, bgc_irect * rects);
+            bgc_drawing * bgc_gfx_drawing_rectangles_filled(int64_t count, bgc_irect * rects);
 ```
 
 Each call draws all the shapes as a single drawing, much faster than one call per shape. They can be left out of the engine with the CMake option `-DBGDCORE_MULTIDRAW=OFF`.
