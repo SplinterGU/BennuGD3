@@ -1,3 +1,26 @@
+diff --git a/extsrc/mesa/src/mesa/state_tracker/st_glsl_to_tgsi.cpp b/extsrc/mesa/src/mesa/state_tracker/st_glsl_to_tgsi.cpp
+index ec8b1d1..4d19f57 100644
+--- a/extsrc/mesa/src/mesa/state_tracker/st_glsl_to_tgsi.cpp
++++ b/extsrc/mesa/src/mesa/state_tracker/st_glsl_to_tgsi.cpp
+@@ -4259,6 +4259,9 @@ emit_wpos_adjustment( struct st_translate *t,
+       ureg_MOV( ureg, wpos_temp, wpos_input );
+    }
+ 
++   /* RSXGL: no y flip here. The RSX is told the origin and height of the window (NV30_3D_COORD_CONVENTIONS), and the
++    * state constant Mesa would multiply by is never filled in: gl_FragCoord.y was always 0 */
++#if 0
+    /* Now the conditional y flip: STATE_FB_WPOS_Y_TRANSFORM.xy/zw will be
+     * inversion/identity, or the other way around if we're drawing to an FBO.
+     */
+@@ -4280,6 +4283,8 @@ emit_wpos_adjustment( struct st_translate *t,
+                 ureg_scalar(wpostrans, 3));
+    }
+ 
++#endif
++
+    /* Use wpos_temp as position input from here on:
+     */
+    t->inputs[t->inputMapping[FRAG_ATTRIB_WPOS]] = ureg_src(wpos_temp);
 diff --git a/src/library/framebuffer.cc b/src/library/framebuffer.cc
 index b31c10c..f4ef4b7 100644
 --- a/src/library/framebuffer.cc
@@ -86,7 +109,7 @@ index b31c10c..f4ef4b7 100644
  
  void
 diff --git a/src/library/state.cc b/src/library/state.cc
-index 2c2bb15..3980981 100644
+index 2c2bb15..a5ca713 100644
 --- a/src/library/state.cc
 +++ b/src/library/state.cc
 @@ -4,6 +4,7 @@
@@ -97,7 +120,7 @@ index 2c2bb15..3980981 100644
  #include "state.h"
  
  #include "rsxgl_context.h"
-@@ -241,18 +242,30 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+@@ -241,27 +242,44 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
    state_t * s = &ctx -> state;
  
    uint32_t * buffer = 0;
@@ -130,7 +153,14 @@ index 2c2bb15..3980981 100644
        (s -> viewport.depthRange[1] + s -> viewport.depthRange[0]) * 0.5f,
        0.0f
      };
-@@ -261,7 +274,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+ 
+-    buffer = gcm_reserve(context,17);
++    buffer = gcm_reserve(context,19);
++
++    // gl_FragCoord: the origin and the height the fragment programs count rows with
++    gcm_emit_method(&buffer,NV30_3D_COORD_CONVENTIONS,1);
++    gcm_emit(&buffer,((uint32_t)surface_height & NV30_3D_COORD_CONVENTIONS_HEIGHT__MASK) |
++             (mirrored ? NV30_3D_COORD_CONVENTIONS_ORIGIN_INVERTED : NV30_3D_COORD_CONVENTIONS_ORIGIN_NORMAL));
  
      gcm_emit_method(&buffer,NV30_3D_VIEWPORT_HORIZ,2);
      gcm_emit(&buffer,((uint32_t)s -> viewport.width << 16) | ((uint32_t)s -> viewport.x));
@@ -139,7 +169,7 @@ index 2c2bb15..3980981 100644
  
      gcm_emit_method(&buffer,NV30_3D_DEPTH_RANGE_NEAR,2);
      gcm_emit(&buffer,_ieee32_t(s -> viewport.depthRange[0]).u);
-@@ -286,7 +299,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+@@ -286,7 +304,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
    // scissor:
    if(s -> invalid.parts.scissor) {
      if(s -> enable.scissor) {
@@ -148,7 +178,7 @@ index 2c2bb15..3980981 100644
      }
      else {
        rsxgl_emit_scissor(context,0,0,4096,4096);
-@@ -460,7 +473,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+@@ -460,7 +478,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
      buffer = gcm_reserve(context,2);
        
      gcm_emit_method_at(buffer,0,NV30_3D_FRONT_FACE,1);
