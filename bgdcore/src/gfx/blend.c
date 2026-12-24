@@ -80,12 +80,12 @@ SDL_BlendMode bgc_gfx_blend_get_sdl2_blend_mode(
 
         case BGC_BLEND_SUBTRACT:
             b = SDL_ComposeCustomBlendMode(
+                SDL_BLENDFACTOR_SRC_ALPHA,
                 SDL_BLENDFACTOR_ONE,
+                SDL_BLENDOPERATION_REV_SUBTRACT,
+                SDL_BLENDFACTOR_ZERO,
                 SDL_BLENDFACTOR_ONE,
-                SDL_BLENDOPERATION_SUBTRACT,
-                SDL_BLENDFACTOR_ONE,
-                SDL_BLENDFACTOR_ONE,
-                SDL_BLENDOPERATION_SUBTRACT
+                SDL_BLENDOPERATION_ADD
             );
             break;
 
@@ -190,7 +190,9 @@ GPU_BlendPresetEnum bgc_gfx_blend_get_gpu_blend_mode(
         return GPU_BLEND_NORMAL;
     }
 
-    if ( blend_mode == BGC_BLEND_ALPHA_MASK ) {
+    /* SUBTRACT too: SDL_gpu's preset is source - destination, alpha included, which leaves an opaque destination
+       invisible. Ours darkens: destination - source * source alpha, destination alpha untouched */
+    if ( blend_mode == BGC_BLEND_ALPHA_MASK || blend_mode == BGC_BLEND_SUBTRACT ) {
         *custom = 1;
         return GPU_BLEND_NORMAL;
     }
@@ -207,9 +209,6 @@ GPU_BlendPresetEnum bgc_gfx_blend_get_gpu_blend_mode(
 
         case BGC_BLEND_ADD:
             return GPU_BLEND_ADD;
-
-        case BGC_BLEND_SUBTRACT:
-            return GPU_BLEND_SUBTRACT;
 
         case BGC_BLEND_MOD_ALPHA:
             return GPU_BLEND_MOD_ALPHA;

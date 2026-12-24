@@ -112,7 +112,7 @@ BGDScript   int drawing_z()                             C   bgc_gfx_drawing_z
 | `BLEND_PREMULTIPLIED_ALPHA` | `BGC_BLEND_PREMULTIPLIED_ALPHA` | For colors already multiplied by their alpha: color = s + d×(1−a); alpha = a + dA×(1−a) |
 | `BLEND_MULTIPLY` | `BGC_BLEND_MULTIPLY` | Darkens: color = s×d; alpha as in `NORMAL` |
 | `BLEND_ADD` | `BGC_BLEND_ADD` | Lightens: color = d + s×a; alpha = a×a + dA |
-| `BLEND_SUBTRACT` | `BGC_BLEND_SUBTRACT` | Color = s − d (the source minus the destination, never below 0); alpha = a − dA, which is 0 over an opaque graphic and leaves it invisible |
+| `BLEND_SUBTRACT` | `BGC_BLEND_SUBTRACT` | Darkens: color = d − s×a (the destination minus the source, never below 0); the destination alpha does not change |
 | `BLEND_MOD_ALPHA` | `BGC_BLEND_MOD_ALPHA` | Keeps the colors; alpha = dA×a |
 | `BLEND_SET_ALPHA` | `BGC_BLEND_SET_ALPHA` | Keeps the colors; alpha = a |
 | `BLEND_SET` | `BGC_BLEND_SET` | Replaces the destination with the source, alpha included |

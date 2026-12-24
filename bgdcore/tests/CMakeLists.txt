@@ -386,9 +386,9 @@ if(BGDCORE_SANITIZE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     endforeach()
 endif()
 
-# shaders y carga diferida: necesitan display con GL; solo SDL_gpu
+# shaders, carga diferida y mezclas: necesitan display con GL; solo SDL_gpu
 if(BGC_WITH_GFX AND BGC_GFX_SDL_GPU)
-    foreach(_t shaders gpu_load)
+    foreach(_t shaders gpu_load blend)
         add_executable(test_${_t} test_${_t}.c)
         target_link_libraries(test_${_t} bgdcore ${BGC_SDL2_LIBS})
         add_test(NAME bgdcore.${_t} COMMAND test_${_t})
