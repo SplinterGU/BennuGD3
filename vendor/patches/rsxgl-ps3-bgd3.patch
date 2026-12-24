@@ -1,0 +1,357 @@
+diff --git a/src/library/framebuffer.cc b/src/library/framebuffer.cc
+index b31c10c..f4ef4b7 100644
+--- a/src/library/framebuffer.cc
++++ b/src/library/framebuffer.cc
+@@ -13,6 +13,8 @@
+ #include "error.h"
+ 
+ #include <rsx/gcm_sys.h>
++#include <rsx/commands.h>
++#include <unistd.h>
+ #include "nv40.h"
+ #include "gl_fifo.h"
+ #include "cxxutil.h"
+@@ -455,7 +457,8 @@ rsxgl_framebuffer_renderbuffer(rsxgl_context_t * ctx,const framebuffer_t::name_t
+   // Attach the renderbuffer to it:
+   if(renderbuffer_name != 0) {
+     framebuffer.attachment_types.set(rsx_attachment,RSXGL_ATTACHMENT_TYPE_RENDERBUFFER);
+-    framebuffer.attachments[rsx_attachment] = renderbuffer_t::gl_object_type::ref(renderbuffer_name);
++    renderbuffer_t::gl_object_type::ref(renderbuffer_name);   // returns the reference count, not the name
++    framebuffer.attachments[rsx_attachment] = renderbuffer_name;
+   }
+ 
+   rsxgl_framebuffer_invalidate(ctx,framebuffer_name,framebuffer);
+@@ -490,7 +493,8 @@ rsxgl_framebuffer_texture(rsxgl_context_t * ctx,const framebuffer_t::name_type f
+ 
+   if(texture_name != 0) {
+     framebuffer.attachment_types.set(rsx_attachment,RSXGL_ATTACHMENT_TYPE_TEXTURE);
+-    framebuffer.attachments[rsx_attachment] = texture_t::gl_object_type::ref(texture_name);
++    texture_t::gl_object_type::ref(texture_name);   // returns the reference count, not the name
++    framebuffer.attachments[rsx_attachment] = texture_name;
+     framebuffer.attachment_layers[rsx_attachment] = layer;
+     framebuffer.attachment_levels[rsx_attachment] = level;
+   }
+@@ -1293,6 +1297,8 @@ glCheckFramebufferStatus (GLenum target)
+   }
+ }
+ 
++GLAPI void APIENTRY glFinish (void);
++
+ GLAPI void APIENTRY
+ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
+ {
+@@ -1334,8 +1340,43 @@ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GL
+       RSXGL_ERROR_(GL_INVALID_OPERATION);
+     }
+   }
+-  else {
++  else if(type == GL_UNSIGNED_BYTE && (format == GL_RGBA || format == GL_BGRA || format == GL_RGB)) {
++    // Read the color buffer: its memory is mapped, so wait for the RSX and convert from there.
++    // Reading video memory from the PPU is slow.
++    rsxgl_framebuffer_validate(ctx,framebuffer,ctx -> next_timestamp);
++    if(!framebuffer.complete || framebuffer.read_address == 0 || width <= 0 || height <= 0) {
++      RSXGL_NOERROR_();
++    }
++    // glFinish only waits for the commands to be fetched: also wait for the pixels to be written
++    static uint32_t drawn = 0;
++    volatile uint32_t * label = (volatile uint32_t *)gcmGetLabelAddress(255);
++    ++drawn;
++    rsxSetWriteBackendLabel(ctx -> gcm_context(),255,drawn);
++    glFinish();
++    for(int wait = 0;*label != drawn && wait < 10000;++wait) usleep(100);
++
++    const GLsizei out_bpp = (format == GL_RGB) ? 3 : 4;
++    const GLsizei out_pitch = (width * out_bpp + 3) & ~3;   // default GL_PACK_ALIGNMENT
++    uint8_t row[4 * 4096];
++    for(GLsizei j = 0;j < height && width <= 4096;++j) {
++      // the window buffers are stored top row first; textures and renderbuffers as GL counts them
++      const GLint line = framebuffer.is_default ? (GLint)framebuffer.size[1] - 1 - (y + j) : y + j;
++      const uint32_t * src = (const uint32_t *)((const uint8_t *)framebuffer.read_address + (size_t)line * framebuffer.read_surface.pitch) + x;
++      for(GLsizei i = 0;i < width;++i) {
++	const uint32_t argb = src[i];
++	row[i*4] = argb >> 16;  row[i*4+1] = argb >> 8;  row[i*4+2] = argb;  row[i*4+3] = argb >> 24;
++      }
++      uint8_t * out = (uint8_t *)pixels + (size_t)j * out_pitch;
++      for(GLsizei i = 0;i < width;++i,out += out_bpp) {
++	const uint8_t * in = row + i * 4;
++	out[0] = (format == GL_BGRA) ? in[2] : in[0];
++	out[1] = in[1];
++	out[2] = (format == GL_BGRA) ? in[0] : in[2];
++	if(out_bpp == 4) out[3] = in[3];
++      }
++    }
+   }
++  RSXGL_NOERROR_();
+ }
+ 
+ void
+diff --git a/src/library/state.cc b/src/library/state.cc
+index 2c2bb15..3980981 100644
+--- a/src/library/state.cc
++++ b/src/library/state.cc
+@@ -4,6 +4,7 @@
+ //
+ // state.cc - GL functions mostly covered by section 4.1 of the OpenGL 3.1 spec.
+ 
++#include <algorithm>
+ #include "state.h"
+ 
+ #include "rsxgl_context.h"
+@@ -241,18 +242,30 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+   state_t * s = &ctx -> state;
+ 
+   uint32_t * buffer = 0;
++
++  // GL counts rows from the bottom. The window buffers are stored top row first, so drawing there is
++  // mirrored; textures and renderbuffers keep row 0 first and are not.
++  const framebuffer_t & draw = ctx -> framebuffer_binding[RSXGL_DRAW_FRAMEBUFFER];
++  const bool mirrored = draw.is_default;
++  const int surface_height = draw.size[1];
++  if(s -> invalid.parts.draw_framebuffer) {
++    s -> invalid.parts.viewport = 1;
++    s -> invalid.parts.scissor = 1;
++    s -> invalid.parts.polygon_cull = 1;
++  }
+   
+   // viewport & depth range:
+   if(s -> invalid.parts.viewport || s -> invalid.parts.depth_range) {
+     _ieee32_t scale[4] = {
+       s -> viewport.width * 0.5f,
+-      s -> viewport.height * -0.5f,
++      s -> viewport.height * (mirrored ? -0.5f : 0.5f),
+       (s -> viewport.depthRange[1] - s -> viewport.depthRange[0]) * 0.5f,
+       0.0f
+     };
++    const int viewport_top = mirrored ? std::max(0,surface_height - (int)s -> viewport.y - (int)s -> viewport.height) : (int)s -> viewport.y;
+     _ieee32_t offset[4] = {
+       s -> viewport.x + (s -> viewport.width * 0.5f),
+-      s -> viewport.y + (s -> viewport.height * 0.5f),
++      (mirrored ? surface_height - (int)s -> viewport.y - (int)s -> viewport.height : (int)s -> viewport.y) + (s -> viewport.height * 0.5f),
+       (s -> viewport.depthRange[1] + s -> viewport.depthRange[0]) * 0.5f,
+       0.0f
+     };
+@@ -261,7 +274,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+ 
+     gcm_emit_method(&buffer,NV30_3D_VIEWPORT_HORIZ,2);
+     gcm_emit(&buffer,((uint32_t)s -> viewport.width << 16) | ((uint32_t)s -> viewport.x));
+-    gcm_emit(&buffer,((uint32_t)s -> viewport.height << 16) | ((uint32_t)s -> viewport.y));
++    gcm_emit(&buffer,((uint32_t)s -> viewport.height << 16) | ((uint32_t)viewport_top));
+ 
+     gcm_emit_method(&buffer,NV30_3D_DEPTH_RANGE_NEAR,2);
+     gcm_emit(&buffer,_ieee32_t(s -> viewport.depthRange[0]).u);
+@@ -286,7 +299,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+   // scissor:
+   if(s -> invalid.parts.scissor) {
+     if(s -> enable.scissor) {
+-      rsxgl_emit_scissor(context,s -> scissor.x,s -> scissor.y,s -> scissor.width,s -> scissor.height);
++      rsxgl_emit_scissor(context,s -> scissor.x,mirrored ? std::max(0,surface_height - (int)s -> scissor.y - (int)s -> scissor.height) : (int)s -> scissor.y,s -> scissor.width,s -> scissor.height);
+     }
+     else {
+       rsxgl_emit_scissor(context,0,0,4096,4096);
+@@ -460,7 +473,7 @@ rsxgl_state_validate(rsxgl_context_t * ctx)
+     buffer = gcm_reserve(context,2);
+       
+     gcm_emit_method_at(buffer,0,NV30_3D_FRONT_FACE,1);
+-    gcm_emit_at(buffer,1,s -> polygon.frontFace == RSXGL_FACE_CW ? NV30_3D_FRONT_FACE_CW : NV30_3D_FRONT_FACE_CCW);
++    gcm_emit_at(buffer,1,(s -> polygon.frontFace == RSXGL_FACE_CW) == mirrored ? NV30_3D_FRONT_FACE_CW : NV30_3D_FRONT_FACE_CCW);
+     
+     gcm_finish_commands(context,&buffer);
+   }
+diff --git a/src/library/textures.cc b/src/library/textures.cc
+index 1ed370c..1cc9e83 100644
+--- a/src/library/textures.cc
++++ b/src/library/textures.cc
+@@ -87,6 +87,76 @@ sampler_t::sampler_t()
+   maxLod = 12.0f;
+ }
+ 
++// PS3: the RSX reads and renders 32 bit color as 0xAARRGGBB words (big endian). All the color textures
++// are kept that way (sampled as B8G8R8A8, no swizzle), so that uploads and rendering agree. Mesa's
++// converters think in little endian byte order, so these copies are done here.
++static inline bool
++rsxgl_is_argb_texture(enum pipe_format format)
++{
++  return format == PIPE_FORMAT_B8G8R8A8_UNORM || format == PIPE_FORMAT_B8G8R8X8_UNORM;
++}
++
++static inline pipe_format
++rsxgl_argb_texture_format(pipe_format format)
++{
++  switch(format) {
++  case PIPE_FORMAT_R8G8B8A8_UNORM:
++  case PIPE_FORMAT_A8R8G8B8_UNORM:
++  case PIPE_FORMAT_A8B8G8R8_UNORM:
++    return PIPE_FORMAT_B8G8R8A8_UNORM;
++  case PIPE_FORMAT_R8G8B8X8_UNORM:
++  case PIPE_FORMAT_X8R8G8B8_UNORM:
++  case PIPE_FORMAT_X8B8G8R8_UNORM:
++    return PIPE_FORMAT_B8G8R8X8_UNORM;
++  default:
++    return format;
++  }
++}
++
++// From the application's memory (bytes in the order the format names) to a texture
++static void
++rsxgl_unpack(enum pipe_format dst_format,void * dst,unsigned dst_stride,unsigned dst_x,unsigned dst_y,
++	     enum pipe_format src_format,const void * src,unsigned src_stride,unsigned src_x,unsigned src_y,
++	     unsigned width,unsigned height)
++{
++  int r, g, b, a, size;
++  switch(src_format) {
++  case PIPE_FORMAT_R8G8B8A8_UNORM: r = 0; g = 1; b = 2; a = 3; size = 4; break;
++  case PIPE_FORMAT_B8G8R8A8_UNORM: r = 2; g = 1; b = 0; a = 3; size = 4; break;
++  case PIPE_FORMAT_A8R8G8B8_UNORM: r = 1; g = 2; b = 3; a = 0; size = 4; break;
++  case PIPE_FORMAT_R8G8B8X8_UNORM: r = 0; g = 1; b = 2; a = -1; size = 4; break;
++  case PIPE_FORMAT_R8G8B8_UNORM:   r = 0; g = 1; b = 2; a = -1; size = 3; break;
++  default: size = 0; r = g = b = a = 0; break;
++  }
++  if(!rsxgl_is_argb_texture(dst_format) || size == 0) {
++    util_format_translate(dst_format,dst,dst_stride,dst_x,dst_y,src_format,src,src_stride,src_x,src_y,width,height);
++    return;
++  }
++  for(unsigned j = 0;j < height;++j) {
++    const uint8_t * in = (const uint8_t *)src + (size_t)(src_y + j) * src_stride + src_x * size;
++    uint32_t * out = (uint32_t *)((uint8_t *)dst + (size_t)(dst_y + j) * dst_stride) + dst_x;
++    for(unsigned i = 0;i < width;++i,in += size) {
++      out[i] = ((uint32_t)(a < 0 ? 255 : in[a]) << 24) | ((uint32_t)in[r] << 16) | ((uint32_t)in[g] << 8) | in[b];
++    }
++  }
++}
++
++// Between images the RSX already sees: ARGB words are copied as they are
++static void
++rsxgl_translate(enum pipe_format dst_format,void * dst,unsigned dst_stride,unsigned dst_x,unsigned dst_y,
++		enum pipe_format src_format,const void * src,unsigned src_stride,unsigned src_x,unsigned src_y,
++		unsigned width,unsigned height)
++{
++  if(rsxgl_is_argb_texture(dst_format) && (rsxgl_is_argb_texture(src_format) || src_format == PIPE_FORMAT_R8G8B8A8_UNORM)) {
++    for(unsigned j = 0;j < height;++j) {
++      memcpy((uint8_t *)dst + (size_t)(dst_y + j) * dst_stride + dst_x * 4,
++	     (const uint8_t *)src + (size_t)(src_y + j) * src_stride + src_x * 4,width * 4);
++    }
++    return;
++  }
++  util_format_translate(dst_format,dst,dst_stride,dst_x,dst_y,src_format,src,src_stride,src_x,src_y,width,height);
++}
++
+ GLAPI void APIENTRY
+ glGenSamplers (GLsizei count, GLuint *samplers)
+ {
+@@ -769,9 +839,9 @@ rsxgl_util_format_translate_dma(rsxgl_context_t * ctx,
+   const struct util_format_description *dst_format_desc = util_format_description(dst_format);
+   const struct util_format_description *src_format_desc = util_format_description(src_format);
+ 
+-  util_format_translate(dst_format,dstaddress,dst_stride,dst_x,dst_y,
+-			src_format,srcaddress,src_stride,src_x,src_y,
+-			width,height);
++  rsxgl_translate(dst_format,dstaddress,dst_stride,dst_x,dst_y,
++		  src_format,srcaddress,src_stride,src_x,src_y,
++		  width,height);
+ 
+ #if 0
+   const uint8_t * pdstaddress = (const uint8_t *)dstaddress;
+@@ -1489,14 +1559,14 @@ rsxgl_tex_storage(rsxgl_context_t * ctx,texture_t & texture,uint8_t dims,bool cu
+ 
+   ctx -> invalid_textures |= texture.binding_bitfield;
+ 
+-  const pipe_format pformat = rsxgl_choose_format(ctx -> screen(),
++  const pipe_format pformat = rsxgl_argb_texture_format(rsxgl_choose_format(ctx -> screen(),
+ 						  glinternalformat,GL_NONE,GL_NONE,
+ 						  (dims == 1) ? PIPE_TEXTURE_1D :
+ 						  (dims == 2) ? (cube ? PIPE_TEXTURE_CUBE : (rect ? PIPE_TEXTURE_RECT : PIPE_TEXTURE_2D)) :
+ 						  (dims == 3) ? PIPE_TEXTURE_2D :
+ 						  PIPE_MAX_TEXTURE_TYPES,
+ 						  1,
+-						  PIPE_BIND_SAMPLER_VIEW);
++						  PIPE_BIND_SAMPLER_VIEW));
+ 
+   if(pformat == PIPE_FORMAT_NONE) {
+     texture.complete = 0;
+@@ -1549,14 +1619,14 @@ rsxgl_tex_image_format(rsxgl_context_t * ctx,texture_t & texture,uint8_t dims,bo
+ 
+   const pipe_format pdstformat = (texture.levels[0].pformat != PIPE_FORMAT_NONE) ?
+     texture.levels[0].pformat :
+-    rsxgl_choose_format(ctx -> screen(),
++    rsxgl_argb_texture_format(rsxgl_choose_format(ctx -> screen(),
+ 			glinternalformat,GL_NONE,GL_NONE,
+ 			(dims == 1) ? PIPE_TEXTURE_1D :
+ 			(dims == 2) ? (cube ? PIPE_TEXTURE_CUBE : (rect ? PIPE_TEXTURE_RECT : PIPE_TEXTURE_2D)) :
+ 			(dims == 3) ? PIPE_TEXTURE_2D :
+ 			PIPE_MAX_TEXTURE_TYPES,
+ 			1,
+-			PIPE_BIND_SAMPLER_VIEW);
++			PIPE_BIND_SAMPLER_VIEW));
+ 
+   if(pdstformat == PIPE_FORMAT_NONE) {
+     RSXGL_ERROR(GL_INVALID_VALUE,false);
+@@ -1722,17 +1792,16 @@ rsxgl_tex_image(rsxgl_context_t * ctx,texture_t & texture,uint8_t dims,bool cube
+ 	const buffer_t & srcbuffer = ctx -> buffer_binding[RSXGL_PIXEL_UNPACK_BUFFER];
+ 	const memory_t & srcmem = srcbuffer.memory + rsxgl_pointer_to_offset(data);
+ 
+-	rsxgl_util_format_translate_dma(ctx,
+-					level.pformat,
+-					memory_ptr,level.memory,level.pitch,0,0,
+-					psrcformat,
+-					rsxgl_arena_address(memory_arena_t::storage().at(srcbuffer.arena),srcmem),srcmem,srcpitch,0,0,
++	rsxgl_unpack(level.pformat,
++		     memory_ptr,level.pitch,0,0,
++		     psrcformat,
++		     rsxgl_arena_address(memory_arena_t::storage().at(srcbuffer.arena),srcmem),srcpitch,0,0,
+ 					width,height);
+       }
+       else if(data != 0) {
+         data = (const uint8_t *)data + srcoffset;
+-	util_format_translate(level.pformat,memory_ptr,level.pitch,0,0,
+-			      psrcformat,data,srcpitch,0,0,width,height);
++	rsxgl_unpack(level.pformat,memory_ptr,level.pitch,0,0,
++		     psrcformat,data,srcpitch,0,0,width,height);
+       }
+     }
+ 
+@@ -1769,18 +1838,17 @@ rsxgl_tex_subimage(rsxgl_context_t * ctx,texture_t & texture,GLint _level,GLint
+       const buffer_t & srcbuffer = ctx -> buffer_binding[RSXGL_PIXEL_UNPACK_BUFFER];
+       const memory_t & srcmem = srcbuffer.memory + rsxgl_pointer_to_offset(data);
+ 
+-      rsxgl_util_format_translate_dma(ctx,
+-				      pdstformat,
+-				      dstaddress,dstmem,dstpitch,x,y,
+-				      psrcformat,
+-				      rsxgl_arena_address(memory_arena_t::storage().at(srcbuffer.arena),srcmem),srcmem,srcpitch,0,0,
++      rsxgl_unpack(pdstformat,
++		     dstaddress,dstpitch,x,y,
++		     psrcformat,
++		     rsxgl_arena_address(memory_arena_t::storage().at(srcbuffer.arena),srcmem),srcpitch,0,0,
+ 				      width,height);
+     }
+     else if(data) {
+       rsxgl_assert(dstaddress != 0);
+       data = (const uint8_t *)data + srcoffset;
+-      util_format_translate(pdstformat,dstaddress,dstpitch,x,y,
+-			    psrcformat,data,srcpitch,0,0,width,height);
++      rsxgl_unpack(pdstformat,dstaddress,dstpitch,x,y,
++		   psrcformat,data,srcpitch,0,0,width,height);
+     }
+ 
+     RSXGL_NOERROR_();
+diff --git a/src/nvfx/nvfx_state_fb.c b/src/nvfx/nvfx_state_fb.c
+index bc90f34..bdc8865 100644
+--- a/src/nvfx/nvfx_state_fb.c
++++ b/src/nvfx/nvfx_state_fb.c
+@@ -335,12 +335,14 @@ nvfx_get_framebuffer_format(enum pipe_format cformat,enum pipe_format zformat)
+ 
+   if(cformat != PIPE_FORMAT_NONE) {
+     switch (cformat) {
++    /* PS3: the color textures are ARGB words, like the window buffers (see textures.cc) */
+     case PIPE_FORMAT_B8G8R8X8_UNORM:
+-      format |= NV30_3D_RT_FORMAT_COLOR_X8B8G8R8;
++      /* A8R8G8B8 on purpose: with an X8 target, the overlapping quads of one draw call blend with stale pixels (seen in RPCS3) */
++      format |= NV30_3D_RT_FORMAT_COLOR_A8R8G8B8;
+       break;
+     case PIPE_FORMAT_B8G8R8A8_UNORM:
+     case 0:
+-      format |= NV30_3D_RT_FORMAT_COLOR_A8B8G8R8;
++      format |= NV30_3D_RT_FORMAT_COLOR_A8R8G8B8;
+       break;
+     case PIPE_FORMAT_R8G8B8X8_UNORM:
+       format |= NV30_3D_RT_FORMAT_COLOR_X8R8G8B8;
