@@ -12,7 +12,9 @@ In BGDScript these functions come from `libmod_gfx`; in C, from `<bgdcore/bgdcor
 
 ## Common concepts
 
-**Shaders** need the SDL_gpu renderer: PC, Android, Switch and PS4 with Vulkan. Elsewhere `shader_create` returns 0. The code goes as it is to the driver: desktop GLSL on a PC, GLSL ES on a mobile or console; with Vulkan it is compiled to SPIR-V when the program runs. The attributes are `bgd_Vertex`, `bgd_TexCoord` and `bgd_Color`, and the matrix is `bgd_ModelViewProjectionMatrix`.
+**Shaders** need the SDL_gpu renderer: PC, Android, Switch, PS3 (with OpenGL) and PS4 with Vulkan. Elsewhere `shader_create` returns 0. The code goes as it is to the driver: desktop GLSL on a PC, GLSL ES on a mobile or console; with Vulkan it is compiled to SPIR-V when the program runs. The attributes are `bgd_Vertex`, `bgd_TexCoord` and `bgd_Color`, and the matrix is `bgd_ModelViewProjectionMatrix`.
+
+On PS3 the shader compiler has 48 temporary registers: a shader that needs more closes the program with the message `out of temps`. Constant arrays use the most (each element takes a register); use a texture or a chain of `mix()` instead, as the `18-shaders` example does.
 
 A shader is applied to a process with its variables `shader` and `shader_params`.
 
