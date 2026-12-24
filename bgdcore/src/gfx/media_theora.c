@@ -198,7 +198,12 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
     ctx->paused = 1;
     ctx->playms = 0;
 
+#ifdef PS3_PPU
+    /* decoded frames are kept whole in RAM: 120 at 720p are 440 MB and the PS3 has 256 */
+    const int MAX_FRAMES = 8;
+#else
     const int MAX_FRAMES = 120;
+#endif
 
 #if defined(PS3_PPU) || defined(__ORBIS__)
     /* theoraplay abre con fopen(): la ruta relativa hay que resolverla contra el directorio de trabajo, como en file.c */
@@ -285,6 +290,9 @@ int bgc_gfx_thr_update(bgc_thr_id *ctx) {
         if (!ctx->video) ctx->video = THEORAPLAY_getVideo(ctx->decoder);
 
         if (ctx->has_audio && !ctx->opened_audio) {
+            /* the first packet may not have arrived when the file was opened (the video queue fills first): ask again,
+               or the device is never opened and the undrained audio keeps the media from ever ending */
+            if (!ctx->audio) ctx->audio = (void *)THEORAPLAY_getAudio(ctx->decoder);
             if (ctx->audio) {
                 SDL_AudioSpec spec;
                 memset(&spec, '\0', sizeof(SDL_AudioSpec));
