@@ -44,6 +44,15 @@ if [ ! -f "$W/py2/lib/python2.7/site-packages/libxml2.py" ]; then
     run xml-install make install
 fi
 
+# the steps below are skipped when their result exists: a RSXGL built with an older patch would be kept without notice
+if [ -d "$W/rsxgl" ] && ! git -C "$W/rsxgl" apply --reverse --check "$HERE/patches/rsxgl-ps3-bgd3.patch" 2>/dev/null; then
+    echo "RSXGL in $W/rsxgl does not have the current patches/rsxgl-ps3-bgd3.patch. To build it again, move these aside:"
+    echo "  mv $W/rsxgl $W/rsxgl.old; mv $W/rsxgl-build $W/rsxgl-build.old"
+    echo "  mv $W/install/ppu/lib/libGL.a $W/install/ppu/lib/libGL.a.old"
+    echo "and run this script (or ./build.sh ps3) again."
+    exit 1
+fi
+
 # 2. RSXGL (OpenGL 3.1 over the RSX)
 if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     echo "== RSXGL"

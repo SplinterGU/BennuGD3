@@ -602,9 +602,14 @@ static void initialize_module( int i ) {
 
 /* ---------------------------------------------------------------------- */
 
+/* a .dcb lists "mod_gfx" or "libmod_gfx": both are the same module */
+static const char * module_short_name( const char * name ) {
+    return strncasecmp( name, "lib", 3 ) ? name : name + 3;
+}
+
 int bgd_module_initialize( const char * name ) {
     int i;
-    for ( i = 0; i < nbgd_modules; i++ ) if ( !strcasecmp( bgd_modules[i].name, name ) ) break;
+    for ( i = 0; i < nbgd_modules; i++ ) if ( !strcasecmp( module_short_name( bgd_modules[i].name ), module_short_name( name ) ) ) break;
     if ( i == nbgd_modules && ( i = load_module( name ) ) < 0 ) return -1;      /* not imported by the program */
     initialize_module( i );
     return 0;

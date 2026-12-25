@@ -78,7 +78,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -92,7 +92,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -106,7 +106,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -120,7 +120,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"

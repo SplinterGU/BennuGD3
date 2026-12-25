@@ -83,6 +83,8 @@ void __bgdexport( libmod_debug, process_exec_hook )( INSTANCE * r ) {
 /* --------------------------------------------------------------------------- */
 
 void __bgdexport( libmod_debug, module_initialize )() {
+    bgd_module_initialize( "libmod_gfx" );      /* a BGD2 .dcb does not list what the console needs */
+    bgd_module_initialize( "libmod_input" );
     m_debug_init();
 }
 

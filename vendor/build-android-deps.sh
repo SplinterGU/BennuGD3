@@ -171,6 +171,8 @@ build_for_abi() {
   make install
   cd ../..
 
+  # without debug information these three are a fraction of their size, and so are the APKs
+  "$TOOLCHAIN/bin/llvm-strip" --strip-debug "$PREFIX"/lib/libSDL2.so "$PREFIX"/lib/libSDL2_image.so "$PREFIX"/lib/libSDL2_mixer.so
 }
 
 # DESCARGAS
