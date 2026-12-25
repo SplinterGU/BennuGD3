@@ -23,6 +23,9 @@
 #include <SDL.h>
 #include <bgdcore/file.h>
 #include <bgdcore/paths.h>
+#ifdef PS3_PPU
+#include "ps3_savedata.h"
+#endif
 
 static char *dup_string( const char *s ) {
     size_t n = strlen( s ) + 1;
@@ -49,6 +52,9 @@ char *bgc_path_base( void ) {
 }
 
 char *bgc_path_pref( const char *organization, const char *application ) {
+#ifdef PS3_PPU
+    return bgc_ps3_savedata_path( organization, application );  /* SDL2 has no folders on PS3 */
+#else
     char *p = dup_free_sdl( SDL_GetPrefPath( organization, application ) );
 #ifdef __SWITCH__
     if ( !p && application ) {
@@ -61,6 +67,7 @@ char *bgc_path_pref( const char *organization, const char *application ) {
     }
 #endif
     return p;
+#endif
 }
 
 char *bgc_system_preferred_language( void ) {
@@ -80,6 +87,7 @@ void bgc_app_start( const char *argv0 ) {
     bgc_file_set_working_directory( "/app0/" );
     bgc_file_addp( "/app0/" );
 #elif defined( PS3_PPU )
+    bgc_ps3_savedata_start( argv0 );
     const char *slash = argv0 ? strrchr( argv0, '/' ) : NULL;
     if ( slash ) {
         char *dir = dup_string( argv0 );

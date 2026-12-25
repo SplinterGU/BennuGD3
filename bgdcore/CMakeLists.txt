@@ -284,6 +284,10 @@ if(BGC_WITH_GFX)
     list(APPEND _bgc_sources ${_bgc_gfx_sources})
 endif()
 
+if(PS3_PPU)
+    list(APPEND _bgc_sources src/platform/ps3_savedata.c)
+    set_source_files_properties(src/platform/ps3_savedata.c PROPERTIES COMPILE_FLAGS "-std=gnu99")   # PSL1GHT headers
+endif()
 add_library(bgdcore ${_bgc_type} ${_bgc_sources})
 set_target_properties(bgdcore PROPERTIES OUTPUT_NAME bgd3core)
 
@@ -379,7 +383,7 @@ target_include_directories(bgdcore PRIVATE ${ZLIB_INCLUDE_DIRS})
 target_link_libraries(bgdcore PUBLIC ${ZLIB_LIBRARIES})
 set(BGC_NET_LIBS "")
 if(PS3_PPU)
-    set(BGC_NET_LIBS net sysmodule)
+    set(BGC_NET_LIBS net sysmodule sysutil)    # sysutil: save data
     target_link_libraries(bgdcore PUBLIC ${BGC_NET_LIBS})
 endif()
 if(WIN32 OR MINGW)
