@@ -11,7 +11,13 @@
     #define _WINGDI_H
     #endif
     
+    #ifdef __lv2ppu__
+    // RSXGL: OpenGL 3.1 core, linked directly, no GLEW
+    #define GL3_PROTOTYPES
+    #include <GL3/gl3.h>
+    #else
     #include "glew.h"
+    #endif
 	
 	#if defined(GL_EXT_bgr) && !defined(GL_BGR)
 		#define GL_BGR GL_BGR_EXT
