@@ -369,6 +369,8 @@ C           char *bgc_path_pref(const char *organization, const char *applicatio
 
 `get_base_path` es la carpeta del ejecutable. `get_pref_path` es la carpeta de los datos de usuario de tu programa; se crea si hace falta. Las dos terminan en separador. En C libéralas con `free`.
 
+En PS3 `get_pref_path` es una carpeta de los datos guardados de la consola, `/dev_hdd0/home/<usuario>/savedata/<TITLEID>-<APLICACIÓN>/`. Aparece en la lista de datos guardados, con la aplicación como título y la organización como subtítulo. En el nombre de la carpeta la aplicación va en mayúsculas, conserva solo letras, cifras, `_` y `-`, y el nombre completo se corta a los 31 caracteres; la organización no forma parte de él. `<TITLEID>` es el del paquete instalado (`ps3_title_id`), o `BGD3` si el programa no está instalado. Si la carpeta no se puede crear, el resultado es una cadena vacía en BGDScript y `NULL` en C.
+
 ```bgd
 string folder = get_pref_path("MyStudio", "MyGame");
 int f = fopen(folder + "settings.dat", O_WRITE);
