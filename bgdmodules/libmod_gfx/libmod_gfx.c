@@ -220,7 +220,9 @@ DLVARFIXUP __bgdexport( libmod_gfx, globals_fixup )[] = {
 /* --------------------------------------------------------------------------- */
 
 void __bgdexport( libmod_gfx, instance_create_hook )( INSTANCE * r ) {
-    bgc_instance_attach_collider( BGD_INSTANCE( r ), ( bgc_collider * ) &LOCQWORD( libmod_gfx, r, COLLISION_RESERVED_MODE ) );
+    /* a BGD2 .dcb that only imports mod_input has no collision locals: the block would be written over the process data (offset 0) */
+    if ( libmod_gfx_locals_fixup[COLLISION_RESERVED_MODE].size > 0 )
+        bgc_instance_attach_collider( BGD_INSTANCE( r ), ( bgc_collider * ) &LOCQWORD( libmod_gfx, r, COLLISION_RESERVED_MODE ) );
     bgc_instance_attach_render( BGD_INSTANCE( r ), ( bgc_render * ) &LOCQWORD( libmod_gfx, r, GFX_CTYPE ) );
 }
 
