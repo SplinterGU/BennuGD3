@@ -42,7 +42,7 @@ index 48baae1..f0d2a38 100644
      (*current_rsxgl_ctx -> callback)(current_rsxgl_ctx,RSXEGL_POST_CPU_SWAP);
  
 diff --git a/src/library/framebuffer.cc b/src/library/framebuffer.cc
-index b31c10c..f4ef4b7 100644
+index b31c10c..478f871 100644
 --- a/src/library/framebuffer.cc
 +++ b/src/library/framebuffer.cc
 @@ -13,6 +13,8 @@
@@ -83,7 +83,7 @@ index b31c10c..f4ef4b7 100644
  GLAPI void APIENTRY
  glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
  {
-@@ -1334,8 +1340,43 @@ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GL
+@@ -1334,8 +1340,45 @@ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GL
        RSXGL_ERROR_(GL_INVALID_OPERATION);
      }
    }
@@ -91,7 +91,9 @@ index b31c10c..f4ef4b7 100644
 +  else if(type == GL_UNSIGNED_BYTE && (format == GL_RGBA || format == GL_BGRA || format == GL_RGB)) {
 +    // Read the color buffer: its memory is mapped, so wait for the RSX and convert from there.
 +    // Reading video memory from the PPU is slow.
-+    rsxgl_framebuffer_validate(ctx,framebuffer,ctx -> next_timestamp);
++    // last_timestamp, not next_timestamp: reading does not post one. With next_timestamp the attached texture waited for
++    // a mark the RSX had not been sent, and writing to it before any other draw (glTexSubImage2D) never returned.
++    rsxgl_framebuffer_validate(ctx,framebuffer,ctx -> last_timestamp);
 +    if(!framebuffer.complete || framebuffer.read_address == 0 || width <= 0 || height <= 0) {
 +      RSXGL_NOERROR_();
 +    }
