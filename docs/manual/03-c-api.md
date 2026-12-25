@@ -2403,6 +2403,8 @@ typedef struct _node {
 
 A program does not need these fields: it creates the grid with `bgc_gfx_path_new` and only passes it to the other functions.
 
+The pending cells of a search are kept by total cost: `bgc_path_level` holds the cells with the same cost (`f`, `first`, `last`) and `bgc_path_open` the levels of one of the two ends of the search (`level`, `count`, `size`). They are internal to the grid; a program does not use them.
+
 ## Shaders
 
 The kind of a uniform parameter (a variable the program passes to the shader) is one of these:

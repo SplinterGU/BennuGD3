@@ -2409,6 +2409,8 @@ typedef struct _node {
 
 Un programa no necesita estos campos: crea la rejilla con `bgc_gfx_path_new` y solo la pasa a las demás funciones.
 
+Las celdas pendientes de una búsqueda se guardan por coste total: `bgc_path_level` contiene las celdas del mismo coste (`f`, `first`, `last`) y `bgc_path_open` los niveles de uno de los dos extremos de la búsqueda (`level`, `count`, `size`). Son internas de la rejilla; un programa no las usa.
+
 ## Shaders
 
 La clase de un parámetro uniform (una variable que el programa pasa al shader) es una de estas:
