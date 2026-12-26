@@ -48,7 +48,7 @@ jobs:
           B=build/linux-gnu/bin
           cp -an dependencies/linux-gnu/. $B/
           LD_LIBRARY_PATH=$B ldd $B/bgd3c $B/bgd3i $B/moddesc $B/*.so* | awk '$2 == "=>" { print $3 }' | sort -u \
-            | grep -E '/(libSDL2[^/]*|libtheora[^/]*|libvorbis[^/]*|libogg|libopus|libopusfile|libFLAC|libsndfile|libmpg123|libmp3lame|libmodplug|libfluidsynth|libinstpatch-1\.0|libjpeg|libpng16|libtiff|libwebp[^/]*|libsharpyuv|libLerc|libjbig|libdeflate)\.so' \\
+            | grep -E '/(libSDL2[^/]*|libtheora[^/]*|libvorbis[^/]*|libogg|libopus|libopusfile|libFLAC|libsndfile|libmpg123|libmp3lame|libmodplug|libfluidsynth|libinstpatch-1\.0|libjpeg|libpng16|libtiff|libwebp[^/]*|libsharpyuv|libLerc|libjbig|libdeflate)\.so' \
             | while read -r l; do
                   f=$B/$(basename "$l")
                   if [ ! -e "$f" ]; then cp -L "$l" "$f"; patchelf --set-rpath '$ORIGIN' "$f"; fi
@@ -202,7 +202,7 @@ jobs:
       - name: SDK part
         run: |
           # the MacPorts libraries the engine is linked with: games take them from the SDK, not from the user's osxcross
-          cp -Ln "$OSXCROSS"/target/macports/pkgs/opt/local/lib/*.dylib "build/$TRIPLET/bin/"
+          for l in "$OSXCROSS"/target/macports/pkgs/opt/local/lib/*.dylib; do [ ! -e "$l" ] || cp -Ln "$l" "build/$TRIPLET/bin/"; done
           BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" "$TRIPLET"
           tar -C sdk-part -czf sdk-part-macos-${{ matrix.arch }}.tar.gz .
       - uses: actions/upload-artifact@v4
