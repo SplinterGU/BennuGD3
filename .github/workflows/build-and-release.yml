@@ -42,13 +42,13 @@ jobs:
           (cd vendor && ./build-sdl-gpu.sh linux)
           ./build.sh linux
       - name: Libraries the package carries
-        # what differs between distributions (theora, SDL2_mixer...) goes with it; the system's (libc, graphics, X11) does not
+        # only the image and sound libraries, whose versions differ between distributions; everything else is the system's
         run: |
           sudo apt-get install -y patchelf
           B=build/linux-gnu/bin
           cp -an dependencies/linux-gnu/. $B/
           LD_LIBRARY_PATH=$B ldd $B/bgd3c $B/bgd3i $B/moddesc $B/*.so* | awk '$2 == "=>" { print $3 }' | sort -u \
-            | grep -vE '/(libc|libm|libdl|libpthread|librt|ld-linux[^/]*|libGL[^/]*|libOpenGL|libEGL|libvulkan|libdrm|libX[^/]*|libxcb[^/]*|libwayland[^/]*|libstdc\+\+|libgcc_s)\.so' \
+            | grep -E '/(libSDL2[^/]*|libtheora[^/]*|libvorbis[^/]*|libogg|libopus|libopusfile|libFLAC|libsndfile|libmpg123|libmp3lame|libmodplug|libfluidsynth|libinstpatch-1\.0|libjpeg|libpng16|libtiff|libwebp[^/]*|libsharpyuv|libLerc|libjbig|libdeflate)\.so' \\
             | while read -r l; do
                   f=$B/$(basename "$l")
                   if [ ! -e "$f" ]; then cp -L "$l" "$f"; patchelf --set-rpath '$ORIGIN' "$f"; fi
@@ -201,6 +201,8 @@ jobs:
           if-no-files-found: error
       - name: SDK part
         run: |
+          # the MacPorts libraries the engine is linked with: games take them from the SDK, not from the user's osxcross
+          cp -Ln "$OSXCROSS"/target/macports/pkgs/opt/local/lib/*.dylib "build/$TRIPLET/bin/"
           BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" "$TRIPLET"
           tar -C sdk-part -czf sdk-part-macos-${{ matrix.arch }}.tar.gz .
       - uses: actions/upload-artifact@v4
