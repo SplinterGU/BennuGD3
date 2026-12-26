@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Assembles a BGD3 SDK from the builds of this tree. Usage: make_sdk.py <new folder> [target...]
+With BGD3_SDK_PARTIAL=1 the folder takes only the targets given (the machines of a CI build one each); the parts are
+copied together and `make_sdk.py --finish <folder>` adds the tools' entry points and env.sh.
 Targets: folders of build/, already built (default: all the known ones that are). The SDK keeps the layout of the source
 tree (build/<target>, bgdcore/include, ...), so `bgd3c -t` works from wherever it is unpacked. Toolchains (compilers,
 NDK, devkitPro, ps3dev, OpenOrbis...) and Sony's files are never included: each user installs their own."""
@@ -10,10 +12,46 @@ HOST = 'linux-gnu'
 ANDROID = ['aarch64-linux-android', 'armv7a-linux-androideabi', 'x86_64-linux-android', 'i686-linux-android']
 KNOWN = [HOST, 'x86_64-w64-mingw32', 'i686-w64-mingw32'] + ANDROID + [
          'aarch64-none-elf', 'x86_64-apple-darwin14', 'powerpc64-ps3-elf', 'x86_64-ps4-elf-vulkan',
-         'wasm32-emscripten']
+         'wasm32-emscripten', 'arm64-apple-darwin21.4']
 FORBIDDEN = ('.prx', '.sprx')     # console system modules: they belong to Sony
 
 if len(sys.argv) < 2: sys.exit(__doc__)
+ENV = r"""# BGD3 SDK: looks for the toolchains in their usual places; a variable you have already set is kept.
+# The tools in bin/ read this file by themselves; to have them in the PATH:  . <sdk>/env.sh  (bash)
+_sdk=$(cd "$(dirname "${BASH_SOURCE:-${ROOT:+$ROOT/env.sh}}")" 2>/dev/null && pwd)
+[ -z "$_sdk" ] || PATH="$_sdk/bin:$PATH"
+_first() { for _d in "$@"; do if [ -d "$_d" ]; then echo "$_d"; return; fi; done; }
+: "${ANDROID_HOME:=$(_first "$HOME/Android/Sdk" /opt/android-sdk)}"
+[ -z "$ANDROID_HOME" ] || : "${ANDROID_NDK:=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)}"
+: "${DEVKITPRO:=$(_first /opt/devkitpro)}"
+: "${OSXCROSS:=$(_first /opt/osxcross)}"
+if [ -z "$JAVA_HOME" ]; then _j=$(_first /usr/lib/jvm/java-17-openjdk*); [ -z "$_j" ] || JAVA_HOME=$_j; fi
+if [ -n "$JAVA_HOME" ]; then PATH="$JAVA_HOME/bin:$PATH"; export JAVA_HOME; fi
+if [ -n "$OSXCROSS" ]; then export OSXCROSS; PATH="$PATH:$OSXCROSS/target/bin"; fi
+if ! command -v emcc >/dev/null 2>&1; then
+    _e=${EMSDK:-$HOME/emsdk}
+    if [ -x "$_e/upstream/emscripten/emcc" ]; then export EMSDK=$_e EM_CONFIG=$_e/.emscripten; PATH="$PATH:$_e/upstream/emscripten"; fi
+fi
+[ -z "$ANDROID_HOME" ] || export ANDROID_HOME ANDROID_NDK
+[ -z "$DEVKITPRO" ] || export DEVKITPRO
+export PATH
+"""
+
+def finish(out):
+    """The entry points of the machine that runs the SDK, and env.sh."""
+    if not os.path.isdir(os.path.join(out, 'build', HOST, 'bin')): sys.exit(out + ': the SDK has no ' + HOST + ' tools')
+    os.makedirs(os.path.join(out, 'bin'), exist_ok=True)
+    for tool in ('bgd3', 'bgd3c', 'bgd3i', 'moddesc'):
+        p = os.path.join(out, 'bin', tool)
+        with open(p, 'w') as f:
+            f.write('#!/bin/sh\nROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)\n. "$ROOT/env.sh"\n'
+                    'exec "$ROOT/build/linux-gnu/bin/%s" "$@"\n' % tool)
+        os.chmod(p, 0o755)
+    with open(os.path.join(out, 'env.sh'), 'w') as f: f.write(ENV)
+
+if sys.argv[1] == '--finish':
+    finish(os.path.abspath(sys.argv[2])); sys.exit(0)
+PARTIAL = os.environ.get('BGD3_SDK_PARTIAL') == '1'
 OUT = os.path.abspath(sys.argv[1])
 if os.path.exists(OUT): sys.exit(OUT + ' already exists: give a new folder')
 
@@ -22,7 +60,7 @@ def built(t):
     return any(os.path.isfile(os.path.join(b, d, 'bgdcore/config.h')) for d in ('bgdcore/include', 'include'))
 
 TARGETS = sys.argv[2:] or [t for t in KNOWN if built(t)]
-if HOST not in TARGETS: TARGETS.insert(0, HOST)
+if HOST not in TARGETS and not PARTIAL: TARGETS.insert(0, HOST)
 
 def skip(folder, names):
     return [n for n in names if n in ('__pycache__', '.git', '.gradle', 'local.properties', 'CMakeFiles') or n.endswith(FORBIDDEN)]
@@ -109,13 +147,7 @@ for t in TARGETS:
         so = os.path.join(ROOT, gpu, 'lib/libSDL2_gpu.so')
         if os.path.exists(so): shutil.copy2(so, os.path.join(OUT, b, 'bin'))     # found through $ORIGIN
 
-# entry point: the tools of the machine that runs the SDK
-os.makedirs(os.path.join(OUT, 'bin'), exist_ok=True)
-for tool in ('bgd3', 'bgd3c', 'bgd3i', 'moddesc'):
-    p = os.path.join(OUT, 'bin', tool)
-    with open(p, 'w') as f:
-        f.write('#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/../build/linux-gnu/bin/%s" "$@"\n' % tool)
-    os.chmod(p, 0o755)
+if not PARTIAL: finish(OUT)
 
 left = [os.path.join(dp, n) for dp, _, ns in os.walk(OUT) for n in ns if n.endswith(FORBIDDEN)]
 if left: sys.exit('files that must not be distributed: ' + ' '.join(left))

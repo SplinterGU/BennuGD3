@@ -18,6 +18,7 @@ env:
   SDL2_MIXER_MINGW: 2.8.1
   OSXCROSS_COMMIT: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
   # rcodesign reads every RCODESIGN_* variable as a setting and rejects unknown ones: do not use that prefix
+  EM_VERSION: 7.0.5
   APPLE_CODESIGN_VERSION: 0.29.0
   APPLE_CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
 
@@ -58,6 +59,15 @@ jobs:
         with:
           name: linux
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          cp -an dependencies/linux-gnu/. build/linux-gnu/bin/
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" linux-gnu
+          tar -C sdk-part -czf sdk-part-linux.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-linux
+          path: sdk-part-linux.tar.gz
 
   macos:
     # Cross-built with osxcross and MacPorts libraries: build/<triplet>.
@@ -178,6 +188,14 @@ jobs:
           name: macos-${{ matrix.arch }}
           path: packages/bgd3-macos-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" "$TRIPLET"
+          tar -C sdk-part -czf sdk-part-macos-${{ matrix.arch }}.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-macos-${{ matrix.arch }}
+          path: sdk-part-macos-${{ matrix.arch }}.tar.gz
 
   windows:
     runs-on: ubuntu-24.04
@@ -229,6 +247,14 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: packages/*.zip
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" ${{ matrix.triplet }}
+          tar -C sdk-part -czf sdk-part-${{ matrix.target }}.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-${{ matrix.target }}
+          path: sdk-part-${{ matrix.target }}.tar.gz
 
   android:
     runs-on: ubuntu-24.04
@@ -258,13 +284,21 @@ jobs:
         with:
           name: android
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
+          tar -C sdk-part -czf sdk-part-android.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-android
+          path: sdk-part-android.tar.gz
 
   switch:
     runs-on: ubuntu-24.04
     container: devkitpro/devkita64:latest
     steps:
       - name: Install git
-        run: apt-get update && apt-get install -y git cmake pkg-config
+        run: apt-get update && apt-get install -y git cmake pkg-config python3
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -280,10 +314,81 @@ jobs:
         with:
           name: switch
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" aarch64-none-elf
+          tar -C sdk-part -czf sdk-part-switch.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-switch
+          path: sdk-part-switch.tar.gz
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Emscripten
+        run: |
+          git clone -q https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install $EM_VERSION
+          "$RUNNER_TEMP/emsdk/emsdk" activate $EM_VERSION
+      - name: Build
+        run: |
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          (cd vendor && ./build-sdl-gpu.sh web)
+          ./build.sh web
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" wasm32-emscripten
+          tar -C sdk-part -czf sdk-part-web.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-web
+          path: sdk-part-web.tar.gz
+
+  # one folder for whoever makes games: unpack it and run bin/bgd3 (the compilers of each platform are not included)
+  sdk:
+    needs: [linux, macos, windows, android, switch, web]
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: sdk-part-*
+          merge-multiple: true
+      - name: Put the parts together
+        run: |
+          mkdir bgd3-sdk packages
+          for f in parts/*.tar.gz; do tar -C bgd3-sdk -xzf "$f"; done
+          python3 scripts/bgd3/sdk/make_sdk.py --finish bgd3-sdk
+          tar -czf packages/bgd3-sdk-linux-x86_64.tar.gz bgd3-sdk
+      - name: Try it
+        # from the package, with the sources out of the way: compile, run and package for two platforms
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config mingw-w64 libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
+            libtheora-dev libvorbis-dev libogg-dev libvulkan-dev zlib1g-dev
+          T=$(mktemp -d)
+          tar -C "$T" -xzf packages/bgd3-sdk-linux-x86_64.tar.gz
+          mv bgdcore "$T/bgdcore.sources"
+          printf 'import "libmod_misc";\nprocess main()\nbegin\n    say("BGD3 SDK OK");\nend\n' > "$T/hello.prg"
+          cd "$T"
+          bgd3-sdk/bin/bgd3c hello.prg
+          bgd3-sdk/bin/bgd3i hello.dcb3 | grep -x "BGD3 SDK OK"
+          bgd3-sdk/bin/bgd3 build -t linux hello.prg
+          bgd3-sdk/bin/bgd3 build -t windows hello.prg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk
+          path: packages/*.tar.gz
 
   release:
     if: github.event_name == 'release' && !cancelled()
-    needs: [linux, macos, windows, android, switch]
+    needs: [linux, macos, windows, android, switch, web, sdk]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -293,4 +398,4 @@ jobs:
       - name: Attach the files to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" packages/* --repo "${{ github.repository }}" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" $(ls -d packages/* | grep -v /sdk-part-) --repo "${{ github.repository }}" --clobber
