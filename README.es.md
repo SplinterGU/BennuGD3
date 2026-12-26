@@ -2,6 +2,8 @@
 
 [English](README.md) · **Español**
 
+**[⬇ Descargar el último release](https://github.com/SplinterGU/BennuGD3/releases/latest)**: el SDK ya armado es `bgd3-sdk-linux-x86_64.tar.gz`.
+
 BennuGD 3 (BGD3) es un rediseño de BennuGD2: un motor en C (`libbgd3core`) con un compilador y un intérprete de BGDScript
 encima, y un modo nativo que traduce el `.prg` a C y lo compila para cada plataforma.
 
