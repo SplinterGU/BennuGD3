@@ -2,6 +2,7 @@
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.7 | 2026-12-26 | El SDK ya armado de cada *release*: descarga y uso |
 | 1.6 | 2026-12-26 | Un SDK en una carpeta (`setup.sh`), con la web incluida |
 | 1.5 | 2026-12-26 | macOS para Apple Silicon desde Linux, y firma de los paquetes de macOS |
 | 1.4 | 2026-12-26 | Juegos para el navegador (`bgd3c -t web`) |

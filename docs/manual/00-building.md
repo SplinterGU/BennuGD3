@@ -1,6 +1,6 @@
 # 0. Installing and building BGD3
 
-BGD3 is built from its sources on **Linux x86_64** (tested on Manjaro); the other platforms are cross-compiled from it. macOS can also build for itself.
+BGD3 is built from its sources on **Linux x86_64** (tested on Manjaro); the other platforms are cross-compiled from it. macOS can also build for itself. **To make games you do not need to build it:** see [the ready-made SDK](#09-the-ready-made-sdk).
 
 | Piece | What it is | Where |
 |---|---|---|
@@ -258,3 +258,31 @@ The page has to be served over HTTP; opening `index.html` as a file does not wor
 * **Shaders** are GLSL ES (`#version 100`, with the precision declared); desktop GLSL such as `#version 130` is rejected. `shader_get_language()` returns `SHADER_LANGUAGE_GLSLES`.
 * **Modules in C** are compiled with the game. Assembly, including `__asm__` with `.incbin`, is not available.
 * **Not available:** video, TCP sockets and `exec`. Background loading is done at once.
+
+## 0.9 The ready-made SDK
+
+To make games you do not need to build BGD3. Each [release](https://github.com/SplinterGU/BennuGD3/releases) with binaries has `bgd3-sdk-linux-x86_64.tar.gz`: the tools and the engine of each platform in one folder.
+
+```sh
+tar xf bgd3-sdk-linux-x86_64.tar.gz
+bgd3-sdk/bin/bgd3c game.prg            # compile
+bgd3-sdk/bin/bgd3i game.dcb3           # run
+bgd3-sdk/bin/bgd3 build -t windows game.prg
+```
+
+The folder can be anywhere. To call the tools by name, run `. <folder>/bgd3-sdk/env.sh` in bash or add it to `~/.profile`.
+
+It runs on Linux x86_64, on a system as new as Ubuntu 24.04 or newer. The compilers are not included; install the ones of the platforms you want:
+
+| `-t` | What you install |
+|---|---|
+| `linux`, `appimage` | cmake, gcc, pkg-config and the development packages of SDL2, SDL2_image, SDL2_mixer, theora, vorbis, ogg, Vulkan and zlib |
+| `windows` | cmake and mingw-w64 |
+| `android` | JDK 17, the Android SDK (platform 36, build-tools 35.0.0) and NDK 27 |
+| `switch` | devkitPro with `switch-dev` and `switch-portlibs` |
+| `macos` | osxcross with Apple's SDK, the MacPorts libraries and `rcodesign` ([0.2](#02-other-platforms)) |
+| `web` | Emscripten: `emcc` in the `PATH`, or [emsdk](https://github.com/emscripten-core/emsdk) in `~/emsdk` |
+
+`env.sh` looks for each one in its usual place (`~/Android/Sdk`, `/opt/devkitpro`, `/opt/osxcross`, `~/emsdk`). If yours is elsewhere, set its variable first (`ANDROID_HOME`, `DEVKITPRO`, `OSXCROSS`, `EMSDK`).
+
+PS3 and PS4 are not in this package: use [`setup.sh`](#07-an-sdk-in-one-folder).

@@ -1,6 +1,6 @@
 # 0. Instalar y compilar BGD3
 
-BGD3 se compila desde sus fuentes en **Linux x86_64** (probado en Manjaro); las demás plataformas se compilan de forma cruzada desde él. macOS también puede compilar para sí mismo.
+BGD3 se compila desde sus fuentes en **Linux x86_64** (probado en Manjaro); las demás plataformas se compilan de forma cruzada desde él. macOS también puede compilar para sí mismo. **Para hacer juegos no hace falta compilarlo:** ver [el SDK ya armado](#09-el-sdk-ya-armado).
 
 | Pieza | Qué es | Dónde está |
 |---|---|---|
@@ -258,3 +258,31 @@ La página tiene que servirse por HTTP; abrir `index.html` como archivo no funci
 * **Los shaders** son GLSL ES (`#version 100`, con la precisión declarada); el GLSL de escritorio, como `#version 130`, se rechaza. `shader_get_language()` devuelve `SHADER_LANGUAGE_GLSLES`.
 * **Los módulos en C** se compilan con el juego. No hay ensamblador, tampoco `__asm__` con `.incbin`.
 * **No disponible:** vídeo, *sockets* TCP y `exec`. La carga en segundo plano se hace al momento.
+
+## 0.9 El SDK ya armado
+
+Para hacer juegos no hace falta compilar BGD3. Cada [*release*](https://github.com/SplinterGU/BennuGD3/releases) con binarios trae `bgd3-sdk-linux-x86_64.tar.gz`: las herramientas y el motor de cada plataforma en una carpeta.
+
+```sh
+tar xf bgd3-sdk-linux-x86_64.tar.gz
+bgd3-sdk/bin/bgd3c juego.prg           # compilar
+bgd3-sdk/bin/bgd3i juego.dcb3          # ejecutar
+bgd3-sdk/bin/bgd3 build -t windows juego.prg
+```
+
+La carpeta puede estar en cualquier sitio. Para llamar a las herramientas por su nombre, ejecuta `. <carpeta>/bgd3-sdk/env.sh` en bash o añádelo a `~/.profile`.
+
+Funciona en Linux x86_64 con un sistema igual o más nuevo que Ubuntu 24.04. No incluye los compiladores; instala los de las plataformas que quieras:
+
+| `-t` | Qué instalas |
+|---|---|
+| `linux`, `appimage` | cmake, gcc, pkg-config y los paquetes de desarrollo de SDL2, SDL2_image, SDL2_mixer, theora, vorbis, ogg, Vulkan y zlib |
+| `windows` | cmake y mingw-w64 |
+| `android` | JDK 17, el SDK de Android (plataforma 36, build-tools 35.0.0) y el NDK 27 |
+| `switch` | devkitPro con `switch-dev` y `switch-portlibs` |
+| `macos` | osxcross con el SDK de Apple, las librerías de MacPorts y `rcodesign` ([0.2](#02-otras-plataformas)) |
+| `web` | Emscripten: `emcc` en el `PATH`, o [emsdk](https://github.com/emscripten-core/emsdk) en `~/emsdk` |
+
+`env.sh` busca cada uno en su sitio habitual (`~/Android/Sdk`, `/opt/devkitpro`, `/opt/osxcross`, `~/emsdk`). Si el tuyo está en otro, define antes su variable (`ANDROID_HOME`, `DEVKITPRO`, `OSXCROSS`, `EMSDK`).
+
+PS3 y PS4 no van en este paquete: usa [`setup.sh`](#07-un-sdk-en-una-carpeta).
