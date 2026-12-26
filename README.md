@@ -19,7 +19,7 @@ it, plus a native mode that translates a `.prg` to C and builds it for each plat
 | Windows 64 and 32-bit | `windows` | yes | yes | Wine (64-bit) |
 | macOS, Intel and Apple Silicon | `macos` | yes | yes | Intel Mac |
 | Android | `android` | yes | yes | arm64 phone and emulator |
-| Nintendo Switch | `switch` | yes | yes | emulator (yuzu) |
+| Nintendo Switch | `switch` | yes | yes | emulator |
 | PlayStation 3 | `ps3` | yes | yes | emulator (RPCS3) |
 | PlayStation 4 | `ps4` | no | yes | console |
 | Web browser (WebAssembly) | `web` | no | yes | Chromium |

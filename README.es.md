@@ -18,7 +18,7 @@ encima, y un modo nativo que traduce el `.prg` a C y lo compila para cada plataf
 | Windows 64 y 32 bits | `windows` | sí | sí | Wine (64 bits) |
 | macOS, Intel y Apple Silicon | `macos` | sí | sí | Mac Intel |
 | Android | `android` | sí | sí | teléfono arm64 y emulador |
-| Nintendo Switch | `switch` | sí | sí | emulador (yuzu) |
+| Nintendo Switch | `switch` | sí | sí | emulador |
 | PlayStation 3 | `ps3` | sí | sí | emulador (RPCS3) |
 | PlayStation 4 | `ps4` | no | sí | consola |
 | Navegador web (WebAssembly) | `web` | no | sí | Chromium |
