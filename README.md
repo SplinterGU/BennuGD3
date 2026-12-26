@@ -6,10 +6,26 @@ BennuGD 3 (BGD3) is a redesign of BennuGD2: a C engine (`libbgd3core`) with a BG
 it, plus a native mode that translates a `.prg` to C and builds it for each platform.
 
 - **One language, two paths:** `bgd3c x.prg` produces a `.dcb3` that `bgd3i` runs; `bgd3c -t c x.prg` produces C.
-- **Platforms:** Linux (64-bit, also AppImage), Windows (64 and 32-bit), Android, macOS, Nintendo Switch, PS3 and PS4.
+- **Platforms:** desktop, mobile, consoles and the web (see the table below).
 - **Rendering:** Vulkan where the platform has it, with OpenGL as a fallback (see below).
 - **Modules:** graphics, input (keyboard, mouse, gamepads with sensors, touch), sound, networking, ads, in-app purchases,
   debugging.
+
+## Platforms
+
+| Platform | `bgd3c -t` | Interpreter | Native program | Tested on |
+|---|---|---|---|---|
+| Linux 64-bit | `linux`, `appimage` | yes | yes | PC |
+| Windows 64 and 32-bit | `windows` | yes | yes | Wine (64-bit) |
+| macOS, Intel and Apple Silicon | `macos` | yes | yes | Intel Mac |
+| Android | `android` | yes | yes | arm64 phone and emulator |
+| Nintendo Switch | `switch` | yes | yes | emulator (yuzu) |
+| PlayStation 3 | `ps3` | yes | yes | emulator (RPCS3) |
+| PlayStation 4 | `ps4` | no | yes | console |
+| Web browser (WebAssembly) | `web` | no | yes | Chromium |
+
+Consoles need their homebrew toolchains; no file of the console makers is included. What each platform needs:
+[Installing and building](docs/manual/00-building.md).
 
 ## Building the engine
 
