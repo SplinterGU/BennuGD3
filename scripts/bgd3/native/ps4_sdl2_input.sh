@@ -6,7 +6,9 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd); src=$(cd "$1" && pwd)
 : "${OPENORBIS:=/opt/pacbrew/ps4/openorbis}"
 export OPENORBIS
-git -C "$src" apply --reverse --check "$here/../../../vendor/patches/ps4_sdl2_input.patch" 2>/dev/null || git -C "$src" apply "$here/../../../vendor/patches/ps4_sdl2_input.patch"
+# the patch also lists two empty files that PacBrew/SDL does not have: left out
+SKIP="--exclude=src/sensor/ps4/*"
+git -C "$src" apply "$SKIP" --reverse --check "$here/../../../vendor/patches/ps4_sdl2_input.patch" 2>/dev/null || git -C "$src" apply "$SKIP" "$here/../../../vendor/patches/ps4_sdl2_input.patch"
 cmake -S "$src" -B "$src/build-ps4" -DCMAKE_TOOLCHAIN_FILE="$OPENORBIS/cmake/ps4.cmake" -DCMAKE_BUILD_TYPE=Release \
       -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build "$src/build-ps4" -j8 --target SDL2-static

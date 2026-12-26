@@ -42,7 +42,7 @@ Por plataforma, solo las que se vayan a usar:
 | Plataforma | Hace falta |
 |---|---|
 | Windows | `mingw-w64-gcc` y los paquetes `mingw-w64-{sdl2,sdl2_image,sdl2_mixer,libtheora,libvorbis,libogg,zlib,pkg-config}`; `wine` para probar |
-| Android | NDK 27.0.12077973, SDK (plataforma `android-36`, build-tools 35 o posterior) y JDK 17; dependencias por ABI en `vendor/android/` (`./vendor/build-android-deps.sh`) |
+| Android | NDK 27.0.12077973, SDK (plataforma `android-36`, build-tools 35.0.0, u otra indicada con `BUILD_TOOLS`) y JDK 17; dependencias por ABI en `vendor/android/` (`./vendor/build-android-deps.sh`) |
 | Switch | devkitPro: devkitA64, libnx y los portlibs de Switch (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
 | PS3 | ps3dev/PSL1GHT con los portlibs del PPU y `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch` |
 | PS4 | OpenOrbis y ps4-kit: `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` (una vez; descarga más de 1 GB) |

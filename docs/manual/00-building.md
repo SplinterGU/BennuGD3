@@ -59,7 +59,7 @@ What each platform needs:
 | Platform | Requirements |
 |---|---|
 | Windows | `mingw-w64-gcc` and the mingw packages of SDL2, SDL2_image, SDL2_mixer, libtheora, libvorbis, libogg, zlib and pkg-config; `wine` to try it |
-| Android | NDK 27.0.12077973, SDK (`android-36`, build-tools 35 or later, platform-tools) and JDK 17 |
+| Android | NDK 27.0.12077973, SDK (`android-36`, build-tools 35.0.0 (another version: `BUILD_TOOLS=<version>`), platform-tools) and JDK 17 |
 | Switch | devkitPro: devkitA64, libnx and the Switch portlibs (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
 | PS3 | ps3dev/PSL1GHT with the PPU portlibs (SDL2, SDL2_mixer, SDL2_image), `git`, `curl`, autotools and the PC's `g++`. The first time, `build.sh` downloads and builds RSXGL (OpenGL), the PS3 SDL2 with the patches in `vendor/patches` and SDL_gpu, in `vendor/ps3-gl` |
 | PS4 | OpenOrbis and ps4-kit: run `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` once (downloads more than 1 GB) |
@@ -108,7 +108,7 @@ chmod +x ~/.local/bin/appimagetool        # ~/.local/bin has to be in the PATH
 
 ## 0.3 Android
 
-The components of the SDK are installed with `sdkmanager "platforms;android-36" "build-tools;36.0.0"`.
+The components of the SDK are installed with `sdkmanager "platforms;android-36" "build-tools;35.0.0"`.
 
 In this order, once, and again when the sources change:
 
@@ -194,13 +194,46 @@ CMake keeps the paths of a toolchain: after changing them, build with `clean` (f
 
 ## 0.6 Limits
 
-* The `build/<triplet>` folders only work next to the sources. To take the engine elsewhere, install it with `cmake --install`.
+* The `build/<triplet>` folders only work next to the sources. To take the engine elsewhere, install it with `cmake --install` or make an SDK ([0.7](#07-an-sdk-in-one-folder)).
 * On a Windows host, `bgd3c -t` is not supported; use WSL.
 * Linux packages need a glibc at least as new as that of the machine that builds them.
 
+## 0.7 An SDK in one folder
+
+`scripts/bgd3/sdk/setup.sh` does the steps of this chapter for the platforms you name: it downloads what can be downloaded, compiles the engine and leaves everything needed to make games in one folder.
+
+```sh
+scripts/bgd3/sdk/setup.sh --packages linux windows android     # --packages: installs the distribution packages (sudo)
+. ~/bgd3-sdk/env.sh                                            # in each new terminal, or from ~/.profile
+bgd3 build -t windows game.prg                                 # the package is left in out/windows
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--sdk DIR` | Where the SDK is assembled; it must not exist | `~/bgd3-sdk` |
+| `--toolchains DIR` | Where toolchains are downloaded | `~/bgd3-toolchains` |
+| `--source DIR` | BGD3 sources; downloaded there if missing | the tree the script is in |
+| `--packages` | Install the packages of your distribution first (Arch and Debian based) | off |
+
+Platforms: `linux` (always built), `windows`, `windows32`, `android`, `switch`, `ps3`, `ps4`, `macos`, `web`. A platform that fails is left out, the others go on, and the log of each is in `<toolchains>/logs`.
+
+| Platform | What the script downloads | What you provide |
+|---|---|---|
+| Linux, Windows | nothing else | the distribution packages |
+| Android | command line tools, SDK, NDK | JDK 17; you accept Google's licences when asked |
+| Switch | the Switch packages, with `--packages` | devkitPro installed |
+| PS3 | ps3toolchain (compiles the compiler: it takes long), RSXGL, SDL2 | the tools ps3toolchain asks for |
+| PS4 | OpenOrbis packages, libtheora, SDL2, ps4-kit, Mesa | clang, lld and llvm 21 and the tools ps4-kit asks for; Sony's files |
+| macOS | osxcross and the MacPorts libraries | Apple's SDK: `OSXCROSS_SDK_TARBALL=<file>` |
+| Web | Emscripten (emsdk), if `emcc` is not found | nothing else |
+
+A toolchain you already have is used if its variable points to it (`ANDROID_HOME`, `ANDROID_NDK`, `DEVKITPRO`, `PS3DEV`, `OPENORBIS`, `BGD_PS4_KIT`, `OSXCROSS`, `EMSDK`). With `OPENORBIS`, the script rebuilds its SDL2 for keyboard and mouse if it lacks them, and keeps the original as `libSDL2.a.orig`.
+
+The SDK holds no toolchain and no file of Sony or Apple: it uses the toolchains where they are, so keep them.
+
 Next: [the language](01-language.md), [programming in C](03-c.md) or [tools and packages](04-tools.md).
 
-## 0.7 Web
+## 0.8 Web
 
 A game for the browser is compiled to WebAssembly with Emscripten. Once, and again when the sources change:
 

@@ -63,7 +63,7 @@ for p in "${PLATFORMS[@]}"; do
         have javac "JDK 17"
         SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"; NDK="${ANDROID_NDK:-$SDK/ndk/27.0.12077973}"
         SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
-        [ $INSTALL = 1 ] && [ -x "$SM" ] && run "$SM" "platforms;android-36" "build-tools;36.0.0" "platform-tools" "ndk;27.0.12077973"
+        [ $INSTALL = 1 ] && [ -x "$SM" ] && run "$SM" "platforms;android-36" "build-tools;35.0.0" "platform-tools" "ndk;27.0.12077973"
         exists "$SDK/platforms/android-36" "Android platform 36" "install the Android command line tools, set ANDROID_HOME"
         exists "$NDK" "Android NDK 27" "set ANDROID_NDK"
         if [ $INSTALL = 1 ] && [ -d "$NDK" ] && [ ! -d "$ROOT/vendor/android" ]; then

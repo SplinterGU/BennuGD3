@@ -8,7 +8,7 @@ set -e
 T=${1:?triplete (x86_64-w64-mingw32 | i686-w64-mingw32)}; D=${2:?carpeta con los binarios}
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 OBJDUMP=${T}-objdump
-SRC=("/usr/$T/bin" "$ROOT/dependencies/$T" "$ROOT/vendor/sdl-gpu/build/$T/SDL_gpu-MINGW/bin")
+SRC=("$ROOT/build/$T/bin" "/usr/$T/bin" "$ROOT/dependencies/$T" "$ROOT/vendor/sdl-gpu/build/$T/SDL_gpu-MINGW/bin")
 sistema='^(api-ms-win-.*|kernel32|user32|gdi32|shell32|ole32|oleaut32|advapi32|ws2_32|winmm|imm32|version|setupapi|opengl32|glu32|msvcrt|ntdll|comdlg32|comctl32|shlwapi|crypt32|iphlpapi|bcrypt|ucrtbase|dwmapi|cfgmgr32|hid|wldap32|normaliz|secur32|mswsock|uxtheme|dnsapi|winspool|rpcrt4|userenv|d3d9|d3d11|dxgi|dinput8|dsound|xinput.*)\.dll$'
 cambiado=1
 while [ $cambiado = 1 ]; do

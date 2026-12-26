@@ -2,6 +2,7 @@
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.6 | 2026-12-26 | Un SDK en una carpeta (`setup.sh`), con la web incluida |
 | 1.5 | 2026-12-26 | macOS para Apple Silicon desde Linux, y firma de los paquetes de macOS |
 | 1.4 | 2026-12-26 | Juegos para el navegador (`bgd3c -t web`) |
 | 1.3 | 2026-12-25 | Dónde van los datos de usuario en PS3 (los datos guardados de la consola); las estructuras internas de la búsqueda de caminos |

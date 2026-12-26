@@ -303,6 +303,38 @@ static int find_lib( const char * dir, char * out, size_t sz ) {
     return 0;
 }
 
+/* Root of the tree bgd3c runs from: BGD3's sources or an SDK, both with <root>/build/<target>/bin/bgd3c and
+   <root>/bgdcore/include. Without that layout, the source folder recorded when it was built */
+static const char * tree_root( void ) {
+    static char root[4096];
+    if ( !root[0] ) {
+        char t[4200];
+        if ( appexepath ) {
+            snprintf( root, sizeof root, "%s../../..", appexepath );
+            snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/native.h", root );
+            if ( exists( t ) ) {
+#ifdef _WIN32
+                char * full = _fullpath( NULL, root, 0 );
+#else
+                char * full = realpath( root, NULL );
+#endif
+                if ( full ) { char * f = fwd( full ); snprintf( root, sizeof root, "%s", f ); free( f ); free( full ); }
+                return root;
+            }
+        }
+        snprintf( root, sizeof root, "%s", BGDC_TEMPLATES_SRC );     /* <root>/bgdapps/bgdc/templates */
+        for ( int i = 0; i < 3; i++ ) { char * q = strrchr( root, '/' ); if ( q ) *q = 0; }
+    }
+    return root;
+}
+
+/* Public headers of that tree */
+static const char * tree_include( void ) {
+    static char inc[4200];
+    if ( !inc[0] && tree_root()[0] ) snprintf( inc, sizeof inc, "%s/bgdcore/include", tree_root() );
+    return inc;
+}
+
 static int has_ext( const char * p, const char * ext ) { size_t a = strlen( p ), b = strlen( ext ); return a >= b && !strcmp( p + a - b, ext ); }
 
 /* Fills inc (CMake list separated by ';'), lib (full path) and libdir. */
@@ -313,8 +345,8 @@ static void locate_bgdcore( const char * root, char * inc, size_t isz, char * li
         char * r = fwd( root ); size_t rl = strlen( r ); while ( rl > 1 && r[rl - 1] == '/' ) r[--rl] = 0;
         snprintf( t, sizeof t, "%s/include/bgdcore/native.h", r );
         if ( exists( t ) ) snprintf( inc, isz, "%s/include", r );
-        else if ( snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/config.h", r ), exists( t ) && BGDC_BGDCORE_SRC_INC[0] )
-            snprintf( inc, isz, "%s;%s/bgdcore/include", BGDC_BGDCORE_SRC_INC, r );     /* BGD3 build folder (build/<target>): the headers are those of this bgdc's source tree + the build's config.h */
+        else if ( snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/config.h", r ), exists( t ) && tree_include()[0] )
+            snprintf( inc, isz, "%s;%s/bgdcore/include", tree_include(), r );     /* BGD3 build folder (build/<target>): the headers are those of this bgdc's source tree + the build's config.h */
         else {   /* source tree: <root>/bgdcore/include; the folder with config.h (the build's) is not guessed: -DBGDCORE_INCLUDE_DIRS */
             snprintf( t, sizeof t, "%s/bgdcore/include/bgdcore/native.h", r );
             if ( exists( t ) ) snprintf( inc, isz, "%s/bgdcore/include", r );
@@ -327,7 +359,11 @@ static void locate_bgdcore( const char * root, char * inc, size_t isz, char * li
         snprintf( bin, sizeof bin, "%s", a ); free( a );
         snprintf( t, sizeof t, "%s/../include/bgdcore/native.h", bin );
         if ( exists( t ) ) snprintf( inc, isz, "%s/../include", bin );
-        else snprintf( inc, isz, "%s;%s", BGDC_BGDCORE_SRC_INC, BGDC_BGDCORE_BIN_INC );
+        else {   /* <build>/bin/bgd3c: the config.h of this build is in <build>/bgdcore/include */
+            snprintf( t, sizeof t, "%s/../bgdcore/include/bgdcore/config.h", bin );
+            if ( exists( t ) ) snprintf( inc, isz, "%s;%s/../bgdcore/include", tree_include(), bin );
+            else snprintf( inc, isz, "%s;%s", tree_include(), BGDC_BGDCORE_BIN_INC );
+        }
         snprintf( t, sizeof t, "%s/../lib", bin );
         if ( find_lib( bin, lib, lsz ) ) snprintf( libdir, dsz, "%s", bin );
         else if ( find_lib( t, lib, lsz ) ) snprintf( libdir, dsz, "%s", t );
@@ -592,9 +628,7 @@ int c_project_write( const char * dir, const char * base, const char * platform,
     char nmods[32]; snprintf( nmods, sizeof nmods, "%d", nd );
     char usedmods[4096] = ""; { const char * last = ""; for ( int i = 0; i < nd; i++ ) if ( strcmp( last, dl[i].module ) && !strstr( usedmods, dl[i].module ) ) { strcat( usedmods, usedmods[0] ? ", " : "" ); strcat( usedmods, dl[i].module ); last = dl[i].module; } if ( !usedmods[0] ) strcpy( usedmods, "(no third party modules)" ); }
 
-    /* root of the BGD3 sources: <root>/bgdapps/bgdc/templates */
-    char srcroot[4096]; snprintf( srcroot, sizeof srcroot, "%s", BGDC_TEMPLATES_SRC );
-    for ( int i = 0; i < 3; i++ ) { char * q = strrchr( srcroot, '/' ); if ( q ) *q = 0; }
+    const char * srcroot = tree_root();
 
     tvar vars[] = {
         { "BGD3_SRC", srcroot },

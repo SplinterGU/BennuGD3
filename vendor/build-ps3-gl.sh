@@ -8,6 +8,8 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 B=$(dirname "$HERE")
 W=${PS3GL_DIR:-$HERE/ps3-gl}
+# build.sh exports the PS3 compilers: the tools built here for the PC (Python, libxml2) must not inherit them
+unset AS CC CXX CPP AR LD STRIP OBJCOPY CFLAGS CXXFLAGS LDFLAGS
 : "${PS3DEV:=/usr/local/ps3dev}"
 export PS3DEV PSL1GHT="${PSL1GHT:-$PS3DEV}"
 export PATH="$W/bin:$W/py2/bin:$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH"

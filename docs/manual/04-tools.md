@@ -99,7 +99,7 @@ bgd3c -t windows game.prg        # out/windows/game-windows.zip
 | `switch` | `game.nro` |
 | `ps3` | `game.pkg` and `game.self` |
 | `ps4` | `game.pkg` |
-| `web` | `index.html` with its files, and `game-web.zip` ([web](00-building.md#07-web)) |
+| `web` | `index.html` with its files, and `game-web.zip` ([web](00-building.md#08-web)) |
 
 `out/` is created next to the `.prg` (`--out dir` changes it), and the intermediate work in `.bgd3c-<platform>/`.
 
