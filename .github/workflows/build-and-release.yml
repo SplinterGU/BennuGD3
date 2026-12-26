@@ -41,6 +41,18 @@ jobs:
           ./vendor/build-sdl2.sh
           (cd vendor && ./build-sdl-gpu.sh linux)
           ./build.sh linux
+      - name: Libraries the package carries
+        # what differs between distributions (theora, SDL2_mixer...) goes with it; the system's (libc, graphics, X11) does not
+        run: |
+          sudo apt-get install -y patchelf
+          B=build/linux-gnu/bin
+          cp -an dependencies/linux-gnu/. $B/
+          LD_LIBRARY_PATH=$B ldd $B/bgd3c $B/bgd3i $B/moddesc $B/*.so* | awk '$2 == "=>" { print $3 }' | sort -u \
+            | grep -vE '/(libc|libm|libdl|libpthread|librt|ld-linux[^/]*|libGL[^/]*|libOpenGL|libEGL|libvulkan|libdrm|libX[^/]*|libxcb[^/]*|libwayland[^/]*|libstdc\+\+|libgcc_s)\.so' \
+            | while read -r l; do
+                  f=$B/$(basename "$l")
+                  if [ ! -e "$f" ]; then cp -L "$l" "$f"; patchelf --set-rpath '$ORIGIN' "$f"; fi
+              done
       - name: Package tools and runtime
         run: |
           mkdir -p packages/bgd3
@@ -61,7 +73,6 @@ jobs:
           path: packages/*.tar.gz
       - name: SDK part
         run: |
-          cp -an dependencies/linux-gnu/. build/linux-gnu/bin/
           BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" linux-gnu
           tar -C sdk-part -czf sdk-part-linux.tar.gz .
       - uses: actions/upload-artifact@v4
@@ -371,7 +382,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake pkg-config mingw-w64 libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
-            libtheora-dev libvorbis-dev libogg-dev libvulkan-dev zlib1g-dev
+            libtheora-dev libvorbis-dev libogg-dev libvulkan-dev zlib1g-dev libgl1 libopengl0 libglx0
           T=$(mktemp -d)
           tar -C "$T" -xzf packages/bgd3-sdk-linux-x86_64.tar.gz
           mv bgdcore "$T/bgdcore.sources"
