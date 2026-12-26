@@ -281,9 +281,25 @@ jobs:
           sudo apt-get install -y cmake pkg-config autoconf automake libtool glslang-tools libvulkan-dev
           echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      # SDL2, its libraries and glslang for the four ABIs, already built: remade when their scripts or the NDK change
+      - name: Android dependencies cache
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/android/armv7a-linux-androideabi
+            vendor/android/aarch64-linux-android
+            vendor/android/i686-linux-android
+            vendor/android/x86_64-linux-android
+            vendor/glslang/armv7a-linux-androideabi
+            vendor/glslang/aarch64-linux-android
+            vendor/glslang/i686-linux-android
+            vendor/glslang/x86_64-linux-android
+            vendor/glslang/include
+          key: android-deps-v1-ndk27.0.12077973-${{ hashFiles('vendor/build-android-deps.sh', 'vendor/build-glslang.sh') }}
       - name: Build
         run: |
-          ./vendor/build-android-deps.sh
+          [ "${{ steps.deps.outputs.cache-hit }}" = "true" ] || ./vendor/build-android-deps.sh
           for t in armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
               (cd vendor && ./build-sdl-gpu.sh $t vulkan)
           done
