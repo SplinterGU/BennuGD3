@@ -57,8 +57,12 @@ build_target() {
                 ;;
 
             macosx)
-                TARGET=x86_64-apple-darwin14
-                CMAKE_EXTRA="-DCMAKE_C_FLAGS=-Wno-incompatible-function-pointer-types -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10 -DSDL2_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 -DSDL2_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DSDL2_LIBRARIES=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DCMAKE_C_COMPILER=${SDKROOT}/../../bin/o64-clang -DCMAKE_CXX_COMPILER=${SDKROOT}/../../bin/o64-clang++  -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_SYSROOT=${SDKROOT}/../../SDK/MacOSX10.10.sdk"
+                case ${OSXCROSS_ARCH:-x86_64} in
+                    x86_64) TARGET=x86_64-apple-darwin14; MACOS_MIN=10.10; CROSS_CC=o64-clang ;;
+                    arm64) TARGET=arm64-apple-darwin21.4; MACOS_MIN=12.0; CROSS_CC=oa64-clang ;;
+                    *) echo "OSXCROSS_ARCH must be x86_64 or arm64" >&2; exit 1 ;;
+                esac
+                CMAKE_EXTRA="-DCMAKE_C_FLAGS=-Wno-incompatible-function-pointer-types -DCMAKE_OSX_DEPLOYMENT_TARGET=${MACOS_MIN} -DSDL2_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 -DSDL2_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DSDL2_LIBRARIES=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DCMAKE_C_COMPILER=${SDKROOT}/../../bin/${CROSS_CC} -DCMAKE_CXX_COMPILER=${SDKROOT}/../../bin/${CROSS_CC}++  -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES=${OSXCROSS_ARCH:-x86_64} -DCMAKE_OSX_SYSROOT=${SDKROOT}"
                 ;;
 
             android)
@@ -256,7 +260,7 @@ build_target() {
                 cp SDL_gpu/lib/*.so ../../../../dependencies/$TARGET
                 ;;
 
-            x86_64-apple-darwin14)
+            *-apple-darwin*)
                 mkdir -p ../../../../dependencies/$TARGET
                 cp -Rf SDL_gpu/lib/* ../../../../dependencies/$TARGET
                 ;;

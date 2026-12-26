@@ -48,6 +48,7 @@ Compila primero Linux: aporta `bgd3c`. Ejecuta las órdenes desde la raíz del r
 | Web (navegador) | `build-sdl-gpu.sh web` | `./build.sh web` | `build/wasm32-emscripten` |
 | macOS (en un Mac) | no se usa | `./build.sh macosx` | `build/macos-arm64` |
 | macOS (osxcross) | `build-sdl-gpu.sh macosx` | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+| macOS arm64 (osxcross) | `OSXCROSS_ARCH=arm64 build-sdl-gpu.sh macosx` | `OSXCROSS_ARCH=arm64 ./build.sh macosx` | `build/arm64-apple-darwin21.4` |
 
 En PS3 se dibuja con SDL_gpu sobre OpenGL (RSXGL). `./build.sh ps3 use_sdl2` compila en su lugar la versión con `SDL_Renderer`, sin shaders ni la mayoría de los modos de *blend*; necesita en los portlibs la SDL2 con `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch`.
 
@@ -65,7 +66,7 @@ Qué necesita cada plataforma:
 | Web | Emscripten (`emcc`, `emcmake`); descarga sus *ports* (SDL2, image, mixer, zlib) la primera vez |
 | AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) en el `PATH`; usa el [runtime](https://github.com/AppImage/type2-runtime/releases) de `~/.local/share/appimage/runtime-x86_64` o lo descarga |
 | macOS (en un Mac) | Las herramientas de línea de órdenes de Xcode y `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
-| macOS (osxcross) | osxcross con el SDK 10.10 y los paquetes de MacPorts de SDL2, image, mixer, ogg, vorbis y theora |
+| macOS (osxcross) | osxcross con el SDK 10.10 (arm64: 12.3) y los paquetes de MacPorts de SDL2, image, mixer, ogg, vorbis y theora; [`rcodesign`](https://github.com/indygreg/apple-platform-rs) para firmar |
 
 **PS4 y los archivos de Sony.** Un `.pkg` de PS4 lleva tres archivos que son de Sony: `sce_module/libc.prx`, `sce_module/libSceFios2.prx` y `sce_sys/about/right.sprx`. BGD3 no los incluye ni los distribuye: el paquete los toma de la instalación de OpenOrbis de quien compila (`$OPENORBIS/samples/piglet`). Sin ellos no hay un paquete que funcione, y obtenerlos y el uso que se haga de ellos son responsabilidad del usuario.
 
@@ -84,6 +85,17 @@ export OSXCROSS=/opt/osxcross
 export SDKROOT=$OSXCROSS/target/SDK/MacOSX10.10.sdk
 export PATH=$PATH:$OSXCROSS/target/bin
 ```
+
+**macOS para Apple Silicon desde Linux.** Necesita su propia instalación de osxcross, con el SDK 12.3 y los paquetes de MacPorts para macOS 12. Con ella:
+
+```sh
+export OSXCROSS=/opt/osxcross-arm64 OSXCROSS_ARCH=arm64
+export SDKROOT=$OSXCROSS/target/SDK/MacOSX12.3.sdk MACOSX_DEPLOYMENT_TARGET=12.0
+export PATH=$OSXCROSS/target/bin:$PATH
+(cd vendor && ./build-sdl-gpu.sh macosx) && ./build.sh macosx
+```
+
+macOS en Apple Silicon no ejecuta un programa con la firma inválida, y al empaquetar fuera de macOS la firma se rompe. Los paquetes (`bgd3c -t macos` y `./build.sh macosx packages`) se firman con `rcodesign`, que debe estar en el `PATH` o indicado en `RCODESIGN`; para arm64 es obligatorio.
 
 **Preparar AppImage.** Las dos herramientas van en tu carpeta, sin `sudo`:
 

@@ -36,6 +36,8 @@ Las leen `bgd3c -t <plataforma>` y los *scripts* de un proyecto en C.
 | `BGDN_OUT` | Carpeta donde queda el paquete |
 | `APPIMAGETOOL`, `APPIMAGE_RUNTIME` | Dónde están las herramientas de AppImage |
 | `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3`, `BGDCORE_ROOT_PS4`, `BGDCORE_ROOT_MACOS`, `BGDCORE_ROOT_WEB` | Otra `libbgd3core` para esa plataforma |
+| `OSXCROSS_ARCH` | `x86_64` (por omisión) o `arm64`: el destino de macOS con osxcross |
+| `RCODESIGN` | Dónde está `rcodesign`, si no está en el `PATH` |
 
 ## *Toolchains*
 

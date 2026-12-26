@@ -16,6 +16,10 @@ env:
   SDL2_MINGW: 2.32.10
   SDL2_IMAGE_MINGW: 2.8.8
   SDL2_MIXER_MINGW: 2.8.1
+  OSXCROSS_COMMIT: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
+  # rcodesign reads every RCODESIGN_* variable as a setting and rejects unknown ones: do not use that prefix
+  APPLE_CODESIGN_VERSION: 0.29.0
+  APPLE_CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
 
 jobs:
   linux:
@@ -56,30 +60,84 @@ jobs:
           path: packages/*.tar.gz
 
   macos:
-    # build.sh macosx builds natively, for the runner's architecture: build/macos-$(uname -m)
-    runs-on: ${{ matrix.runner }}
+    # Cross-built with osxcross and MacPorts libraries: build/<triplet>.
+    # arm64 needs macOS 12: MacPorts has no arm64 libdeflate, zlib, zstd, xz... for macOS 11
+    name: macos-${{ matrix.arch }}
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { arch: arm64, runner: macos-26 }
-          - { arch: x86_64, runner: macos-15-intel }
+          - arch: x86_64
+            triplet: x86_64-apple-darwin14
+            sdk: "10.10"
+            sdk_sha256: bfc056a5ad80403d72d7a50319bdd106545ea5936af2c343a517f96bdec4caee
+            min: "10.10"
+          - arch: arm64
+            triplet: arm64-apple-darwin21.4
+            sdk: "12.3"
+            sdk_sha256: 3abd261ceb483c44295a6623fdffe5d44fc4ac2c872526576ec5ab5ad0f6e26c
+            min: "12.0"
     env:
       ARCH: ${{ matrix.arch }}
+      TRIPLET: ${{ matrix.triplet }}
+      OSXCROSS: /opt/osxcross
+      OSXCROSS_ARCH: ${{ matrix.arch }}
+      MACOS_SDK: ${{ matrix.sdk }}
+      MACOS_SDK_SHA256: ${{ matrix.sdk_sha256 }}
+      SDKROOT: /opt/osxcross/target/SDK/MacOSX${{ matrix.sdk }}.sdk
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - name: Install packages
-        run: brew install cmake ninja pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake clang llvm-dev pkg-config patch python3 bzip2 xz-utils cpio openssl \
+            libssl-dev liblzma-dev libxml2-dev libbz2-dev zlib1g-dev uuid-dev
+          sudo mkdir -p "$OSXCROSS"
+          sudo chown "$(id -u):$(id -g)" "$OSXCROSS"
+      - name: Install rcodesign
+        # install_name_tool breaks the linker's signatures; macOS on Apple Silicon kills unsigned or badly signed code
+        run: |
+          name="apple-codesign-$APPLE_CODESIGN_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$name.tar.gz" \
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$APPLE_CODESIGN_VERSION/$name.tar.gz"
+          echo "$APPLE_CODESIGN_SHA256  $RUNNER_TEMP/$name.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 755 "$RUNNER_TEMP/$name/rcodesign" /usr/local/bin/rcodesign
+      - name: Restore osxcross and the MacPorts libraries
+        id: osxcross
+        uses: actions/cache@v4
+        with:
+          path: /opt/osxcross/target
+          # change v1 to pick up newer MacPorts libraries
+          key: osxcross-v1-ubuntu-24.04-sdk${{ matrix.sdk }}-${{ env.OSXCROSS_COMMIT }}
+      - name: Build osxcross and install the MacPorts libraries
+        if: steps.osxcross.outputs.cache-hit != 'true'
+        run: |
+          cd "$OSXCROSS"
+          git init -q
+          git fetch -q --depth 1 https://github.com/tpoechtrager/osxcross.git "$OSXCROSS_COMMIT"
+          git checkout -q FETCH_HEAD
+          curl -fsSL --retry 3 -o "tarballs/MacOSX$MACOS_SDK.sdk.tar.xz" \
+            "https://github.com/joseluisq/macosx-sdks/releases/download/$MACOS_SDK/MacOSX$MACOS_SDK.sdk.tar.xz"
+          echo "$MACOS_SDK_SHA256  tarballs/MacOSX$MACOS_SDK.sdk.tar.xz" | sha256sum -c
+          # build.sh takes SDKROOT and the deployment target from the SDK it unpacks
+          env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET UNATTENDED=1 ./build.sh
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          UNATTENDED=1 osxcross-macports install libsdl2 libsdl2_image libsdl2_mixer libtheora libvorbis libogg
+          rm -rf target/macports/cache
       - name: Build
-        env:
-          CMAKE_GENERATOR: Ninja
-        run: ./build.sh macosx
+        run: |
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          (cd vendor && ./build-sdl-gpu.sh macosx)
+          ./build.sh macosx
       - name: Package tools and runtime
         run: |
-          B="$PWD/build/macos-$ARCH/bin"
-          EXTRA="$PWD/build/macos-$ARCH"
+          EXTRA="$PWD/build/$TRIPLET"
+          B="$EXTRA/bin"
           M="$PWD/packages/bgd3"
           SRC="$PWD"
           mkdir -p "$M"
@@ -89,27 +147,32 @@ jobs:
             bundled="$M/${binary##*/}"
             if [ ! -f "$bundled" ]; then mac_bundle "$binary" "$bundled"; fi
           done
-          for binary in "$M"/*; do codesign --force --sign - "$binary"; done
+          for binary in "$M"/*; do mac_sign "$binary"; done
           cp -a "$B/bgdn" "$B/templates" "$M/"
           cp WhatsNew.txt LICENSE.md "$M/"
-          tar -C packages -czf packages/bgd3-macos-$ARCH.tar.gz bgd3
+          tar -C packages -czf "packages/bgd3-macos-$ARCH.tar.gz" bgd3
       - name: Test the packaged runtime
+        # With the osxcross tools, without running it (Linux cannot run Mach-O): the architecture, that every library
+        # it loads is in the package or in macOS, and that the page hashes match the signatures
         run: |
-          smoke=$(mktemp -d "$RUNNER_TEMP/bgd3-smoke.XXXXXX")
+          smoke=$(mktemp -d)
           tar -xzf "packages/bgd3-macos-$ARCH.tar.gz" -C "$smoke"
-          cd "$smoke"
-          test "$(lipo -archs bgd3/bgd3i)" = "$ARCH"
-          cat > smoke.prg <<EOF
-          import "libmod_misc";
-          process main()
-          begin
-              say("BGD3 macOS $ARCH OK");
-          end
-          EOF
-          bgd3/bgd3c smoke.prg
-          output=$(bgd3/bgd3i smoke.dcb3)
-          printf '%s\n' "$output"
-          test "$output" = "BGD3 macOS $ARCH OK"
+          cd "$smoke/bgd3"
+          tool="$OSXCROSS/target/bin/$TRIPLET"
+          for binary in bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib; do
+            test "$("$tool-lipo" -archs "$binary" | xargs)" = "$ARCH"
+            id=$("$tool-otool" -D "$binary" | tail -n +2)
+            "$tool-otool" -L "$binary" | awk '/^\t/ { print $1 }' | while read -r dep; do
+              case $dep in
+                "$id"|/usr/lib/*|/System/*) ;;
+                @loader_path/*) test -f "${dep#@loader_path/}" || { echo "$binary: missing $dep"; exit 1; } ;;
+                *) echo "$binary: outside the package: $dep"; exit 1 ;;
+              esac
+            done
+          done
+          # the page hashes must match the signature, or macOS on Apple Silicon kills the process
+          python3 "$GITHUB_WORKSPACE/scripts/bgd3/cross/macho_signature_check.py" bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib
+          echo "BGD3 macOS $ARCH package OK"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-${{ matrix.arch }}

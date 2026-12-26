@@ -101,13 +101,11 @@ S
     . ./macos-deps.sh
     mac_bundle_setup
     mac_bundle "$B/$NAME" "$M/$NAME"
-    if [ "$(uname)" = Darwin ]; then
-        # install_name_tool invalidates the original signatures; sign the internal Mach-O files first.
-        for f in "$M"/*; do
-            if [ "$f" != "$M/$NAME" ]; then codesign --force --sign - "$f"; fi
-        done
-        codesign --force --sign - "$APP"
-    fi
+    # install_name_tool invalidates the original signatures; sign the internal Mach-O files first.
+    for f in "$M"/*; do
+        if [ "$f" != "$M/$NAME" ]; then mac_sign "$f"; fi
+    done
+    mac_sign "$APP"
     zipit "$NAME.app" ;;
 android)
     ABI=$EXTRA

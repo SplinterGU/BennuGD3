@@ -1,16 +1,21 @@
 #!/bin/sh
 # @PROJECT@ - macOS.
-#   On a Mac:                ./build-macos.sh                (ARCHS="arm64;x86_64" for a universal binary)
-#   From Linux (osxcross):   OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64; like BGD2's build.sh)
-# libbgd3core for macOS is needed: BGDCORE_ROOT_MACOS=<prefix or build folder>.
+#   On macOS:                 ./build-macos.sh                (ARCHS="arm64;x86_64" for a universal binary)
+#   From Linux (osxcross):    OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64)
+#                             OSXCROSS_ARCH=arm64: SDK 12.3; package.sh signs the .app with rcodesign (RCODESIGN=<path>)
+#   libbgd3core is required for macOS: BGDCORE_ROOT_MACOS=<prefix or build directory>.
 set -e
 cd "$(dirname "$0")"
 BUILDS="@BGDCORE_LIBDIR@/../.."
-ROOT=${BGDCORE_ROOT_MACOS:-$BUILDS/x86_64-apple-darwin14}
+case ${OSXCROSS_ARCH:-x86_64} in
+    arm64) TRIPLET=arm64-apple-darwin21.4; SDKV=12.3; MIN=12.0; XCC=oa64-clang ;;
+    *) TRIPLET=x86_64-apple-darwin14; SDKV=10.10; MIN=10.10; XCC=o64-clang ;;
+esac
+ROOT=${BGDCORE_ROOT_MACOS:-$BUILDS/$TRIPLET}
 [ "$(uname)" = Darwin ] || OSXCROSS=${OSXCROSS:-/opt/osxcross}
 if [ -n "${OSXCROSS:-}" ]; then
-    SDK=${OSXCROSS_SDK:-$OSXCROSS/target/SDK/MacOSX10.10.sdk}
-    CROSS="-DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_C_COMPILER=$OSXCROSS/target/bin/o64-clang -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10"
+    SDK=${OSXCROSS_SDK:-$OSXCROSS/target/SDK/MacOSX$SDKV.sdk}
+    CROSS="-DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_C_COMPILER=$OSXCROSS/target/bin/$XCC -DCMAKE_OSX_ARCHITECTURES=${OSXCROSS_ARCH:-x86_64} -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_DEPLOYMENT_TARGET=$MIN"
 fi
 sh ./fresh.sh build-macos
 cmake -S . -B build-macos -DCMAKE_BUILD_TYPE=Release ${CROSS:-} ${ARCHS:+-DCMAKE_OSX_ARCHITECTURES="$ARCHS"} -DBGDCORE_ROOT="$ROOT" "$@"

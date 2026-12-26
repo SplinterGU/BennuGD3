@@ -48,6 +48,7 @@ Build Linux first: it provides `bgd3c`. Run the commands from the root of the re
 | Web (browser) | `build-sdl-gpu.sh web` | `./build.sh web` | `build/wasm32-emscripten` |
 | macOS (on a Mac) | not used | `./build.sh macosx` | `build/macos-arm64` |
 | macOS (osxcross) | `build-sdl-gpu.sh macosx` | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+| macOS arm64 (osxcross) | `OSXCROSS_ARCH=arm64 build-sdl-gpu.sh macosx` | `OSXCROSS_ARCH=arm64 ./build.sh macosx` | `build/arm64-apple-darwin21.4` |
 
 PS3 draws with SDL_gpu on OpenGL (RSXGL). `./build.sh ps3 use_sdl2` builds the `SDL_Renderer` version instead, without shaders or most blend modes; it needs the portlibs SDL2 with `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch`.
 
@@ -65,7 +66,7 @@ What each platform needs:
 | Web | Emscripten (`emcc`, `emcmake`); it downloads its ports (SDL2, image, mixer, zlib) the first time |
 | AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) in the `PATH`; it uses the [runtime](https://github.com/AppImage/type2-runtime/releases) in `~/.local/share/appimage/runtime-x86_64` or downloads it |
 | macOS (on a Mac) | Xcode command line tools and `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
-| macOS (osxcross) | osxcross with the 10.10 SDK and the MacPorts packages of SDL2, image, mixer, ogg, vorbis and theora |
+| macOS (osxcross) | osxcross with the 10.10 SDK (arm64: 12.3) and the MacPorts packages of SDL2, image, mixer, ogg, vorbis and theora; [`rcodesign`](https://github.com/indygreg/apple-platform-rs) to sign |
 
 **PS4 and Sony's files.** A PS4 `.pkg` carries three files that belong to Sony: `sce_module/libc.prx`, `sce_module/libSceFios2.prx` and `sce_sys/about/right.sprx`. BGD3 does not include them or distribute them: the package takes them from the OpenOrbis installation of whoever builds it (`$OPENORBIS/samples/piglet`). Without them there is no working package, and obtaining them and the use made of them are the user's responsibility.
 
@@ -84,6 +85,17 @@ export OSXCROSS=/opt/osxcross
 export SDKROOT=$OSXCROSS/target/SDK/MacOSX10.10.sdk
 export PATH=$PATH:$OSXCROSS/target/bin
 ```
+
+**macOS for Apple Silicon from Linux.** It needs its own osxcross installation, with the 12.3 SDK and the MacPorts packages for macOS 12. With it:
+
+```sh
+export OSXCROSS=/opt/osxcross-arm64 OSXCROSS_ARCH=arm64
+export SDKROOT=$OSXCROSS/target/SDK/MacOSX12.3.sdk MACOSX_DEPLOYMENT_TARGET=12.0
+export PATH=$OSXCROSS/target/bin:$PATH
+(cd vendor && ./build-sdl-gpu.sh macosx) && ./build.sh macosx
+```
+
+macOS on Apple Silicon does not run a program with an invalid signature, and packaging outside macOS breaks the signature. Packages (`bgd3c -t macos` and `./build.sh macosx packages`) are signed with `rcodesign`, which has to be in the `PATH` or given in `RCODESIGN`; for arm64 it is required.
 
 **Setting up AppImage.** Both tools go in your own folder, without `sudo`:
 
