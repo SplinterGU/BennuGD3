@@ -101,7 +101,7 @@ int bgc_audio_init( int freq, int mode, int channels ) {
     Uint16 audio_format = MIX_DEFAULT_FORMAT;
     int audio_channels = mode;
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
     /* With the music volume below the maximum, SDL_mixer takes a buffer of one chunk from the stack of the audio
        thread, which SDL creates with 16 KB: a 4096 sample chunk (16 KB) overflows it */
     int audio_chunk = 1024;

@@ -9,7 +9,9 @@ cmake_minimum_required(VERSION 3.13)
 project(@PROJECT@ LANGUAGES C)
 
 # --- platform: the names used by the @lib[windows] ... directives of the modules' .bgdn files
-if(ANDROID)
+if(EMSCRIPTEN)
+    set(BGDN_PLATFORM web)
+elseif(ANDROID)
     set(BGDN_PLATFORM android)
 elseif(NINTENDO_SWITCH)
     set(BGDN_PLATFORM switch)
@@ -367,8 +369,24 @@ if(PS4)
     endif()
 endif()
 
+# --- web: the page (index.html) with the program and its files; what get_pref_path() gives is kept in the browser
+if(EMSCRIPTEN)
+    set_target_properties(@PROJECT@ PROPERTIES OUTPUT_NAME index SUFFIX ".html")
+    target_link_options(@PROJECT@ PRIVATE "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html\""
+        "SHELL:--pre-js \"${CMAKE_CURRENT_SOURCE_DIR}/web/save.js\"" -lidbfs.js
+        -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1)   # no EXIT_RUNTIME: it would close the saved data while it is written
+    set(_web_deps "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html" "${CMAKE_CURRENT_SOURCE_DIR}/web/save.js")
+    if(RES_FILES)
+        target_link_options(@PROJECT@ PRIVATE "SHELL:--preload-file \"${RES_DIR}@/\"")
+        foreach(f IN LISTS RES_FILES)
+            list(APPEND _web_deps "${RES_DIR}/${f}")
+        endforeach()
+    endif()
+    set_property(TARGET @PROJECT@ APPEND PROPERTY LINK_DEPENDS ${_web_deps})
+endif()
+
 # --- game files: only those of resources-auto.list
-if(RES_FILES)
+if(RES_FILES AND NOT EMSCRIPTEN)
     add_custom_command(TARGET @PROJECT@ POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${RES_DIR}" "$<TARGET_FILE_DIR:@PROJECT@>"
         COMMENT "copiando recursos")

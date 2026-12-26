@@ -39,11 +39,24 @@
 
 /* La tabla estatica con una direccion de etiqueta impide que el compilador clone o expanda en linea la funcion, lo que
  * invalidaria las direcciones guardadas en `resume`. */
+#ifdef __wasm__
+/* wasm has no computed gotos: LLVM turns `goto *` into a switch, but only while it stays an indirect jump. With one
+ * possible target it becomes a direct one and the label address is left over (error in the backend). Two label addresses
+ * that cannot be removed keep the jump indirect. */
+#define BEGIN(me)                                                                   \
+    bgc_instance *bgc__me = (me);                                                   \
+    static void *const volatile bgc__pin[] __attribute__((unused)) = { &&bgc__begin, &&bgc__trap }; \
+    if (bgc__me->resume) goto *bgc__me->resume;                                     \
+    goto bgc__begin;                                                                \
+    bgc__trap: __builtin_trap();                                                    \
+    bgc__begin:;
+#else
 #define BEGIN(me)                                                                   \
     bgc_instance *bgc__me = (me);                                                   \
     static void *const bgc__pin[] __attribute__((unused)) = { &&bgc__begin };       \
     if (bgc__me->resume) goto *bgc__me->resume;                                     \
     bgc__begin:;
+#endif
 
 #define FRAME(x)                                                                    \
     do {                                                                            \

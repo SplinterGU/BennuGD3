@@ -9,7 +9,7 @@ renderer software (`PS4_RENDERER=software`) `shader_create` devuelve 0.
 Los atributos estandar se llaman `bgd_Vertex`, `bgd_TexCoord`, `bgd_Color` y la matriz `bgd_ModelViewProjectionMatrix`.
 El shader se aplica con las variables locales `shader` y `shader_params` del proceso.
 
-El codigo se pasa tal cual al driver: en PC suele ser GLSL de escritorio (`#version 130`); Switch usa GLSL ES
+El codigo se pasa tal cual al driver: en PC suele ser GLSL de escritorio (`#version 130`); Switch y web usan GLSL ES
 (`#version 100` y declarar la precision). `shader_get_language()` dice cual hay. Con Vulkan el GLSL se compila a SPIR-V al
 ejecutar (`RENDER.md`). `map_shader(sh)` fija el shader con el que pinta `map_put`.
 

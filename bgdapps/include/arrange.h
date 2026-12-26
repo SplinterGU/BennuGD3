@@ -44,7 +44,7 @@
         defined(__POWERPC__) || \
         defined(_M_PPC) || \
         defined(__sparc__) || \
-        defined(PS3_PPU)
+        defined(__lv2ppu__)
         #define __BYTEORDER  __BIG_ENDIAN
     #else
         #define __BYTEORDER  __LIL_ENDIAN

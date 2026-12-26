@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 
 /* PSL1GHT socket API: IPv4 only. Adapted from BGD2 (libmod_net/net_ps3.inc), with the asynchronous connect of bgdcore. */
 

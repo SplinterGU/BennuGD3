@@ -268,7 +268,7 @@ int main( int argc, char *argv[] ) {
                 continue;
             }
 
-            /* C project (docs/bgd3/PROYECTO_C.md): --project <dir> [--platform linux|windows|macos|android|switch|ps3|ps4|all] [--bgdcore <root>] [--data <dir>] */
+            /* C project (docs/bgd3/PROYECTO_C.md): --project <dir> [--platform linux|windows|macos|android|switch|ps3|ps4|web|all] [--bgdcore <root>] [--data <dir>] */
             if ( !strcmp( argv[i], "--project" ) || !strcmp( argv[i], "--platform" ) || !strcmp( argv[i], "--bgdcore" ) || !strcmp( argv[i], "--data" ) || !strcmp( argv[i], "--out" ) ) {
                 if ( !argv[i + 1] ) { fprintf( stderr, "ERROR: %s necesita un valor\n", argv[i] ); return 1; }
                 if ( !strcmp( argv[i], "--project" ) ) { project_dir = argv[++i]; target_c = 1; }
@@ -303,9 +303,9 @@ int main( int argc, char *argv[] ) {
                     const char * tg = argv[i][j + 1] ? &argv[i][j + 1] : ( argv[i + 1] ? argv[++i] : "" );
                     if ( !strcmp( tg, "c" ) ) target_c = 1;
                     else if ( strcmp( tg, "dcb" ) ) {
-                        static const char * plats[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage" };
-                        for ( int p = 0; p < 8; p++ ) if ( !strcmp( tg, plats[p] ) ) { target_c = 1; target_pkg = 1; project_platform = plats[p]; }
-                        if ( !target_pkg ) { fprintf( stderr, "ERROR: -t: unknown target '%s' (dcb, c, linux, appimage, windows, macos, android, switch, ps3, ps4)\n", tg ); return 1; }
+                        static const char * plats[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage", "web" };
+                        for ( int p = 0; p < 9; p++ ) if ( !strcmp( tg, plats[p] ) ) { target_c = 1; target_pkg = 1; project_platform = plats[p]; }
+                        if ( !target_pkg ) { fprintf( stderr, "ERROR: -t: unknown target '%s' (dcb, c, linux, appimage, windows, macos, android, switch, ps3, ps4, web)\n", tg ); return 1; }
                     }
                     break;
                 }

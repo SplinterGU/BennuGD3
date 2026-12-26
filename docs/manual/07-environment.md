@@ -35,7 +35,7 @@ Read by `bgd3c -t <platform>` and by the scripts of a C project.
 | `ARCH` | `i686` for a 32-bit Windows package |
 | `BGDN_OUT` | Folder where the package is left |
 | `APPIMAGETOOL`, `APPIMAGE_RUNTIME` | Where the AppImage tools are |
-| `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3`, `BGDCORE_ROOT_PS4`, `BGDCORE_ROOT_MACOS` | Another `libbgd3core` for that platform |
+| `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3`, `BGDCORE_ROOT_PS4`, `BGDCORE_ROOT_MACOS`, `BGDCORE_ROOT_WEB` | Another `libbgd3core` for that platform |
 
 ## Toolchains
 

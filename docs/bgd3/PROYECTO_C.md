@@ -14,7 +14,7 @@ cd out && cmake -S . -B build && cmake --build build
 | opción | efecto |
 |---|---|
 | `--project <dir>` | genera el proyecto en `<dir>` (implica `-t c`); el .c va a `<dir>/<base>.c` |
-| `--platform <p>` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `all` |
+| `--platform <p>` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `web`, `all` |
 | `--bgdcore <raíz>` | dónde está libbgd3core: un prefijo de instalación (`include/bgdcore/native.h` + `lib`/`bin`) o una carpeta de build de BGD3 (`bgdcore/include/bgdcore/config.h`); sin ella se busca junto a bgd3c |
 | `--data <dir>` | copia esa carpeta junto al ejecutable (CMake: variable `ASSETS_DIR`) |
 

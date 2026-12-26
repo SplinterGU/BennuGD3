@@ -41,7 +41,7 @@
 #include <windef.h>
 #else
 #include <unistd.h>
-#if !defined(__SWITCH__) && !defined(PS3_PPU)
+#if !defined(__SWITCH__) && !defined(__lv2ppu__)
 #include <sys/utsname.h>
 #endif
 /* BeOS INCLUDES */

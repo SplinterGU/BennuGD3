@@ -20,6 +20,7 @@ compilar/ejecutar en ella (`bgd3c.exe` bajo wine, por ejemplo).
 | Nintendo Switch | `switch` | `build/aarch64-none-elf` |
 | PS3 | `ps3` | `build/powerpc64-ps3-elf` |
 | PS4 (solo programa nativo, sin `bgd3i`) | `ps4` | `build/x86_64-ps4-elf-vulkan` |
+| Web, Emscripten (solo programa nativo) | `web` | `build/wasm32-emscripten` |
 | macOS nativo (Apple Silicon) | `macosx` desde macOS | `build/macos-arm64` |
 | macOS con osxcross | `macosx` desde Linux o con `OSXCROSS` | `build/x86_64-apple-darwin14` |
 
@@ -38,6 +39,7 @@ Desde la raíz del repositorio. Para los destinos que usan SDL_gpu, compílalo a
 ./build.sh ps3         # PS3 (estático)
 ./build.sh macosx      # macOS nativo desde un Mac, osxcross desde Linux
 ./build.sh ps4         # PS4, motor Vulkan
+./build.sh web         # navegador (WebAssembly); antes, cd vendor && ./build-sdl-gpu.sh web
 ```
 
 `build.sh` configura `build/<triplete>` y compila ahí; no toca `build/linux-gnu`. Si cambias de toolchain o de rutas en un

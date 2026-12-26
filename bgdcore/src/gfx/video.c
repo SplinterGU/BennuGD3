@@ -50,7 +50,7 @@
 #include <OpenGL/gl.h>
 #elif __ANDROID__
 #include <GLES2/gl2.h>
-#elif defined(PS3_PPU)
+#elif defined(__lv2ppu__)
 #define GL3_PROTOTYPES
 #include <GL3/gl3.h>
 #else
@@ -330,7 +330,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
     bgc_gfx_renderer_width = width;
     bgc_gfx_renderer_height = height;
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     bgc_gfx_fullscreen = 0;
     bgc_gfx_grab_input = 0;
     bgc_gfx_frameless = 0;
@@ -378,7 +378,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
         if ( bgc_gfx_frameless ) sdl_flags |= SDL_WINDOW_BORDERLESS;
         if ( bgc_gfx_fullscreen ) sdl_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
         if ( bgc_gfx_grab_input ) sdl_flags |= SDL_WINDOW_INPUT_GRABBED;
-  #if defined(PS3_PPU) || defined(__ORBIS__)
+  #if defined(__lv2ppu__) || defined(__ORBIS__)
         bgc_gfx_gWindow = SDL_CreateWindow( bgc_gfx_apptitle, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, bgc_gfx_renderer_width, bgc_gfx_renderer_height, sdl_flags );
   #else
         bgc_gfx_gWindow = SDL_CreateWindow( bgc_gfx_apptitle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, bgc_gfx_renderer_width, bgc_gfx_renderer_height, sdl_flags | ( bgc__gfx_software ? 0 : SDL_WINDOW_OPENGL ) );
@@ -393,7 +393,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
         SDL_SetWindowPosition( bgc_gfx_gWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED );
     }
 
-  #if !defined(PS3_PPU) && !defined(__ORBIS__)
+  #if !defined(__lv2ppu__) && !defined(__ORBIS__)
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, bgc__gfx_software ? "software" : "opengl");
   #endif
 
@@ -401,7 +401,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
 
     if ( !bgc_gfx_gRenderer ) {
         //Create renderer for window
-  #if defined(PS3_PPU) || defined(__ORBIS__)
+  #if defined(__lv2ppu__) || defined(__ORBIS__)
         bgc_gfx_gRenderer = SDL_CreateRenderer( bgc_gfx_gWindow, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE );
   #else
         bgc_gfx_gRenderer = SDL_CreateRenderer( bgc_gfx_gWindow, -1, bgc__gfx_software ? ( SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE ) : SDL_RENDERER_ACCELERATED );   /* software: opcion en ejecucion (BGD2 solo lo hacia en PS3) */
@@ -419,7 +419,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
     }
 #endif
 #ifdef BGC_GFX_SDL_GPU
-  #if defined(PS3_PPU)
+  #if defined(__lv2ppu__)
     /* the screen is always the video mode of the console (1280x720): the game is drawn into its logical
        size texture and that one is scaled */
     bgc_gfx_renderer_width = current.w;
@@ -471,7 +471,7 @@ int bgc_gfx_set_mode( int width, int height, int flags ) {
         if ( force == 1 ) { bgc_fatal_message( "Vulkan no esta incluido en esta version" ); return -1; }
         gfx_vulkan = 0;
   #endif
-  #if defined(PS3_PPU)
+  #if defined(__lv2ppu__)
         /* plain window: the OpenGL context does not come from SDL there, and it refuses SDL_WINDOW_OPENGL */
         bgc_gfx_gRenderer = GPU_Init( bgc_gfx_renderer_width, bgc_gfx_renderer_height, sdl_flags );
   #elif !defined(__ORBIS__)
@@ -666,7 +666,7 @@ void bgc_gfx_video_init() {
     char * e;
     int flags = 0;
 */
-#if defined(PS3_PPU) && defined(BGC_GFX_SDL_GPU)
+#if defined(__lv2ppu__) && defined(BGC_GFX_SDL_GPU)
     SDL_SetHint( "PS3_VIDEO_OPENGL", "1" );     /* OpenGL owns the RSX, SDL only the window and the events */
 #endif
     if ( !SDL_WasInit( SDL_INIT_VIDEO ) ) SDL_InitSubSystem( SDL_INIT_VIDEO );

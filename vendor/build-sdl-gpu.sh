@@ -2,7 +2,7 @@
 
 show_help() {
     echo "usage:"
-    echo "    $0 [windows|windows32|linux|linux32|switch] [debug] [clean] [verbose] [one-job] [vulkan|no-vulkan]"
+    echo "    $0 [windows|windows32|linux|linux32|switch|web] [debug] [clean] [verbose] [one-job] [vulkan|no-vulkan]"
     exit 1
 }
 
@@ -20,6 +20,11 @@ build_target() {
                     # linux
                     CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=../../cmake/Toolchains/Toolchain-cross-mingw32-linux.cmake -DSDL2_INCLUDE_DIR=/usr/${TARGET}/include/SDL2"
                 fi
+                ;;
+
+            web)
+                TARGET=wasm32-emscripten
+                CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$(em-config EMSCRIPTEN_ROOT)/cmake/Modules/Platform/Emscripten.cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED=OFF -DDISABLE_OPENGL=ON -DDISABLE_GLES=OFF -DDISABLE_GLES_1=ON -DDISABLE_GLES_3=ON -DINSTALL_LIBRARY=OFF"
                 ;;
 
             linux)

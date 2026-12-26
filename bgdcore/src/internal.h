@@ -17,7 +17,7 @@ int  bgc__instance_init(void);
 void bgc__instance_shutdown(void);
 void bgc__gfx_release_resources(void);   /* gfx/state.c */
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
 /* Resuelve una ruta relativa contra el directorio de trabajo (file.c). 1 si va bien. */
 int bgc__ps3_resolve_path(const char *path, char *buffer, size_t size);
 #endif

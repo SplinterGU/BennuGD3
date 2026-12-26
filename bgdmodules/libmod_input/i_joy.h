@@ -65,7 +65,7 @@
     #define JOY_BUTTON_DPAD_DOWN            ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_DPAD_DOWN )
     #define JOY_BUTTON_DPAD_LEFT            ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_DPAD_LEFT )
     #define JOY_BUTTON_DPAD_RIGHT           ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_DPAD_RIGHT )
-#ifndef PS3_PPU                         /* SDL >= 2.0.14 */
+#ifndef __lv2ppu__                         /* SDL >= 2.0.14 */
     #define JOY_BUTTON_MISC1                ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_MISC1 )    /* Xbox Series X share button PS5 microphone button Nintendo Switch Pro capture button Amazon Luna microphone button */
     #define JOY_BUTTON_PADDLE1              ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_PADDLE1 )  /* Xbox Elite paddle P1 (upper left facing the back) */
     #define JOY_BUTTON_PADDLE2              ( JOY_MAPPING_BASE + SDL_CONTROLLER_BUTTON_PADDLE2 )  /* Xbox Elite paddle P3 (upper right facing the back) */

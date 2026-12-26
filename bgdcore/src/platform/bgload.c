@@ -38,6 +38,12 @@ int bgc_load_async( bgc_load_fn fn, const char * path, int64_t * result ) {
         return -1;
     }
 
+#ifdef __EMSCRIPTEN__
+    free( job );
+    *result = fn( path );   /* the web build has no threads: the load is done now */
+    return 0;
+#endif
+
     len = strlen( path ) + 1;
     if ( !( job->path = ( char * ) malloc( len ) ) ) {
         free( job );

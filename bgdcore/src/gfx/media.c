@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
 #include "../internal.h"
 #endif
 
@@ -470,7 +470,7 @@ static void ogg_scan(const uint8_t *buf, size_t len, ogg_info *o) {
 static int64_t ogg_duration_ms(const char *fname) {
     ogg_info o;
     memset(&o, 0, sizeof(o));
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     char resolved[BGC_MAX_PATH];
     if (bgc__ps3_resolve_path(fname, resolved, sizeof(resolved))) fname = resolved;
 #endif

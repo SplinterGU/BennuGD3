@@ -1,0 +1,17 @@
+#!/bin/sh
+# @PROJECT@ - web browser (WebAssembly, Emscripten). Builds index.html, .js, .wasm and .data (the game files).
+# libbgd3core for the web is needed (BGD3's vendor/build-sdl-gpu.sh web and build.sh web): BGDCORE_ROOT_WEB=<build folder>.
+# The page must be served over HTTP (python3 -m http.server -d out/web); opening the file does not work.
+set -e
+cd "$(dirname "$0")"
+command -v emcmake >/dev/null || { echo "emcmake not found: install Emscripten" >&2; exit 1; }
+BUILDS="@BGDCORE_LIBDIR@/../.."
+BGDCORE_ROOT_WEB=${BGDCORE_ROOT_WEB:-$BUILDS/wasm32-emscripten}
+SDL_GPU_LIBRARY_WEB=${SDL_GPU_LIBRARY_WEB:-@BGD3_SRC@/vendor/sdl-gpu/build/wasm32-emscripten/SDL_gpu/lib/libSDL2_gpu.a}
+# the same ports as BGD3's build.sh web
+PORTS="--use-port=sdl2 --use-port=sdl2_image:formats=png,jpg --use-port=sdl2_mixer:formats=ogg,mp3,mid --use-port=zlib --use-port=libjpeg --use-port=libpng"
+sh ./fresh.sh build-web
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$PORTS" -DCMAKE_EXE_LINKER_FLAGS="$PORTS" \
+      -DBGDCORE_ROOT="$BGDCORE_ROOT_WEB" -DBGDCORE_STATIC=ON -DBGDCORE_EXTRA_LIBS="${WEB_EXTRA_LIBS:-$SDL_GPU_LIBRARY_WEB}" "$@"
+cmake --build build-web
+sh ./package.sh web build-web

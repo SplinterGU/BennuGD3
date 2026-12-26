@@ -79,7 +79,7 @@ static char * abs_path( const char * p ) {
 static int is_abs_path( const char * p ) { return p[0] == '/' || p[0] == '\\' || ( isalpha( (unsigned char) p[0] ) && p[1] == ':' ); }
 
 /* Expande la lista de plataformas de `[...]`: alias unix = linux,macos,android,ios; posix = unix,switch,ps3. */
-static const char * known_plats[] = { "linux", "windows", "macos", "ios", "android", "switch", "ps3", "bsd", NULL };
+static const char * known_plats[] = { "linux", "windows", "macos", "ios", "android", "switch", "ps3", "bsd", "web", NULL };
 static char * expand_plats( const char * list, size_t n, int * neg, int * err ) {
     char tmp[256] = ""; *neg = 0; *err = 0;
     char buf[256]; if ( n >= sizeof buf ) { *err = 1; return NULL; }
@@ -131,7 +131,7 @@ static int parse_directive( const char * line, const char * modname, const char 
     p = val;
     if ( !*p ) { fprintf( stderr, "bgd3c -t c: %s: the @%s directive needs a value\n", path, dir_kinds[k] ); cb_errors++; return 1; }
     int neg = 0, err = 0; char * plats = NULL;
-    if ( plist ) { plats = expand_plats( plist, pl, &neg, &err ); if ( err ) { fprintf( stderr, "bgd3c -t c: %s: unknown platform in '%s' (linux windows macos ios android switch ps3 bsd unix posix)\n", path, line ); cb_errors++; return 1; } }
+    if ( plist ) { plats = expand_plats( plist, pl, &neg, &err ); if ( err ) { fprintf( stderr, "bgd3c -t c: %s: unknown platform in '%s' (linux windows macos ios android switch ps3 bsd web unix posix)\n", path, line ); cb_errors++; return 1; } }
     dirs = realloc( dirs, ( n_dirs + 1 ) * sizeof *dirs );
     dirs[n_dirs].module = dupn( modname, strlen( modname ) ); dirs[n_dirs].kind = dupn( dir_kinds[k], strlen( dir_kinds[k] ) );
     dirs[n_dirs].value = dir_value( dir_kinds[k], p, basedir ); dirs[n_dirs].plats = plats; dirs[n_dirs].neg = neg; n_dirs++;
@@ -201,7 +201,7 @@ static void bgdn_load_file( const char * path, const char * modname ) {
                 char g[1024] = ""; char * save = NULL;
                 for ( char * t = strtok_r( pl, ",", &save ); t; t = strtok_r( NULL, ",", &save ) ) {
                     const char * c = !strcmp( t, "windows" ) ? "defined(_WIN32)" : !strcmp( t, "linux" ) ? "(defined(__linux__) && !defined(__ANDROID__))" : !strcmp( t, "android" ) ? "defined(__ANDROID__)"
-                                   : ( !strcmp( t, "macos" ) || !strcmp( t, "ios" ) ) ? "defined(__APPLE__)" : !strcmp( t, "switch" ) ? "defined(__SWITCH__)" : !strcmp( t, "ps3" ) ? "(defined(__PPU__) || defined(PS3_PPU))" : !strcmp( t, "ps4" ) ? "defined(__ORBIS__)"
+                                   : ( !strcmp( t, "macos" ) || !strcmp( t, "ios" ) ) ? "defined(__APPLE__)" : !strcmp( t, "switch" ) ? "defined(__SWITCH__)" : !strcmp( t, "web" ) ? "defined(__EMSCRIPTEN__)" : !strcmp( t, "ps3" ) ? "(defined(__PPU__) || defined(__lv2ppu__))" : !strcmp( t, "ps4" ) ? "defined(__ORBIS__)"
                                    : "(defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__))";
                     if ( g[0] ) strcat( g, " || " ); strncat( g, c, sizeof g - strlen( g ) - 1 );
                 }
@@ -1209,7 +1209,7 @@ int c_backend_save( const char * filename ) {
         {   /* os_id: en el interprete lo rellena bgdrtm; aqui, el programa generado (mismos valores, commons_defs.h) */
             int ok; int64_t off = lookup_offset( &global, "os_id", &ok );
             if ( ok ) fprintf( out,
-                "#if defined(__ORBIS__)\n#define BGDN_OS_ID 1006\n#elif defined(PS3_PPU)\n#define BGDN_OS_ID 1005\n#elif defined(__SWITCH__)\n#define BGDN_OS_ID 1004\n"
+                "#if defined(__EMSCRIPTEN__)\n#define BGDN_OS_ID 1007\n#elif defined(__ORBIS__)\n#define BGDN_OS_ID 1006\n#elif defined(__lv2ppu__)\n#define BGDN_OS_ID 1005\n#elif defined(__SWITCH__)\n#define BGDN_OS_ID 1004\n"
                 "#elif defined(__ANDROID__)\n#define BGDN_OS_ID 1003\n#elif defined(_WIN32)\n#define BGDN_OS_ID 0\n#elif defined(__APPLE__)\n#define BGDN_OS_ID 3\n"
                 "#elif defined(__FreeBSD__)\n#define BGDN_OS_ID 6\n#else\n#define BGDN_OS_ID 1\n#endif\n"
                 "    { const char * e = getenv( \"OS_ID\" ); *( int64_t * )( bgdn_glo + %" PRId64 " ) = e ? atoll( e ) : BGDN_OS_ID; }\n", off );

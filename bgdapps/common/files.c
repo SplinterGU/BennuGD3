@@ -47,11 +47,11 @@
 #include <unistd.h>
 
 #include "files.h"
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 #include <errno.h>
 #endif
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 /* Modified: resolve relative filesystem paths against bgd_working_directory. */
 extern char * bgd_working_directory;
 
@@ -640,7 +640,7 @@ static int open_raw( file * f, const char * filename, const char * mode ) {
     char    _mode[5];
     char    *p;
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
     char resolved[__MAX_PATH];
     if ( !ps3_resolve_path( filename, resolved, sizeof( resolved ) ) ) return 0;
     filename = resolved;
@@ -710,7 +710,7 @@ file * file_open( const char * filename, char * mode ) {
                 f->pos  = x_file[i].offset;
                 f->type = F_XFILE;
                 f->xf   = &x_file[i];
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
                 char resolved[__MAX_PATH];
                 if ( !ps3_resolve_path( x_file[i].stubname, resolved, sizeof( resolved ) ) ) {
                     free( f );

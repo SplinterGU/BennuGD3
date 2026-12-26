@@ -133,6 +133,7 @@ Después el motor:
 | macOS nativo (Apple Silicon) | `./build.sh macosx` desde macOS | `build/macos-arm64` |
 | macOS con osxcross | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
 | PS4 | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
+| Web | `./build.sh web` | `build/wasm32-emscripten` |
 
 ### Regenerar desde cero
 
@@ -169,6 +170,7 @@ bgd3c -t windows juego.prg      # -> out/windows/juego-windows.zip
 | `switch` | `juego.nro` |
 | `ps3` | `juego.pkg` y `juego.self` |
 | `ps4` | `juego.pkg` |
+| `web` | `index.html` con sus archivos y `juego-web.zip` (hay que servirlo por HTTP) |
 
 `out/` se crea junto al `.prg` (`--out <carpeta>` lo cambia); el trabajo intermedio queda en `.bgd3c-<plataforma>/`.
 Los recursos que entran son los de `PROYECTO_C.md`. No vale en un host Windows.

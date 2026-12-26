@@ -118,6 +118,12 @@ android)
     if grep -qsE 'bgc_(ads|iap)_' ./*.c; then export BGD_STORE=1; fi
     WORK="$B/apk" bash "$SRC/scripts/bgd3/cross/android_apk.sh" "$ABI" "${BGD_ANDROID_PACKAGE:-com.bgd3.$ID}" "$ID" "$(dirname "$B")/build-android-{abi}/libmain.so" "$OUT/$NAME.apk" "$B/apk/assets" ;;
 switch) cp "$B/$NAME.nro" "$OUT/" ;;
+web)
+    FILES="index.html index.js index.wasm"
+    cp "$B/index.html" "$B/index.js" "$B/index.wasm" "$OUT/"
+    if [ -f "$B/index.data" ]; then cp "$B/index.data" "$OUT/"; FILES="$FILES index.data"; fi
+    # index.html at the root of the zip, as itch.io and the like ask
+    rm -f "$OUT/$NAME-web.zip"; (cd "$OUT" && cmake -E tar cf "$NAME-web.zip" --format=zip $FILES) ;;
 ps3) cp "$B/$NAME.pkg" "$B/$NAME.self" "$OUT/" ;;
 ps4) cp "$(ls -t "$B"/*.pkg | head -1)" "$OUT/$NAME.pkg" ;;
 *) echo "unknown platform: $PLAT" >&2; exit 1 ;;

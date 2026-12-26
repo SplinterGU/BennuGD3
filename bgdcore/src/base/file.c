@@ -151,7 +151,7 @@ static char * bgc__strdup( const char * s ) {
     return d;
 }
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
 /* PS3: las rutas relativas se resuelven contra el directorio de trabajo. */
 static char * g_working_directory = NULL;
 
@@ -184,7 +184,7 @@ int bgc__ps3_resolve_path( const char * path, char * buffer, size_t size ) {
 #endif
 
 void bgc_file_set_working_directory( const char * dir ) {
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     free( g_working_directory );
     g_working_directory = dir ? bgc__strdup( dir ) : NULL;
 #else
@@ -727,7 +727,7 @@ static int open_raw( bgc_file * f, const char * filename, const char * mode ) {
     size_t  n = 0;
     const char * m;
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     char resolved[BGC_MAX_PATH];
     if ( !bgc__ps3_resolve_path( filename, resolved, sizeof( resolved ) ) ) return 0;
     filename = resolved;
@@ -796,7 +796,7 @@ bgc_file * bgc_file_open( const char * filename, const char * mode ) {
                 f->pos  = x_file[i].offset;
                 f->type = BGC_F_XFILE;
                 f->xf   = &x_file[i];
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
                 {
                     char resolved[BGC_MAX_PATH];
                     if ( !bgc__ps3_resolve_path( x_file[i].stubname, resolved, sizeof( resolved ) ) ) {

@@ -45,6 +45,7 @@ Compila primero Linux: aporta `bgd3c`. Ejecuta las órdenes desde la raíz del r
 | Switch | `build-sdl-gpu.sh switch` | `./build.sh switch` | `build/aarch64-none-elf` |
 | PS3 | lo compila `build.sh` | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
 | PS4 | lo compila `build.sh` | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
+| Web (navegador) | `build-sdl-gpu.sh web` | `./build.sh web` | `build/wasm32-emscripten` |
 | macOS (en un Mac) | no se usa | `./build.sh macosx` | `build/macos-arm64` |
 | macOS (osxcross) | `build-sdl-gpu.sh macosx` | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
 
@@ -61,6 +62,7 @@ Qué necesita cada plataforma:
 | Switch | devkitPro: devkitA64, libnx y los portlibs de Switch (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
 | PS3 | ps3dev/PSL1GHT con los portlibs del PPU (SDL2, SDL2_mixer, SDL2_image), `git`, `curl`, autotools y `g++` del PC. La primera vez, `build.sh` descarga y compila RSXGL (OpenGL), la SDL2 de PS3 con los parches de `vendor/patches` y SDL_gpu, en `vendor/ps3-gl` |
 | PS4 | OpenOrbis y ps4-kit: ejecuta una vez `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` (descarga más de 1 GB) |
+| Web | Emscripten (`emcc`, `emcmake`); descarga sus *ports* (SDL2, image, mixer, zlib) la primera vez |
 | AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) en el `PATH`; usa el [runtime](https://github.com/AppImage/type2-runtime/releases) de `~/.local/share/appimage/runtime-x86_64` o lo descarga |
 | macOS (en un Mac) | Las herramientas de línea de órdenes de Xcode y `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline` |
 | macOS (osxcross) | osxcross con el SDK 10.10 y los paquetes de MacPorts de SDL2, image, mixer, ogg, vorbis y theora |
@@ -185,3 +187,29 @@ CMake guarda las rutas de cada *toolchain*: si las cambias, compila con `clean` 
 * Los paquetes de Linux necesitan una glibc al menos tan nueva como la del equipo que los compila.
 
 Sigue en: [el lenguaje](01-language.md), [programar en C](03-c.md) o [herramientas y paquetes](04-tools.md).
+
+## 0.7 Web
+
+Un juego para el navegador se compila a WebAssembly con Emscripten. Una vez, y de nuevo cuando cambien las fuentes:
+
+```sh
+cd vendor && ./build-sdl-gpu.sh web && cd ..
+./build.sh web
+```
+
+Y para cada juego:
+
+```sh
+bgd3c -t web juego.prg                           # out/web/index.html y juego-web.zip
+python3 -m http.server -d out/web 8000           # después abre http://localhost:8000
+```
+
+La página tiene que servirse por HTTP; abrir `index.html` como archivo no funciona. `juego-web.zip` lleva `index.html` en la raíz, como piden sitios como itch.io.
+
+* **Datos guardados.** Los archivos bajo [`get_pref_path`](02-files.md#get_base_path-get_pref_path) se conservan en el navegador: se leen antes de que arranque el programa y se escriben al cerrar cada archivo. Los que se escriben en otro sitio se pierden al cerrar la página.
+* **FRAME.** El navegador dibuja y lee la entrada solo entre frames. Un bucle sin `FRAME` congela la página.
+* **Velocidad.** El programa va como mucho a la frecuencia de refresco de la pantalla, también con `set_fps(0, 0)`.
+* **El sonido** empieza después del primer clic o tecla del jugador.
+* **Los shaders** son GLSL ES (`#version 100`, con la precisión declarada); el GLSL de escritorio, como `#version 130`, se rechaza. `shader_get_language()` devuelve `SHADER_LANGUAGE_GLSLES`.
+* **Los módulos en C** se compilan con el juego. No hay ensamblador, tampoco `__asm__` con `.incbin`.
+* **No disponible:** vídeo, *sockets* TCP y `exec`. La carga en segundo plano se hace al momento.

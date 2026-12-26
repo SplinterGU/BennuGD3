@@ -74,6 +74,7 @@ static struct {
     { "OS_SWITCH"               , TYPE_QWORD,   OS_SWITCH           },
     { "OS_PS3"                  , TYPE_QWORD,   OS_PS3              },
     { "OS_PS4"                  , TYPE_QWORD,   OS_PS4              },
+    { "OS_WEB"                  , TYPE_QWORD,   OS_WEB            },
 
     { "MIN_INT64"               , TYPE_INT,     INT64_MIN           },
     { "MAX_INT64"               , TYPE_INT,     INT64_MAX           },

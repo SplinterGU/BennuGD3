@@ -16,7 +16,7 @@ Lo que existe sin ningún `import`.
 | `NULL` | `NULL` | 0 | Puntero a nada | punteros |
 | `TRUE`, `FALSE` | `true`, `false` | 1, 0 | Valores lógicos (también `MIN_BOOL` (BGDScript) / `false` (C), `MAX_BOOL` (BGDScript) / `true` (C), `BOOL_MIN` (BGDScript) / `false` (C), `BOOL_MAX` (BGDScript) / `true` (C)) | condiciones |
 | `OS_WIN32`, `OS_LINUX`, `OS_MACOS` | `_WIN32`, `__linux__`, `__APPLE__` | 0, 1, 3 | Plataforma | `os_id` |
-| `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4` | `__ANDROID__`, `__SWITCH__`, `__PPU__`, `__ORBIS__` | 1003 a 1006 | Plataforma | `os_id` |
+| `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4`, `OS_WEB` | `__ANDROID__`, `__SWITCH__`, `__PPU__`, `__ORBIS__`, `__EMSCRIPTEN__` | 1003 a 1007 | Plataforma | `os_id` |
 | `OS_BEOS`, `OS_GP32`, `OS_DC`, `OS_BSD`, `OS_GP2X`, `OS_GP2X_WIZ`, `OS_CAANOO`, `OS_DINGUX_A320`, `OS_WII`, `OS_IOS` | no hay | | Heredadas; BGD3 no tiene compilación para ellas | compatibilidad |
 | `BENNUGD_VERSION` | no hay | 255 | Valor fijo heredado; **no** indica la versión | |
 
@@ -67,4 +67,4 @@ Cada proceso tiene las suyas.
 |---|---|---|
 | `argc` | `argc (main)` | Número de argumentos del programa |
 | `argv[]` | `argv (main)` | Los argumentos: `argv[0]` es el programa. Se rellenan como máximo 32 |
-| `os_id` | `#ifdef _WIN32, __linux__...` | Plataforma donde se ejecuta el programa (`OS_WIN32`, `OS_LINUX`, `OS_MACOS`, `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4`, `OS_BEOS`, `OS_GP32`, `OS_DC`, `OS_BSD`, `OS_GP2X`, `OS_GP2X_WIZ`, `OS_CAANOO`, `OS_DINGUX_A320`, `OS_WII`, `OS_IOS`) |
+| `os_id` | `#ifdef _WIN32, __linux__...` | Plataforma donde se ejecuta el programa (`OS_WIN32`, `OS_LINUX`, `OS_MACOS`, `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4`, `OS_WEB`, `OS_BEOS`, `OS_GP32`, `OS_DC`, `OS_BSD`, `OS_GP2X`, `OS_GP2X_WIZ`, `OS_CAANOO`, `OS_DINGUX_A320`, `OS_WII`, `OS_IOS`) |

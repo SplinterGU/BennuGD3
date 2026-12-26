@@ -10,6 +10,10 @@
 #include <string.h>
 #include <bgdcore/bgdcore.h>
 #include "../internal.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+double bgc__web_frame_due = 0;   /* set by bgc_gfx_wait_frame instead of sleeping */
+#endif
 
 #define HASH_SIZE   65536u
 #define PRIO_BIAS   32768
@@ -539,10 +543,9 @@ int     bgc_quit_requested(void) { return S.must_exit; }
 int     bgc_frame_completed(void){ return S.frame_completed; }
 void    bgc_get_stats(bgc_stats *out) { if (out) *out = S.stats; }
 
-int64_t bgc_run(void) {
-    if (!S.ready) { bgc__set_error("bgc_run: core no inicializado"); return -1; }
-    S.must_exit = 0;
-
+/* Runs instances until a frame is complete (frame hooks included). Returns 0 when there is nothing left to run or
+   bgc_quit() was called */
+static inline int run_frame(void) {
     while (S.first) {
         S.frame_completed = 0;
         S.iter = S.by_prio[(S.iter_pos = S.max_prio) + PRIO_BIAS];
@@ -571,7 +574,7 @@ int64_t bgc_run(void) {
                 /* KILLED o DEAD: se ejecuta sin on_pre_exec */
                 run_instance(i);                  /* puede destruir cualquier instancia, tambien i */
                 i_count++; S.stats.execs++;
-                if (S.must_exit) return S.exit_value;
+                if (S.must_exit) return 0;
             }
             i = next_by_prio();
         }
@@ -593,8 +596,30 @@ int64_t bgc_run(void) {
             if (!S.first) break;
             bgc_run_frame_hooks();
             S.frame_completed = 0;
-            if (S.must_exit) return S.exit_value;
+            return !S.must_exit;
         }
     }
+    return 0;
+}
+
+#ifdef __EMSCRIPTEN__
+/* The browser draws and reads the input only when the program returns to it: one call per screen refresh */
+static void web_frame(void) {
+    if (bgc__web_frame_due > emscripten_get_now()) return;   /* the program asks for fewer frames than the screen */
+    if (!run_frame()) {
+        emscripten_cancel_main_loop();
+        exit((int)S.exit_value);
+    }
+}
+#endif
+
+int64_t bgc_run(void) {
+    if (!S.ready) { bgc__set_error("bgc_run: core no inicializado"); return -1; }
+    S.must_exit = 0;
+#ifdef __EMSCRIPTEN__
+    if (S.first) emscripten_set_main_loop(web_frame, 0, 1);  /* does not return: web_frame ends the program */
+#else
+    while (run_frame()) ;
+#endif
     return S.exit_value;
 }

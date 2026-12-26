@@ -84,7 +84,7 @@ extern int64_t debugger_step;                // execute 1 sentence or 1 procedur
 
 /* --------------------------------------------------------------------------- */
 
-#ifndef PS3_PPU
+#ifndef __lv2ppu__
 extern int strncmpi( char * str1, char * str2, int sz );
 #endif
 

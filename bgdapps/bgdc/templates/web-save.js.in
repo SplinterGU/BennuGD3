@@ -1,0 +1,11 @@
+// @PROJECT@ - the folders of get_pref_path() are under /libsdl: kept in the browser (IndexedDB). They are read before the
+// program starts and written each time a file is closed. Files written anywhere else are lost when the page is closed.
+Module['preRun'] = [].concat(Module['preRun'] || [], function () {
+  FS.mkdirTree('/libsdl');
+  FS.mount(IDBFS, { autoPersist: true }, '/libsdl');
+  addRunDependency('saved-data');
+  FS.syncfs(true, function (error) {
+    if (error) console.error('saved data: ' + error);
+    removeRunDependency('saved-data');
+  });
+});

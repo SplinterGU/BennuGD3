@@ -77,7 +77,7 @@ cmake -S proj -B proj/build && cmake --build proj/build
 | Opción | Efecto |
 |---|---|
 | `--project dir` | Escribe el C y lo necesario para compilarlo: CMake, Makefile, *scripts* |
-| `--platform p` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `all` |
+| `--platform p` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `web`, `all` |
 | `--bgdcore dir` | Dónde está `libbgd3core` (un prefijo instalado o una carpeta de compilación) |
 | `--data dir` | Carpeta de los recursos, si no es la del `.prg` |
 
@@ -99,6 +99,7 @@ bgd3c -t windows game.prg        # out/windows/game-windows.zip
 | `switch` | `game.nro` |
 | `ps3` | `game.pkg` y `game.self` |
 | `ps4` | `game.pkg` |
+| `web` | `index.html` con sus archivos, y `game-web.zip` ([web](00-building.md#07-web)) |
 
 `out/` se crea junto al `.prg` (`--out dir` lo cambia), y el trabajo intermedio queda en `.bgd3c-<plataforma>/`.
 
@@ -168,5 +169,6 @@ El mismo `.prg` puede ejecutarlo `bgd3i`, o traducirse a C y compilarse (**nativ
 | Módulos propios | La biblioteca compartida | El archivo `.bgdn` |
 | Archivos `.dcb` de BGD2 | Los ejecuta | No: necesita las fuentes |
 | PS4 | No | Sí |
+| Web | No | Sí |
 
 Trabaja interpretado, que se prueba antes y se puede depurar, y distribuye paquetes, que son nativos.

@@ -25,7 +25,7 @@ cd vendor && ./build-sdl-gpu.sh linux && cd ..     # SDL_gpu (Windows y Android 
 ./build.sh linux                                   # deja los binarios en build/linux-gnu/bin
 ```
 
-`./build.sh` acepta `linux`, `linux32`, `windows`, `windows32`, `switch`, `macosx`, `ps3` y `ps4`
+`./build.sh` acepta `linux`, `linux32`, `windows`, `windows32`, `switch`, `macosx`, `ps3`, `ps4` y `web`
 (`./build.sh <plataforma> clean` para limpiar). Se prueban las versiones de 64 bits. `dependencies/` trae SDL_gpu ya compilado
 para varias plataformas. Requisitos y estado de cada una: `docs/bgd3/CROSS.md`.
 

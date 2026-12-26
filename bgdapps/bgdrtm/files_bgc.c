@@ -40,7 +40,7 @@
 
 int opened_files = 0;
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 /* Modified: resolve relative filesystem paths against bgd_working_directory. */
 extern char * bgd_working_directory;
 

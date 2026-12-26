@@ -2,7 +2,7 @@
 
 show_help() {
     echo "usage:"
-    echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3|ps4] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
+    echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3|ps4|web] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
     echo "    macosx builds natively on macOS. Set OSXCROSS to use the x86_64 cross-toolchain."
     exit 1
 }
@@ -175,6 +175,29 @@ build_target() {
                 fi
                 INCLUDE_DIRECTORIES="$DEVKITPRO/portlibs/switch/include;$DEVKITPRO/libnx/include;$DEVKITPRO/devkitA64/include"
                 export INCLUDE_DIRECTORIES
+                ;;
+
+            web)
+                # WebAssembly (Emscripten): static interpreter, OpenGL ES 2 on WebGL. SDL_gpu: vendor/build-sdl-gpu.sh web
+                TARGET=wasm32-emscripten
+                STATIC_ENABLED=1
+                COMPILER=""
+                command -v emcc >/dev/null || { echo "emcc not found: install Emscripten" >&2; exit 1; }
+                local EMS="$(em-config CACHE)/sysroot"
+                local EML="$EMS/lib/wasm32-emscripten"
+                local EMPORTS="--use-port=sdl2 --use-port=sdl2_image:formats=png,jpg --use-port=sdl2_mixer:formats=ogg,mp3,mid --use-port=zlib --use-port=libjpeg --use-port=libpng"
+                # builds the port libraries (Emscripten downloads them the first time)
+                mkdir -p build/$TARGET && echo 'int main(void){return 0;}' | emcc -x c - $EMPORTS -o build/$TARGET/ports.js || exit 1
+                local EMGPU="$PWD/vendor/sdl-gpu/build/$TARGET/SDL_gpu/lib/libSDL2_gpu.a"
+                [ -f "$EMGPU" ] || { echo "SDL_gpu is missing: cd vendor && ./build-sdl-gpu.sh web" >&2; exit 1; }
+                CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$(em-config EMSCRIPTEN_ROOT)/cmake/Modules/Platform/Emscripten.cmake -DBUILD_TARGET=interpreter
+                    -DSDL2_INCLUDE_DIR=$EMS/include/SDL2 -DSDL2_LIBRARY=$EML/libSDL2.a
+                    -DSDL2_IMAGE_INCLUDE_DIR=$EMS/include/SDL2 -DSDL2_IMAGE_LIBRARY=$EML/libSDL2_image-jpg-png.a
+                    -DSDL2_MIXER_INCLUDE_DIR=$EMS/include/SDL2 -DSDLMIXER_LIBRARY=$EML/libSDL2_mixer-mid-mp3-ogg.a
+                    -DZLIB_INCLUDE_DIR=$EMS/include -DZLIB_LIBRARY=$EML/libz.a
+                    -DSDL_GPU_INCLUDE_DIR=$PWD/vendor/sdl-gpu/include -DSDL_GPU_LIBRARY=$EMGPU
+                    -DBGC_SDL_GPU_INCLUDE_DIR=$PWD/vendor/sdl-gpu/include -DBGC_SDL_GPU_LIBRARY=$EMGPU"
+                MACOS_CMAKE_ARGS+=("-DCMAKE_C_FLAGS=$EMPORTS" "-DCMAKE_EXE_LINKER_FLAGS=$EMPORTS -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1 -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=FS")
                 ;;
 
             linux)

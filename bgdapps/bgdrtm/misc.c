@@ -145,12 +145,17 @@ int64_t system_paused = 0;
 #define _OS_ID          OS_IOS
 #endif
 
+#ifdef __EMSCRIPTEN__
+#undef _OS_ID
+#define _OS_ID          OS_WEB
+#endif
+
 #ifdef __SWITCH__
 #undef _OS_ID
 #define _OS_ID          OS_SWITCH
 #endif
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 #undef _OS_ID
 #define _OS_ID          OS_PS3
 #endif
@@ -209,7 +214,7 @@ void bgdrtm_ptimer_cleanup(void)
 
 #endif
 
-#ifndef PS3_PPU
+#ifndef __lv2ppu__
 
 /* --------------------------------------------------------------------------- */
 /*

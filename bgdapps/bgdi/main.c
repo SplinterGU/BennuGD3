@@ -56,7 +56,7 @@
 #endif
 
 #include "bgdi.h"
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 #include <bgdcore/file.h>
 #endif
 #include "bgdrtm.h"
@@ -69,7 +69,7 @@
 
 static char * dcb_exts[] = { ".dcb3", ".dcb", ".dat", ".bin", NULL };
 
-#if !defined( __SWITCH__ ) && !defined( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined( __SWITCH__ ) && !defined( __lv2ppu__ ) && !defined( __ANDROID__ )
 static int standalone  = 0;  /* 1 only if this is an standalone interpreter   */
 static int embedded    = 0;  /* 1 only if this is a stub with an embedded DCB */
 #endif
@@ -89,7 +89,7 @@ char* get_executable_full_path(const char* path) {
             full_path_len = GetCurrentDirectory(0, NULL); // Get the required buffer size
             full_path_len += strlen(path) + 2 + 4; // Additional space for '\\' and null terminator and ".exe"
         #else
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
             full_path_len = 2048;
 #else
             full_path_len = pathconf(".", _PC_PATH_MAX);
@@ -269,7 +269,7 @@ int main( int argc, char *argv[] ) {
     setvbuf( stdout, NULL, _IONBF, BUFSIZ );
 
     /* get executable full pathname  */
-#if defined ( __SWITCH__ ) || defined ( PS3_PPU ) || defined ( __ANDROID__ )
+#if defined ( __SWITCH__ ) || defined ( __lv2ppu__ ) || defined ( __ANDROID__ )
     appexefullpath = strdup( argv[0] );
 #else
     appexefullpath = get_executable_full_path( argv[ 0 ] );
@@ -277,7 +277,7 @@ int main( int argc, char *argv[] ) {
 
     appexename = get_executable_name( appexefullpath );
 
-#if !defined ( __SWITCH__ ) && !defined ( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined ( __SWITCH__ ) && !defined ( __lv2ppu__ ) && !defined( __ANDROID__ )
     if ( ( !strchr( appexefullpath, '\\' ) && !strchr( appexefullpath, '/' ) ) ) {
         struct stat st;
         if ( stat( appexefullpath, &st ) || !S_ISREG( st.st_mode ) ) {
@@ -300,7 +300,7 @@ int main( int argc, char *argv[] ) {
     /* add binary path */
     file_addp( appexepath );
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
     bgd_working_directory = strdup(appexepath); // alloc as big as necessary
     bgc_file_set_working_directory( appexepath );   /* el core resuelve contra ella las rutas relativas */
 #else
@@ -311,8 +311,11 @@ int main( int argc, char *argv[] ) {
     free(path);
 #endif
 
-#if !defined( __SWITCH__ ) && !defined( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined( __SWITCH__ ) && !defined( __lv2ppu__ ) && !defined( __ANDROID__ )
     standalone = strncmpi( appexename, "bgd3i", 5 );
+#ifdef __EMSCRIPTEN__
+    standalone = 0;   /* argv[0] is not a file here: the page passes the program as an argument */
+#endif
     if ( standalone ) {
         /* Hand-made interpreter: search for DCB at EOF */
         fp = file_open( appexefullpath, "rb0" );
@@ -383,7 +386,7 @@ int main( int argc, char *argv[] ) {
 
     /* Init application title for windowed modes */
 
-#if defined ( __SWITCH__ ) || defined ( PS3_PPU ) || defined( __ANDROID__ )
+#if defined ( __SWITCH__ ) || defined ( __lv2ppu__ ) || defined( __ANDROID__ )
     filename = "game.dcb3";
     {   /* los paquetes hechos para BGD2 traen game.dcb */
         file * probe = file_open( filename, "rb0" );
@@ -398,7 +401,7 @@ int main( int argc, char *argv[] ) {
     appname = remove_app_extension( en );
     free( en );
 
-#if !defined ( __SWITCH__ ) && !defined ( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined ( __SWITCH__ ) && !defined ( __lv2ppu__ ) && !defined( __ANDROID__ )
     if ( !embedded ) {
 #endif
         /* First try to load directly (we expect myfile.dcb) */
@@ -406,7 +409,7 @@ int main( int argc, char *argv[] ) {
             int dcbloaded = 0;
 
             /* Check if we should try to add an extension */
-#if !defined( __SWITCH__ ) && !defined( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined( __SWITCH__ ) && !defined( __lv2ppu__ ) && !defined( __ANDROID__ )
 
 #ifdef __WIN32
             // Check if extension is .exe
@@ -440,7 +443,7 @@ int main( int argc, char *argv[] ) {
                 return -1 ;
             }
         }
-#if !defined ( __SWITCH__ ) && !defined ( PS3_PPU ) && !defined( __ANDROID__ )
+#if !defined ( __SWITCH__ ) && !defined ( __lv2ppu__ ) && !defined( __ANDROID__ )
     } else {
         dcb_load_from( fp, ( const char * ) dcbname, dcb_signature.dcb_offset );
         file_close( fp ); fp = NULL;

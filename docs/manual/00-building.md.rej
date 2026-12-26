@@ -1,0 +1,31 @@
+diff a/docs/manual/00-building.md b/docs/manual/00-building.md	(rejected hunks)
+@@ -217,3 +219,29 @@ A toolchain you already have is used if its variable points to it (`ANDROID_HOME
+ The SDK holds no toolchain and no file of Sony or Apple: it uses the toolchains where they are, so keep them.
+ 
+ Next: [the language](01-language.md), [programming in C](03-c.md) or [tools and packages](04-tools.md).
++
++## 0.8 Web
++
++A game for the browser is compiled to WebAssembly with Emscripten. Once, and again when the sources change:
++
++```sh
++cd vendor && ./build-sdl-gpu.sh web && cd ..
++./build.sh web
++```
++
++And for each game:
++
++```sh
++bgd3c -t web game.prg                            # out/web/index.html and game-web.zip
++python3 -m http.server -d out/web 8000           # then open http://localhost:8000
++```
++
++The page has to be served over HTTP; opening `index.html` as a file does not work. `game-web.zip` has `index.html` at its root, as sites such as itch.io ask.
++
++* **Saved data.** Files under [`get_pref_path`](02-files.md#get_base_path-get_pref_path) are kept in the browser: they are read before the program starts and written when each file is closed. Files written anywhere else are lost when the page is closed.
++* **FRAME.** The browser draws and reads the input only between frames. A loop without `FRAME` freezes the page.
++* **Speed.** The program runs at most at the refresh rate of the screen, also with `set_fps(0, 0)`.
++* **Sound** starts after the first click or key press of the player.
++* **Shaders** are GLSL ES (`#version 100`, with the precision declared); desktop GLSL such as `#version 130` is rejected. `shader_get_language()` returns `SHADER_LANGUAGE_GLSLES`.
++* **Modules in C** are compiled with the game. Assembly, including `__asm__` with `.incbin`, is not available.
++* **Not available:** video, TCP sockets and `exec`. Background loading is done at once.

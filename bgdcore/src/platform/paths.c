@@ -23,7 +23,7 @@
 #include <SDL.h>
 #include <bgdcore/file.h>
 #include <bgdcore/paths.h>
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 #include "ps3_savedata.h"
 #endif
 
@@ -52,7 +52,7 @@ char *bgc_path_base( void ) {
 }
 
 char *bgc_path_pref( const char *organization, const char *application ) {
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
     return bgc_ps3_savedata_path( organization, application );  /* SDL2 has no folders on PS3 */
 #else
     char *p = dup_free_sdl( SDL_GetPrefPath( organization, application ) );
@@ -86,7 +86,7 @@ void bgc_app_start( const char *argv0 ) {
     (void) argv0;   /* PS4: el paquete se monta en /app0 */
     bgc_file_set_working_directory( "/app0/" );
     bgc_file_addp( "/app0/" );
-#elif defined( PS3_PPU )
+#elif defined( __lv2ppu__ )
     bgc_ps3_savedata_start( argv0 );
     const char *slash = argv0 ? strrchr( argv0, '/' ) : NULL;
     if ( slash ) {

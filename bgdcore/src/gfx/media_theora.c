@@ -201,14 +201,14 @@ bgc_thr_id* bgc_gfx_thr_open(const char *fname, const uint32_t timeout) {
     ctx->paused = 1;
     ctx->playms = 0;
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
     /* decoded frames are kept whole in RAM: 120 at 720p are 440 MB and the PS3 has 256 */
     const int MAX_FRAMES = 16;
 #else
     const int MAX_FRAMES = 120;
 #endif
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     /* theoraplay abre con fopen(): la ruta relativa hay que resolverla contra el directorio de trabajo, como en file.c */
     char resolved[BGC_MAX_PATH];
     if ( bgc__ps3_resolve_path( fname, resolved, sizeof( resolved ) ) ) fname = resolved;

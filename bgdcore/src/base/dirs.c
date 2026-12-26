@@ -208,7 +208,7 @@ char * bgc_dir_path_convert( const char * dir )
 static char * local_path( const char * dir )
 {
     char * c = bgc_dir_path_convert( dir );
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     char resolved[ BGC_MAX_PATH ];
     if ( c && bgc__ps3_resolve_path( c, resolved, sizeof( resolved ) ) ) {
         free( c );
@@ -225,7 +225,7 @@ char * bgc_dir_current( void )
     char * path = malloc( BGC_MAX_PATH + 1 );
     if ( !path ) return NULL;
     path[0] = '\0';
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     if ( bgc__ps3_resolve_path( "", path, BGC_MAX_PATH ) || *path ) {
         size_t n = strlen( path );
         while ( n > 1 && path[n - 1] == '/' ) path[--n] = '\0';
@@ -242,7 +242,7 @@ int bgc_dir_change( const char * dir )
 {
     char *c = local_path( dir );
     if ( !c ) return -1;
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     struct stat st;
     int r = ( stat( c, &st ) == 0 && S_ISDIR( st.st_mode ) ) ? 0 : -1;
     if ( r == 0 ) bgc_file_set_working_directory( c );
@@ -305,7 +305,7 @@ bgc_dir * bgc_dir_open( const char * path )
         return NULL;
     }
 
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     char resolved[ BGC_MAX_PATH ];
 
     if ( !bgc__ps3_resolve_path( path, resolved, sizeof( resolved ) ) ) {

@@ -35,7 +35,7 @@
 
 #include "files_st.h"
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 extern int ps3_resolve_path( const char * path, char * buffer, size_t size );
 #endif
 

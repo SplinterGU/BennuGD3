@@ -16,8 +16,8 @@ option(BGDCORE_WITH_SDL2 "Plataforma, input y audio sobre SDL2/SDL2_mixer (se de
 option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" ON)
 set(ENABLE_MULTIDRAW ${BGDCORE_MULTIDRAW})
 option(BGDCORE_GFX "Graficos 2D (necesita SDL2 y un backend de render)" ON)
-# Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3 y Apple no tienen Vulkan.
-if(NINTENDO_SWITCH OR PS3_PPU OR APPLE)
+# Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3, Apple y la web no tienen Vulkan.
+if(NINTENDO_SWITCH OR PS3_PPU OR APPLE OR EMSCRIPTEN)
     set(_bgc_vulkan_default OFF)
 else()
     set(_bgc_vulkan_default ON)
@@ -419,9 +419,6 @@ endif()
 # dirs.c usa opendir() en Android, Switch y PS3 (como el CMakeLists raiz de BGD2)
 if(ANDROID OR NINTENDO_SWITCH OR PS3_PPU OR PS4)
     target_compile_definitions(bgdcore PRIVATE USE_OPENDIR)
-endif()
-if(PS3_PPU)
-    target_compile_definitions(bgdcore PRIVATE PS3_PPU=1)
 endif()
 
 # gfx es el port de libbggfx de BGD2: heredado, con avisos que no se han tocado (sin -Werror); se compila en gnu99.

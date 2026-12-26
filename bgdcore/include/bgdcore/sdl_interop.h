@@ -12,7 +12,7 @@
 #ifdef BGC_GFX_SDL_GPU
 #include <SDL_gpu.h>
 #endif
-#if defined(BGC_GFX_SDL_RENDERER) && !defined(PS3_PPU) && !defined(__ORBIS__)
+#if defined(BGC_GFX_SDL_RENDERER) && !defined(__lv2ppu__) && !defined(__ORBIS__)
 #if !defined(__ANDROID__) && !defined(__APPLE__)
 #include <GL/glew.h>
 #endif

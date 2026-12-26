@@ -37,6 +37,7 @@ Every constant is listed with the name to write in BGDScript and the one to writ
 | `OS_SWITCH` | `__SWITCH__` |
 | `OS_PS3` | `__PPU__` |
 | `OS_PS4` | `__ORBIS__` |
+| `OS_WEB` | `__EMSCRIPTEN__` |
 | `MIN_INT64` | `INT64_MIN` |
 | `MAX_INT64` | `INT64_MAX` |
 | `MIN_INT32` | `INT32_MIN` |
@@ -656,7 +657,7 @@ See [processes](02-processes.md), [graphics](02-graphics.md) and [collisions](02
 | Variable | Module | Fields or use |
 |---|---|---|
 | `argc` `argv[]` | — | Arguments of the program |
-| `os_id` | — | Platform: compare with `OS_WIN32`, `OS_LINUX`, `OS_MACOS`, `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4`, `OS_BEOS`, `OS_GP32`, `OS_DC`, `OS_BSD`, `OS_GP2X`, `OS_GP2X_WIZ`, `OS_CAANOO`, `OS_DINGUX_A320`, `OS_WII`, `OS_IOS` |
+| `os_id` | — | Platform: compare with `OS_WIN32`, `OS_LINUX`, `OS_MACOS`, `OS_ANDROID`, `OS_SWITCH`, `OS_PS3`, `OS_PS4`, `OS_WEB`, `OS_BEOS`, `OS_GP32`, `OS_DC`, `OS_BSD`, `OS_GP2X`, `OS_GP2X_WIZ`, `OS_CAANOO`, `OS_DINGUX_A320`, `OS_WII`, `OS_IOS` |
 | `screen` | gfx | `fullscreen` `scale_resolution` `scale_resolution_aspectratio` |
 | `frame_info` | gfx | `fps` `speed_gauge` `frame_time` `frames_count` |
 | `fade_info` | gfx | `fading` |

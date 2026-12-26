@@ -33,6 +33,10 @@
 #include <time.h>
 
 #include <SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+extern double bgc__web_frame_due;
+#endif
 
 /* --------------------------------------------------------------------------- */
 
@@ -159,12 +163,16 @@ void bgc_gfx_wait_frame() {
                     if ( ta > te ) while ( bgdrtm_ptimer_get_ticks_us() > te );
                     while ( bgdrtm_ptimer_get_ticks_us() < te );
                 }
+#elif defined(__EMSCRIPTEN__)
+                bgc__web_frame_due = emscripten_get_now() + delay;   /* the page cannot sleep: the next frame waits */
 #else
                 SDL_Delay( delay );
 #endif
                 /* Reajust after delay */
 #if defined(TARGET_GP2X_WIZ) || defined(TARGET_CAANOO)
                 frame_ticks = bgdrtm_ptimer_get_ticks_us() / 1000L;
+#elif defined(__EMSCRIPTEN__)
+                frame_ticks += delay;
 #else
                 frame_ticks = SDL_GetTicks();
 #endif

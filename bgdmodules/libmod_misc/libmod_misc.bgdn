@@ -200,7 +200,7 @@ static inline int64_t bgdn_exec( int64_t mode, const char * filename, int64_t ar
     for ( int64_t n = 0; n < argc; n++ ) argv[n + 1] = ( char * ) bgdn_sg( ( const void * )( intptr_t ) args[n] );
 #ifdef _WIN32
     status = spawnvp( ( int ) mode, filename, ( char * const * ) argv );
-#elif defined( __SWITCH__ ) || defined( PS3_PPU )
+#elif defined( __SWITCH__ ) || defined( __lv2ppu__ )
     status = -1;
 #else
     pid_t child = fork();

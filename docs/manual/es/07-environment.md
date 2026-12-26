@@ -35,7 +35,7 @@ Las leen `bgd3c -t <plataforma>` y los *scripts* de un proyecto en C.
 | `ARCH` | `i686` para un paquete de Windows de 32 bits |
 | `BGDN_OUT` | Carpeta donde queda el paquete |
 | `APPIMAGETOOL`, `APPIMAGE_RUNTIME` | Dónde están las herramientas de AppImage |
-| `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3`, `BGDCORE_ROOT_PS4`, `BGDCORE_ROOT_MACOS` | Otra `libbgd3core` para esa plataforma |
+| `BGDCORE_ROOT_WINDOWS`, `BGDCORE_ROOT_ANDROID`, `BGDCORE_ROOT_SWITCH`, `BGDCORE_ROOT_PS3`, `BGDCORE_ROOT_PS4`, `BGDCORE_ROOT_MACOS`, `BGDCORE_ROOT_WEB` | Otra `libbgd3core` para esa plataforma |
 
 ## *Toolchains*
 

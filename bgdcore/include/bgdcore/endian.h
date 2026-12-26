@@ -22,7 +22,7 @@
 #  define BGC_BYTEORDER BGC_LIL_ENDIAN
 #elif defined(__hppa__) || defined(__m68k__) || defined(mc68000) || defined(_M_M68K) || \
       (defined(__MIPS__) && defined(__MISPEB__)) || defined(__ppc__) || defined(__POWERPC__) || \
-      defined(_M_PPC) || defined(__sparc__) || defined(PS3_PPU)
+      defined(_M_PPC) || defined(__sparc__) || defined(__lv2ppu__)
 #  define BGC_BYTEORDER BGC_BIG_ENDIAN
 #else
 #  define BGC_BYTEORDER BGC_LIL_ENDIAN

@@ -562,13 +562,13 @@ static int write_resources( const char * dir, const char * data ) {
 /* Writing the project                                                       */
 /* ----------------------------------------------------------------------- */
 
-static const char * plat_names[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage", NULL };
+static const char * plat_names[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage", "web", NULL };
 
 int c_project_write( const char * dir, const char * base, const char * platform, const char * bgdcore, const char * data ) {
     if ( !platform || !*platform ) platform = "linux";
     int all = !strcmp( platform, "all" ), okp = all;
     for ( int i = 0; plat_names[i]; i++ ) if ( !strcmp( platform, plat_names[i] ) ) okp = 1;
-    if ( !okp ) { fprintf( stderr, "bgd3c: --platform: '%s' unknown (linux, appimage, windows, macos, android, switch, ps3, ps4, all)\n", platform ); return 0; }
+    if ( !okp ) { fprintf( stderr, "bgd3c: --platform: '%s' unknown (linux, appimage, windows, macos, android, switch, ps3, ps4, web, all)\n", platform ); return 0; }
 
     char pname[256]; { size_t o = 0; for ( const char * p = base; *p && o + 1 < sizeof pname; p++ ) pname[o++] = ( isalnum( (unsigned char) *p ) || *p == '_' || *p == '-' || *p == '.' || *p == '+' ) ? *p : '_'; pname[o] = 0; if ( !o ) strcpy( pname, "game" ); }
     char cfile[512]; snprintf( cfile, sizeof cfile, "%s.c", base );
@@ -626,6 +626,11 @@ int c_project_write( const char * dir, const char * base, const char * platform,
         ok &= emit_template( dir, "macos-deps.sh.in", "macos-deps.sh", vars, 0 );
     }
     if ( all || !strcmp( platform, "android" ) ) { ok &= emit_template( dir, "android-README.txt.in", "android/README.txt", vars, 0 ); ok &= emit_template( dir, "build-android.sh.in", "build-android.sh", vars, 1 ); }
+    if ( all || !strcmp( platform, "web" ) ) {
+        ok &= emit_template( dir, "web-shell.html.in", "web/shell.html", vars, 0 );
+        ok &= emit_template( dir, "web-save.js.in", "web/save.js", vars, 0 );
+        ok &= emit_template( dir, "build-web.sh.in", "build-web.sh", vars, 1 );
+    }
     if ( all || !strcmp( platform, "switch" ) )  ok &= emit_template( dir, "build-switch.sh.in", "build-switch.sh", vars, 1 );
     if ( all || !strcmp( platform, "ps4" ) )     ok &= emit_template( dir, "build-ps4.sh.in", "build-ps4.sh", vars, 1 );
     if ( all || !strcmp( platform, "ps3" ) )     ok &= emit_template( dir, "build-ps3.sh.in", "build-ps3.sh", vars, 1 );
