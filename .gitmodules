@@ -5,6 +5,6 @@
 	path = vendor/theoraplay
 	url = https://github.com/SplinterGU/theoraplay
 [submodule "bgdmodules/libmod_3d/src"]
-	path = bgdmodules/libmod_3d/src
+	path = bgdmodules/libmod_3d/engine
 	url = https://github.com/SplinterGU/libmod_3d.git
 	branch = bgd3
