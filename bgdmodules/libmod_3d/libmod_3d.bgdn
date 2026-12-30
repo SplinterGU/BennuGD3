@@ -74,6 +74,84 @@ int64_t g3dn_animator_update( int64_t p0, float p1 );
 @helper g3dn_animator_weight
 int64_t g3dn_animator_weight( int64_t p0, int64_t p1, float p2, float p3 );
 @end
+@helper g3dn_bsp_arrive
+int64_t g3dn_bsp_arrive( int64_t p0 );
+@end
+@helper g3dn_bsp_entity_count
+int64_t g3dn_bsp_entity_count( void );
+@end
+@helper g3dn_bsp_entity_find
+int64_t g3dn_bsp_entity_find( const char * p0, int64_t p1 );
+@end
+@helper bgdn_w_g3d_bsp_entity_value_bgd
+int64_t bgdn_w_g3d_bsp_entity_value_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_bsp_entity_x
+float g3dn_bsp_entity_x( int64_t p0 );
+@end
+@helper g3dn_bsp_entity_y
+float g3dn_bsp_entity_y( int64_t p0 );
+@end
+@helper g3dn_bsp_entity_yaw
+float g3dn_bsp_entity_yaw( int64_t p0 );
+@end
+@helper g3dn_bsp_entity_z
+float g3dn_bsp_entity_z( int64_t p0 );
+@end
+@helper g3dn_bsp_feet
+float g3dn_bsp_feet( void );
+@end
+@helper g3dn_bsp_fire
+int64_t g3dn_bsp_fire( const char * p0 );
+@end
+@helper g3dn_bsp_lightmaps
+int64_t g3dn_bsp_lightmaps( float p0 );
+@end
+@helper g3dn_bsp_lights
+int64_t g3dn_bsp_lights( float p0 );
+@end
+@helper g3dn_bsp_liquid_at
+int64_t g3dn_bsp_liquid_at( float p0, float p1, float p2 );
+@end
+@helper g3dn_bsp_liquid_surface
+float g3dn_bsp_liquid_surface( float p0, float p1, float p2 );
+@end
+@helper g3dn_bsp_liquids
+int64_t g3dn_bsp_liquids( void );
+@end
+@helper g3dn_bsp_map_count
+int64_t g3dn_bsp_map_count( const char * p0 );
+@end
+@helper bgdn_w_g3d_bsp_map_name_bgd
+int64_t bgdn_w_g3d_bsp_map_name_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_bsp_movers
+int64_t g3dn_bsp_movers( int64_t p0 );
+@end
+@helper g3dn_bsp_movers_clear
+int64_t g3dn_bsp_movers_clear( void );
+@end
+@helper bgdn_w_g3d_bsp_next_map_bgd
+int64_t bgdn_w_g3d_bsp_next_map_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_bsp_ride_turn
+float g3dn_bsp_ride_turn( int64_t p0 );
+@end
+@helper g3dn_bsp_sky_texture
+int64_t g3dn_bsp_sky_texture( void );
+@end
+@helper g3dn_bsp_unload
+int64_t g3dn_bsp_unload( void );
+@end
+@helper g3dn_build_convert
+int64_t g3dn_build_convert( const char * p0, const char * p1, const char * p2 );
+@end
+@helper g3dn_build_map_count
+int64_t g3dn_build_map_count( const char * p0 );
+@end
+@helper bgdn_w_g3d_build_map_name_bgd
+int64_t bgdn_w_g3d_build_map_name_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper g3dn_camera_create
 int64_t g3dn_camera_create( void );
 @end
@@ -470,8 +548,20 @@ int64_t g3dn_light_set_range( int64_t p0, float p1 );
 @helper g3dn_light_set_shadow_quality
 int64_t g3dn_light_set_shadow_quality( int64_t p0, int64_t p1 );
 @end
+@helper g3dn_load_bsp
+int64_t g3dn_load_bsp( const char * p0, const char * p1 );
+@end
+@helper g3dn_load_build
+int64_t g3dn_load_build( const char * p0, const char * p1 );
+@end
+@helper g3dn_load_map
+int64_t g3dn_load_map( const char * p0, const char * p1 );
+@end
 @helper g3dn_load_tr
 int64_t g3dn_load_tr( const char * p0 );
+@end
+@helper g3dn_load_wad
+int64_t g3dn_load_wad( const char * p0, const char * p1, const char * p2 );
 @end
 @helper g3dn_load_wld
 int64_t g3dn_load_wld( const char * p0, int64_t p1, float p2 );
@@ -496,6 +586,12 @@ int64_t g3dn_lvl_planes( int64_t p0 );
 @end
 @helper g3dn_lvl_w
 int64_t g3dn_lvl_w( int64_t p0, int64_t p1 );
+@end
+@helper g3dn_map_keys
+int64_t g3dn_map_keys( int64_t p0 );
+@end
+@helper g3dn_map_locked
+int64_t g3dn_map_locked( void );
 @end
 @helper g3dn_material_create
 int64_t g3dn_material_create( void );
@@ -1574,6 +1670,15 @@ float g3dn_voxterrain_walkz( void );
 @helper g3dn_voxterrain_worldsize
 float g3dn_voxterrain_worldsize( void );
 @end
+@helper g3dn_wad_convert
+int64_t g3dn_wad_convert( const char * p0, const char * p1, const char * p2, const char * p3 );
+@end
+@helper g3dn_wad_map_count
+int64_t g3dn_wad_map_count( const char * p0, const char * p1 );
+@end
+@helper bgdn_w_g3d_wad_map_name_bgd
+int64_t bgdn_w_g3d_wad_map_name_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper g3dn_water_add_ripple_source
 int64_t g3dn_water_add_ripple_source( float p0, float p1, float p2 );
 @end
@@ -1585,6 +1690,9 @@ int64_t g3dn_water_create( float p0, float p1, int64_t p2 );
 @end
 @helper g3dn_water_destroy
 int64_t g3dn_water_destroy( void );
+@end
+@helper g3dn_water_hull
+int64_t g3dn_water_hull( int64_t p0, float p1, float p2, float p3, float p4, float p5 );
 @end
 @helper g3dn_water_level_at
 float g3dn_water_level_at( float p0, float p1 );
@@ -1724,8 +1832,23 @@ int64_t g3dn_weather_wetness( float p0, float p1, float p2 );
 @helper g3dn_weather_wind
 int64_t g3dn_weather_wind( float p0, float p1 );
 @end
+@helper g3dn_wld_arrive
+int64_t g3dn_wld_arrive( int64_t p0 );
+@end
+@helper g3dn_wld_ceil_at
+float g3dn_wld_ceil_at( float p0, float p1, float p2 );
+@end
 @helper g3dn_wld_ceil
 float g3dn_wld_ceil( float p0, float p1 );
+@end
+@helper g3dn_wld_check
+int64_t g3dn_wld_check( const char * p0, float p1 );
+@end
+@helper g3dn_wld_convert
+int64_t g3dn_wld_convert( const char * p0, const char * p1, float p2 );
+@end
+@helper bgdn_w_g3d_wld_dir_bgd
+int64_t bgdn_w_g3d_wld_dir_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper g3dn_wld_flag_x
 float g3dn_wld_flag_x( int64_t p0 );
@@ -1736,8 +1859,35 @@ float g3dn_wld_flag_y( int64_t p0 );
 @helper g3dn_wld_flag_z
 float g3dn_wld_flag_z( int64_t p0 );
 @end
+@helper g3dn_wld_floor_at
+float g3dn_wld_floor_at( float p0, float p1, float p2 );
+@end
 @helper g3dn_wld_floor
 float g3dn_wld_floor( float p0, float p1 );
+@end
+@helper g3dn_wld_leaving
+int64_t g3dn_wld_leaving( void );
+@end
+@helper g3dn_wld_lift_at
+int64_t g3dn_wld_lift_at( float p0, float p1, float p2 );
+@end
+@helper g3dn_wld_lift_call
+int64_t g3dn_wld_lift_call( int64_t p0, int64_t p1 );
+@end
+@helper g3dn_wld_lift_calls
+int64_t g3dn_wld_lift_calls( int64_t p0 );
+@end
+@helper g3dn_wld_lift_dir
+int64_t g3dn_wld_lift_dir( int64_t p0 );
+@end
+@helper g3dn_wld_lift_floor
+int64_t g3dn_wld_lift_floor( int64_t p0 );
+@end
+@helper g3dn_wld_lift_stop
+int64_t g3dn_wld_lift_stop( int64_t p0 );
+@end
+@helper g3dn_wld_lift_stops
+int64_t g3dn_wld_lift_stops( int64_t p0 );
 @end
 @helper g3dn_wld_light_count
 int64_t g3dn_wld_light_count( void );
@@ -1745,8 +1895,92 @@ int64_t g3dn_wld_light_count( void );
 @helper g3dn_wld_lights
 int64_t g3dn_wld_lights( float p0, float p1, float p2, float p3 );
 @end
+@helper g3dn_wld_liquid_at
+int64_t g3dn_wld_liquid_at( float p0, float p1, float p2 );
+@end
+@helper g3dn_wld_liquid_surface
+float g3dn_wld_liquid_surface( float p0, float p1, float p2 );
+@end
+@helper g3dn_wld_mover_start
+int64_t g3dn_wld_mover_start( int64_t p0 );
+@end
+@helper bgdn_w_g3d_wld_next_map_bgd
+int64_t bgdn_w_g3d_wld_next_map_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_wld_object_action
+int64_t g3dn_wld_object_action( int64_t p0 );
+@end
+@helper g3dn_wld_object_count
+int64_t g3dn_wld_object_count( void );
+@end
+@helper g3dn_wld_object_find
+int64_t g3dn_wld_object_find( const char * p0 );
+@end
+@helper g3dn_wld_object_handle
+int64_t g3dn_wld_object_handle( int64_t p0 );
+@end
+@helper g3dn_wld_object_kind
+int64_t g3dn_wld_object_kind( int64_t p0 );
+@end
+@helper bgdn_w_g3d_wld_object_name_bgd
+int64_t bgdn_w_g3d_wld_object_name_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_wld_object_path_bgd
+int64_t bgdn_w_g3d_wld_object_path_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_wld_object_tag
+int64_t g3dn_wld_object_tag( int64_t p0 );
+@end
+@helper bgdn_w_g3d_wld_object_text_bgd
+int64_t bgdn_w_g3d_wld_object_text_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper g3dn_wld_object_x
+float g3dn_wld_object_x( int64_t p0 );
+@end
+@helper g3dn_wld_object_y
+float g3dn_wld_object_y( int64_t p0 );
+@end
+@helper g3dn_wld_object_z
+float g3dn_wld_object_z( int64_t p0 );
+@end
+@helper g3dn_wld_objects
+int64_t g3dn_wld_objects( int64_t p0 );
+@end
+@helper g3dn_wld_objects_clear
+int64_t g3dn_wld_objects_clear( void );
+@end
 @helper g3dn_wld_sky_texture
 int64_t g3dn_wld_sky_texture( int64_t p0 );
+@end
+@helper g3dn_wld_sound_active
+int64_t g3dn_wld_sound_active( int64_t p0 );
+@end
+@helper g3dn_wld_sound_gain
+float g3dn_wld_sound_gain( int64_t p0 );
+@end
+@helper g3dn_wld_sound_next
+int64_t g3dn_wld_sound_next( void );
+@end
+@helper g3dn_wld_sound_pan
+float g3dn_wld_sound_pan( int64_t p0 );
+@end
+@helper g3dn_wld_sound_play
+int64_t g3dn_wld_sound_play( int64_t p0 );
+@end
+@helper g3dn_wld_tag_at
+int64_t g3dn_wld_tag_at( float p0, float p1, float p2 );
+@end
+@helper g3dn_wld_unload
+int64_t g3dn_wld_unload( int64_t p0 );
+@end
+@helper g3dn_wld_usable
+int64_t g3dn_wld_usable( float p0, float p1, float p2, float p3 );
+@end
+@helper g3dn_wld_use
+int64_t g3dn_wld_use( float p0, float p1, float p2, float p3 );
+@end
+@helper g3dn_wld_zone_at
+int64_t g3dn_wld_zone_at( float p0, float p1, float p2 );
 @end
 @helper g3dn_world_rebase
 int64_t g3dn_world_rebase( float p0, float p1, float p2 );
@@ -1858,14 +2092,91 @@ G3D_GLTF_SET_CHUNKING              F            : g3dn_gltf_set_chunking( $0 )
 G3D_LOAD_GLTF_FRACTURED            S            : g3dn_model_load_gltf_fractured( $s0 )
 G3D_LOAD_OBJ                       S            : g3dn_model_load_obj( $s0 )
 G3D_LOAD_WLD                       SIF          : g3dn_load_wld( $s0, $1, $2 )
+G3D_WLD_CONVERT                    SSF          : g3dn_wld_convert( $s0, $s1, $2 )
+G3D_LOAD_WAD                       SSS          : g3dn_load_wad( $s0, $s1, $s2 )
+G3D_WAD_MAP_COUNT                  SS           : g3dn_wad_map_count( $s0, $s1 )
+G3D_WAD_MAP_NAME                   SSI          : @wrap g3d_wad_map_name_bgd
+G3D_WAD_CONVERT                    SSSS         : g3dn_wad_convert( $s0, $s1, $s2, $s3 )
+G3D_LOAD_BUILD                     SS           : g3dn_load_build( $s0, $s1 )
+G3D_BUILD_MAP_COUNT                S            : g3dn_build_map_count( $s0 )
+G3D_BUILD_MAP_NAME                 SI           : @wrap g3d_build_map_name_bgd
+G3D_BUILD_CONVERT                  SSS          : g3dn_build_convert( $s0, $s1, $s2 )
+G3D_LOAD_BSP                       SS           : g3dn_load_bsp( $s0, $s1 )
+G3D_BSP_LIQUIDS                    -            : g3dn_bsp_liquids(  )
+G3D_BSP_SKY_TEXTURE                -            : g3dn_bsp_sky_texture(  )
+G3D_BSP_MAP_COUNT                  S            : g3dn_bsp_map_count( $s0 )
+G3D_BSP_MAP_NAME                   SI           : @wrap g3d_bsp_map_name_bgd
+G3D_BSP_ENTITY_COUNT               -            : g3dn_bsp_entity_count(  )
+G3D_BSP_ENTITY_FIND                SI           : g3dn_bsp_entity_find( $s0, $1 )
+G3D_BSP_ENTITY_VALUE               IS           : @wrap g3d_bsp_entity_value_bgd
+G3D_BSP_ENTITY_X                   I            : g3dn_bsp_entity_x( $0 )
+G3D_BSP_ENTITY_Y                   I            : g3dn_bsp_entity_y( $0 )
+G3D_BSP_ENTITY_Z                   I            : g3dn_bsp_entity_z( $0 )
+G3D_BSP_ENTITY_YAW                 I            : g3dn_bsp_entity_yaw( $0 )
+G3D_BSP_LIGHTS                     F            : g3dn_bsp_lights( $0 )
+G3D_BSP_MOVERS                     I            : g3dn_bsp_movers( $0 )
+G3D_BSP_MOVERS_CLEAR               -            : g3dn_bsp_movers_clear(  )
+G3D_BSP_FIRE                       S            : g3dn_bsp_fire( $s0 )
+G3D_LOAD_MAP                       SS           : g3dn_load_map( $s0, $s1 )
+G3D_BSP_FEET                       -            : g3dn_bsp_feet(  )
+G3D_BSP_UNLOAD                     -            : g3dn_bsp_unload(  )
+G3D_BSP_LIQUID_AT                  FFF          : g3dn_bsp_liquid_at( $0, $1, $2 )
+G3D_BSP_LIQUID_SURFACE             FFF          : g3dn_bsp_liquid_surface( $0, $1, $2 )
+G3D_BSP_NEXT_MAP                   -            : @wrap g3d_bsp_next_map_bgd
+G3D_BSP_ARRIVE                     I            : g3dn_bsp_arrive( $0 )
+G3D_BSP_RIDE_TURN                  I            : g3dn_bsp_ride_turn( $0 )
+G3D_BSP_LIGHTMAPS                  F            : g3dn_bsp_lightmaps( $0 )
 G3D_WLD_FLAG_X                     I            : g3dn_wld_flag_x( $0 )
 G3D_WLD_FLAG_Y                     I            : g3dn_wld_flag_y( $0 )
 G3D_WLD_FLAG_Z                     I            : g3dn_wld_flag_z( $0 )
 G3D_WLD_FLOOR                      FF           : g3dn_wld_floor( $0, $1 )
 G3D_WLD_CEIL                       FF           : g3dn_wld_ceil( $0, $1 )
+G3D_WLD_FLOOR_AT                   FFF          : g3dn_wld_floor_at( $0, $1, $2 )
+G3D_WLD_CEIL_AT                    FFF          : g3dn_wld_ceil_at( $0, $1, $2 )
+G3D_WLD_TAG_AT                     FFF          : g3dn_wld_tag_at( $0, $1, $2 )
+G3D_WLD_USE                        FFFF         : g3dn_wld_use( $0, $1, $2, $3 )
+G3D_WLD_MOVER_START                I            : g3dn_wld_mover_start( $0 )
+G3D_WLD_LIFT_CALL                  II           : g3dn_wld_lift_call( $0, $1 )
+G3D_WLD_LIFT_STOP                  I            : g3dn_wld_lift_stop( $0 )
+G3D_WLD_LIFT_STOPS                 I            : g3dn_wld_lift_stops( $0 )
+G3D_WLD_LIFT_FLOOR                 I            : g3dn_wld_lift_floor( $0 )
+G3D_WLD_LIFT_DIR                   I            : g3dn_wld_lift_dir( $0 )
+G3D_WLD_LIFT_CALLS                 I            : g3dn_wld_lift_calls( $0 )
+G3D_WLD_LIFT_AT                    FFF          : g3dn_wld_lift_at( $0, $1, $2 )
+G3D_WLD_USABLE                     FFFF         : g3dn_wld_usable( $0, $1, $2, $3 )
+G3D_WLD_CHECK                      SF           : g3dn_wld_check( $s0, $1 )
 G3D_WLD_SKY_TEXTURE                I            : g3dn_wld_sky_texture( $0 )
 G3D_WLD_LIGHTS                     FFFF         : g3dn_wld_lights( $0, $1, $2, $3 )
 G3D_WLD_LIGHT_COUNT                -            : g3dn_wld_light_count(  )
+G3D_WLD_OBJECTS                    I            : g3dn_wld_objects( $0 )
+G3D_WLD_OBJECTS_CLEAR              -            : g3dn_wld_objects_clear(  )
+G3D_WLD_OBJECT_COUNT               -            : g3dn_wld_object_count(  )
+G3D_WLD_OBJECT_FIND                S            : g3dn_wld_object_find( $s0 )
+G3D_WLD_OBJECT_KIND                I            : g3dn_wld_object_kind( $0 )
+G3D_WLD_OBJECT_TAG                 I            : g3dn_wld_object_tag( $0 )
+G3D_WLD_OBJECT_HANDLE              I            : g3dn_wld_object_handle( $0 )
+G3D_WLD_OBJECT_NAME                I            : @wrap g3d_wld_object_name_bgd
+G3D_WLD_OBJECT_TEXT                I            : @wrap g3d_wld_object_text_bgd
+G3D_WLD_OBJECT_ACTION              I            : g3dn_wld_object_action( $0 )
+G3D_WLD_OBJECT_PATH                I            : @wrap g3d_wld_object_path_bgd
+G3D_WLD_LIQUID_AT                  FFF          : g3dn_wld_liquid_at( $0, $1, $2 )
+G3D_WLD_NEXT_MAP                   -            : @wrap g3d_wld_next_map_bgd
+G3D_WLD_LEAVING                    -            : g3dn_wld_leaving(  )
+G3D_WLD_DIR                        -            : @wrap g3d_wld_dir_bgd
+G3D_MAP_KEYS                       I            : g3dn_map_keys( $0 )
+G3D_MAP_LOCKED                     -            : g3dn_map_locked(  )
+G3D_WLD_ARRIVE                     I            : g3dn_wld_arrive( $0 )
+G3D_WLD_UNLOAD                     I            : g3dn_wld_unload( $0 )
+G3D_WLD_LIQUID_SURFACE             FFF          : g3dn_wld_liquid_surface( $0, $1, $2 )
+G3D_WLD_SOUND_GAIN                 I            : g3dn_wld_sound_gain( $0 )
+G3D_WLD_SOUND_PAN                  I            : g3dn_wld_sound_pan( $0 )
+G3D_WLD_SOUND_ACTIVE               I            : g3dn_wld_sound_active( $0 )
+G3D_WLD_SOUND_NEXT                 -            : g3dn_wld_sound_next(  )
+G3D_WLD_SOUND_PLAY                 I            : g3dn_wld_sound_play( $0 )
+G3D_WLD_OBJECT_X                   I            : g3dn_wld_object_x( $0 )
+G3D_WLD_OBJECT_Y                   I            : g3dn_wld_object_y( $0 )
+G3D_WLD_OBJECT_Z                   I            : g3dn_wld_object_z( $0 )
+G3D_WLD_ZONE_AT                    FFF          : g3dn_wld_zone_at( $0, $1, $2 )
 G3D_LOAD_FBX                       S            : g3dn_model_load_fbx( $s0 )
 G3D_MODEL_MESH                     I            : g3dn_model_mesh( $0 )
 G3D_MODEL_TEXTURE                  I            : g3dn_model_texture( $0 )
@@ -2188,6 +2499,7 @@ G3D_FLUID_KIND                     I            : g3dn_fluid_kind( $0 )
 G3D_FLUID_ADD_FILE                 SF           : g3dn_fluid_add_file( $s0, $1 )
 G3D_WATER_LEVEL_AT                 FF           : g3dn_water_level_at( $0, $1 )
 G3D_WATER_SURF_HEIGHT              FF           : g3dn_water_surf_height( $0, $1 )
+G3D_WATER_HULL                     IFFFFF       : g3dn_water_hull( $0, $1, $2, $3, $4, $5 )
 G3D_WATER_WAKE_ENABLE              FI           : g3dn_water_wake_enable( $0, $1 )
 G3D_WATER_WAKE_CENTER              FF           : g3dn_water_wake_center( $0, $1 )
 G3D_WATER_WAKE_PUSH                FFFFFFF      : g3dn_water_wake_push( $0, $1, $2, $3, $4, $5, $6 )

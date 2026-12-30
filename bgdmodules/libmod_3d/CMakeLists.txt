@@ -161,14 +161,14 @@ if(G3D_TESTS)
     g3d_target(g3d_engine)
     target_compile_definitions(g3d_engine PRIVATE G3D_NATIVE)
     set(G3D_TESTS_CPU
-        test_ids test_math test_erosion test_water_field test_water_manual test_water_no_flood
+        test_ids test_wld_format test_wld_layers test_wld_edit test_wad test_build test_bsp test_math test_erosion test_water_field test_water_manual test_water_no_flood
         test_water_obstacle test_water_placed_persists)
     set(G3D_TESTS_GPU
         test_scatter test_water_beach test_water_caustics test_water_falls_mesh
         test_water_falls_scale test_water_fft test_water_foam_excess
         test_water_foam_persist test_water_gl test_water_legacy_off test_water_no_wall
         test_water_plain_foam test_water_shore_visible test_water_splash test_water_underwater
-        test_water_wave_dir test_water_falls_rock test_water_falls_spray)
+        test_water_wave_dir test_water_falls_rock test_water_falls_spray test_rhi_texture test_flat_uv)
     add_custom_target(g3d_tests)
     foreach(t ${G3D_TESTS_CPU} ${G3D_TESTS_GPU})
         add_executable(${t} EXCLUDE_FROM_ALL ${G3D_SRC}/tests/${t}.c ${G3D_SRC}/tests/g3d_test_support.c)
