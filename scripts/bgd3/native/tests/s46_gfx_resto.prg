@@ -54,6 +54,7 @@ begin
     say("write_move " + write_move(t, 30, 30) + " " + write_move(u, 40, 40, 2));
     i = write_var(0, 1, 1, 0, v);           say("write_var " + (i != 0));
     i = write_var(0, 1, 9, 2, 0, v);        say("write_var z " + (i != 0));
+    say("write_value " + (write_value(0, 1, 17, 0, TEXT_INT, &v) != 0) + " " + (write_value(0, 1, 25, 2, 0, TEXT_INT, &v) != 0));
     frame;
 
     say("scroll " + scroll_start(0, 0, g, 0, 0, 0));

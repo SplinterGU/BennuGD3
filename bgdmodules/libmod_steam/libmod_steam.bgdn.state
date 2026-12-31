@@ -1,4 +1,5 @@
 # fingerprints kept by gen_bgdn.py: function, signature, C code, translation
+@fini - bda76f5c6b32f4ee -
 STEAM_ACHIEVEMENT_CLEAR S be12d64f7a586347 f6fe482d90897cdd:hand
 STEAM_ACHIEVEMENT_GET S c1ca7ebe4b0f1fde 5f9852bbbabf2388:hand
 STEAM_ACHIEVEMENT_PROGRESS SII 5a1a5872c30c400f 48411a95431fd4a5:hand
