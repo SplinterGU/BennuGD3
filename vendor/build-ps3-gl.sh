@@ -8,16 +8,17 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 B=$(dirname "$HERE")
 W=${PS3GL_DIR:-$HERE/ps3-gl}
-# build.sh exports the PS3 compilers: the tools built here for the PC (Python, libxml2) must not inherit them
+# build.sh exports the PS3 compilers: whatever is built here for the PC must not inherit them
 unset AS CC CXX CPP AR LD STRIP OBJCOPY CFLAGS CXXFLAGS LDFLAGS
 : "${PS3DEV:=/usr/local/ps3dev}"
 export PS3DEV PSL1GHT="${PSL1GHT:-$PS3DEV}"
-export PATH="$W/bin:$W/py2/bin:$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH"
+export PATH="$W/bin:$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH"
 J=$(nproc)
 # RSXGL and the PS3 SDL2 come from our forks (branch bgd3), with our changes as commits. patches/rsxgl-ps3-bgd3.patch and
 # patches/sdl2*psl1ght*.patch keep the same changes over the original commits: keep them in step with the forks.
 RSXGL_URL=https://github.com/SplinterGU/RSXGL.git
-RSXGL_COMMIT=b8672df11684b8a07a95d067c5474e659115ab3b
+RSXGL_COMMIT=99b2fec23623c64c5f9219ffe764d9bc3dd14ec9
+RSXGL_PYTHON=b8672df11684b8a07a95d067c5474e659115ab3b      # same library, but building it needed Python 2
 RSXGL_BASE=835ecd3b39b0fc96bd09a31b5fe1e93c090bf5f3      # gzorin/RSXGL
 SDL2_URL=https://github.com/SplinterGU/SDL_PSL1GHT
 SDL2_COMMIT=43ea64ba5a343d4df311b1f26525944654eef25d     # over shagkur/SDL_PSL1GHT b81fbad4489918f5ed9c9c052238d7a25da9bab9
@@ -30,33 +31,14 @@ check() { echo "$2  $W/dl/$1" | sha256sum -c - > /dev/null || { echo "bad checks
 # RSXGL's build asks for makedepend and does not need it
 printf '#!/bin/sh\nexit 0\n' > "$W/bin/makedepend"; chmod +x "$W/bin/makedepend"
 
-# 1. Python 2.7 and the libxml2 bindings: the code generators of RSXGL's Mesa are Python 2
-if [ ! -f "$W/py2/lib/python2.7/site-packages/libxml2.py" ]; then
-    echo "== python 2 and libxml2"
-    fetch Python-2.7.18.tgz https://www.python.org/ftp/python/2.7.18/Python-2.7.18.tgz
-    check Python-2.7.18.tgz da3080e3b488f648a3d7a4560ddee895284c3380b11d6de75edb986526b9a814
-    fetch libxml2-2.9.14.tar.xz https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.14.tar.xz
-    check libxml2-2.9.14.tar.xz 60d74a257d1ccec0475e749cba2f21559e48139efba6ff28224357c7c798dfee
-    mkdir -p "$W/build-py"
-    tar -xf "$W/dl/Python-2.7.18.tgz" -C "$W/build-py"
-    tar -xf "$W/dl/libxml2-2.9.14.tar.xz" -C "$W/build-py"
-    cd "$W/build-py/Python-2.7.18"
-    run python-configure ./configure --prefix="$W/py2" CC="gcc -std=gnu17" CFLAGS="-fPIC"
-    run python-make make -j"$J"
-    run python-install make install
-    cd "$W/build-py/libxml2-2.9.14"
-    run xml-configure ./configure --prefix="$W/py2" --with-python="$W/py2/bin/python2" CC="gcc -std=gnu17" \
-        CFLAGS="-O2 -Wno-incompatible-pointer-types"
-    run xml-make make -j"$J"
-    run xml-install make install
-fi
-
 # the steps below are skipped when their result exists: an older RSXGL would be kept without notice
 rsxgl_current() {
     case $(git -C "$W/rsxgl" rev-parse HEAD 2>/dev/null) in
         $RSXGL_COMMIT) return 0 ;;
+        # older clones are good only if their library is already built: it is the same, but they cannot build it here
+        $RSXGL_PYTHON) [ -f "$W/install/ppu/lib/libGL.a" ] ;;
         # cloned before the fork existed: the original with the patch applied
-        $RSXGL_BASE) git -C "$W/rsxgl" apply --reverse --check "$HERE/patches/rsxgl-ps3-bgd3.patch" 2>/dev/null ;;
+        $RSXGL_BASE) [ -f "$W/install/ppu/lib/libGL.a" ] && git -C "$W/rsxgl" apply --reverse --check "$HERE/patches/rsxgl-ps3-bgd3.patch" 2>/dev/null ;;
         *) return 1 ;;
     esac
 }
@@ -68,7 +50,7 @@ if [ -d "$W/rsxgl" ] && ! rsxgl_current; then
     exit 1
 fi
 
-# 2. RSXGL (OpenGL 3.1 over the RSX)
+# 1. RSXGL (OpenGL 3.1 over the RSX)
 if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     echo "== RSXGL"
     if [ ! -d "$W/rsxgl" ]; then
@@ -79,7 +61,7 @@ if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     cd "$W/rsxgl"
     [ -f configure ] || run rsxgl-autogen env NOCONFIGURE=1 ./autogen.sh
     cd "$W/rsxgl-build"
-    [ -f Makefile ] || run rsxgl-configure ../rsxgl/configure PYTHON="$W/py2/bin/python2" CC="gcc -std=gnu17" \
+    [ -f Makefile ] || run rsxgl-configure ../rsxgl/configure CC="gcc -std=gnu17" \
         CXX="g++ -std=gnu++14" --prefix="$W/install" --with-ppu-prefix="$W/install/ppu"
     run rsxgl-make make
     run rsxgl-install make install
@@ -92,7 +74,7 @@ if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     cp src/library/libGL.a src/library/libEGL.a "$W/install/ppu/lib/"
 fi
 
-# 3. SDL2 for PS3
+# 2. SDL2 for PS3
 if [ ! -f "$W/sdl2/lib/libSDL2.a" ]; then
     echo "== SDL2"
     if [ ! -d "$W/sdl2-src" ]; then
@@ -109,7 +91,7 @@ if [ ! -f "$W/sdl2/lib/libSDL2.a" ]; then
     run sdl2-install make install
 fi
 
-# 4. SDL_gpu (only the OpenGL 3 renderer) and the lwmutex fix
+# 3. SDL_gpu (only the OpenGL 3 renderer) and the lwmutex fix
 echo "== SDL_gpu"
 G=$HERE/sdl-gpu
 O=$W/sdlgpu
@@ -125,7 +107,7 @@ run sdlgpu-ar ppu-ar rcs "$W/install/ppu/lib/libSDL2_gpu.a" "$O"/*.o
 run lockfix ppu-gcc -mcpu=cell -mhard-float -O2 -I"$PS3DEV/ppu/include" -c "$HERE/ps3/lockfix.c" -o "$O.lockfix.o"
 run lockfix-ar ppu-ar rcs "$W/install/ppu/lib/liblockfix.a" "$O.lockfix.o"
 
-# 5. What BGD3 and the native projects (bgdc -t ps3) link against, next to the PS3 build of BGD3
+# 4. What BGD3 and the native projects (bgdc -t ps3) link against, next to the PS3 build of BGD3
 echo "== staging"
 S=${PS3GL_STAGE:-$B/build/powerpc64-ps3-elf/ps3-gl}
 mkdir -p "$S/lib" "$S/include/SDL2"
