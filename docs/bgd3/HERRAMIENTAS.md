@@ -74,8 +74,8 @@ El lanzador `bgd3 build|run` llama a los dos.
   * `<módulo>.bgdn.state` guarda, por función, una huella del código C que usa y otra de su traducción. Se commitea junto al manifiesto.
   * Función nueva: se añade. C cambiado y traducción generada: se regenera. C cambiado y traducción a mano: no se toca y se avisa. La primera vez
     solo registra el estado actual, así que no detecta diferencias anteriores.
-  * También avisa de funciones que el módulo ya no exporta, de `@hook`/`@init`/`@fini` que faltan o cuyo C cambió, de los accesos de 64 bits sin
-    alinear y dice por qué una función queda `@pending`. Termina con estado 1 si hay algo que revisar; `--accept` lo da por revisado.
+  * También avisa de funciones que el módulo ya no exporta, de `@hook`/`@init`/`@fini` que faltan o cuyo C cambió, de los `FLOAT`/`DOUBLE` leídos o escritos
+    directamente por un puntero del programa (en PS3 detienen el hilo si no están alineados), y dice por qué una función queda `@pending`. Termina con estado 1 si hay algo que revisar; `--accept` lo da por revisado.
   * `--check` informa sin escribir. Necesita un árbol compilado (`--build`, `BGD_BUILD` o `build/linux-gnu`) y `gcc`.
 * Las firmas con cadenas, decimales o punteros se escriben a mano (ver `docs/manual/04-modules.md`).
 

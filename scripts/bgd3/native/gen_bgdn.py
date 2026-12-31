@@ -729,6 +729,14 @@ def closure_of(tpl, helpers):
 def translation(tpl, helpers):
     return tpl + '\n' + '\n'.join(sorted((helpers[n] for n in closure_of(tpl, helpers)), key=tokens))
 
+# a FLOAT or DOUBLE read or written straight through a program pointer: it may be unaligned, and the PS3 stops there
+# (integers are read at any address). Use bgc_ld_* / bgc_st_* of bgdcore/unaligned.h.
+FP_CAST = r'\(\s*(?:const\s+)?(?:float|double)\s*\*\s*\)\s*\(\s*intptr_t\s*\)'
+FP_ACCESS = re.compile(r'\*\s*' + FP_CAST + r'|\(\s*' + FP_CAST + r'\s*(?:\([^()]*\)|[\w$]+)\s*\)\s*\[')
+
+def float_accesses(*texts):
+    return sum(len(FP_ACCESS.findall(strip_c(t))) for t in texts)
+
 def module_blocks(moddir, mod):
     """C code behind @hook, @init and @fini: {key: (function names, their bodies, names they use)}"""
     text = '\n'.join(strip_c(rd(f)) for f in sorted(glob.glob(moddir + '/*.c')))
@@ -887,7 +895,7 @@ def main():
             record[k] = state[k]
             if state[k][0] != h: problems.append('%s: its C code changed, review the manifest, then: --accept %s' % (key, key))
 
-    unaligned = sum(unalign(t)[1] for t in (main_t, wrap_t))
+    floats = float_accesses(main_t, wrap_t)
     if not a.check:
         for p, t in zip(paths, (main_t, wrap_t)):
             if t and (not os.path.exists(p) or rd(p) != t): wr(p, t)
@@ -900,7 +908,7 @@ def main():
         print('  %s%s: %d' % (title, ' (not written)' if a.check and title in ('added', 'regenerated') else '', len(items)))
         if title != 'added' or len(items) <= 10:
             for i in items: print('    ' + i)
-    if unaligned: print('  warning: %d unaligned 64-bit accesses in the manifest (use bgdn_i64)' % unaligned)
+    if floats: print('  warning: %d direct FLOAT/DOUBLE accesses through program pointers (use bgc_ld_* / bgc_st_*)' % floats)
     if problems:
         print('  NEEDS REVIEW: %d' % len(problems))
         for p in problems: print('  * ' + p)
