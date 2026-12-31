@@ -1,0 +1,5 @@
+# fingerprints kept by gen_bgdn.py: function, signature, C code, translation
+@hooks - 82b6b8552451ef9b -
+EXAMPLE_ADD II b88599046969d9fe 0dcb2240ae3d92db:hand
+EXAMPLE_BUMP I c5ab8fb64477fa17 a5673f63ee702c69:hand
+EXAMPLE_FAIL I 3fb5dbbd014935f4 d441f5c86b8ee363:hand

@@ -1,0 +1,8 @@
+# fingerprints kept by gen_bgdn.py: function, signature, C code, translation
+IAP_CONSUME S 7f60632b03fe8381 9a7da5062bc7c84b:hand
+IAP_GET_LAST_PURCHASE_SKU - 4b448af19109eb0d 9207aa96f98dcb78:hand
+IAP_GET_LAST_PURCHASE_TOKEN - aecc1cd358e5dd9a 3bce3584ee14ece4:hand
+IAP_GET_PRICE S 139ffadeeab26257 64dbbfceb26462ea:hand
+IAP_INITIALIZE - aed25fe1439cf734 54bd2d01b2e68fbe:hand
+IAP_POLL_EVENT - 6429ec5e0153ffad a99a7d27df3f328a:hand
+IAP_PURCHASE S 178475ec9785ce4b a2f6b0d52463b84c:hand

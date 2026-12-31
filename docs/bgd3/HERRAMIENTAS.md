@@ -68,8 +68,15 @@ El lanzador `bgd3 build|run` llama a los dos.
 * **`ref_shot.sh <grupo/dir> <prg sin extensión> [segundos]`** - captura de referencia con bgd3i bajo xvfb en `tmp/native/ref/` (para comparar con la del C).
 
 ### Manifiestos `.bgdn` de los módulos
-* **`gen_bgdn.py <dir del módulo> [salida.bgdn]`** - genera el manifiesto desde las tablas `FUNC` del módulo: plantilla directa si el envoltorio es un único `return f(params[0], ...)`,
-  `@pending` el resto; conserva las líneas escritas a mano.
+* **`gen_bgdn.py <dir del módulo> [--build <dir>] [--check] [--accept NOMBRE,...|all]`** - mantiene al día el manifiesto de un módulo. Genera las
+  traducciones desde las tablas `FUNC` y el código C (llamada directa, copia del envoltorio, firma C real y accesos sin alinear) en `tmp/gen_bgdn/` y
+  pasa al manifiesto solo lo necesario; las líneas escritas a mano no se pierden.
+  * `<módulo>.bgdn.state` guarda, por función, una huella del código C que usa y otra de su traducción. Se commitea junto al manifiesto.
+  * Función nueva: se añade. C cambiado y traducción generada: se regenera. C cambiado y traducción a mano: no se toca y se avisa. La primera vez
+    solo registra el estado actual, así que no detecta diferencias anteriores.
+  * También avisa de funciones que el módulo ya no exporta, de `@hook`/`@init`/`@fini` que faltan o cuyo C cambió, de los accesos de 64 bits sin
+    alinear y dice por qué una función queda `@pending`. Termina con estado 1 si hay algo que revisar; `--accept` lo da por revisado.
+  * `--check` informa sin escribir. Necesita un árbol compilado (`--build`, `BGD_BUILD` o `build/linux-gnu`) y `gcc`.
 * Las firmas con cadenas, decimales o punteros se escriben a mano (ver `docs/manual/04-modules.md`).
 
 * **`modulo_usuario.sh`** y **`onerror_modulo.sh`** - prueban el módulo de `examples/24-user-module` y el error de un módulo con `ONERROR`.
