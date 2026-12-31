@@ -194,8 +194,14 @@ int64_t g3dn_cascade_set_color( int64_t p0, float p1, float p2, float p3 );
 @helper g3dn_cascade_set_launch
 int64_t g3dn_cascade_set_launch( int64_t p0, float p1 );
 @end
+@helper g3dn_cascade_set_obstacle
+int64_t g3dn_cascade_set_obstacle( int64_t p0, float p1, float p2, float p3, float p4 );
+@end
 @helper g3dn_cascade_set_style
 int64_t g3dn_cascade_set_style( int64_t p0, float p1, float p2, float p3 );
+@end
+@helper g3dn_cascade_set_volume
+int64_t g3dn_cascade_set_volume( int64_t p0, float p1 );
 @end
 @helper g3dn_char_clear_all
 int64_t g3dn_char_clear_all( void );
@@ -301,6 +307,12 @@ int64_t g3dn_collider_set_box( int64_t p0, float p1, float p2, float p3, float p
 @end
 @helper g3dn_culled
 int64_t g3dn_culled( void );
+@end
+@helper g3dn_debug_clear
+int64_t g3dn_debug_clear( void );
+@end
+@helper g3dn_debug_line
+int64_t g3dn_debug_line( float p0, float p1, float p2, float p3, float p4, float p5, int64_t p6, int64_t p7, int64_t p8 );
 @end
 @helper g3dn_decal_add
 int64_t g3dn_decal_add( float p0, float p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, float p11 );
@@ -2483,6 +2495,8 @@ G3D_NAV_AGENT_VZ                   I            : g3dn_nav_agent_vz( $0 )
 G3D_NAV_AGENT_STATE                I            : g3dn_nav_agent_state( $0 )
 G3D_NAV_UPDATE                     F            : g3dn_nav_update( $0 )
 G3D_NAV_DEBUG                      I            : g3dn_nav_debug( $0 )
+G3D_DEBUG_LINE                     FFFFFFIII    : g3dn_debug_line( $0, $1, $2, $3, $4, $5, $6, $7, $8 )
+G3D_DEBUG_CLEAR                    -            : g3dn_debug_clear(  )
 G3D_WEATHER_SET                    IF           : g3dn_weather_set( $0, $1 )
 G3D_WEATHER_PUDDLE                 FF           : g3dn_weather_puddle( $0, $1 )
 G3D_WEATHER_WETNESS                FFF          : g3dn_weather_wetness( $0, $1, $2 )
@@ -2652,6 +2666,8 @@ G3D_REPLAY_APPLY                   F            : g3dn_replay_apply( $0 )
 G3D_REPLAY_GET                     IF           : g3dn_replay_get( $0, $1 )
 G3D_REPLAY_GET_STEP                IF           : g3dn_replay_get_step( $0, $1 )
 G3D_CASCADE_SET_COLOR              IFFF         : g3dn_cascade_set_color( $0, $1, $2, $3 )
+G3D_CASCADE_SET_OBSTACLE           IFFFF        : g3dn_cascade_set_obstacle( $0, $1, $2, $3, $4 )
+G3D_CASCADE_SET_VOLUME             IF           : g3dn_cascade_set_volume( $0, $1 )
 G3D_CASCADE_REMOVE                 I            : g3dn_cascade_remove( $0 )
 G3D_CASCADE_CLEAR                  -            : g3dn_cascade_clear(  )
 G3D_FLOW_ADD_RIVER                 IFFFFFFFF    : g3dn_flow_add_river( $0, $1, $2, $3, $4, $5, $6, $7, $8 )
