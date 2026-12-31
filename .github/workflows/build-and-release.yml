@@ -73,7 +73,7 @@ jobs:
           path: packages/*.tar.gz
       - name: SDK part
         run: |
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" linux-gnu
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" linux-gnu
           tar -C sdk-part -czf sdk-part-linux.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -203,7 +203,7 @@ jobs:
         run: |
           # the MacPorts libraries the engine is linked with: games take them from the SDK, not from the user's osxcross
           for l in "$OSXCROSS"/target/macports/pkgs/opt/local/lib/*.dylib; do [ ! -e "$l" ] || cp -Ln "$l" "build/$TRIPLET/bin/"; done
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" "$TRIPLET"
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" "$TRIPLET"
           tar -C sdk-part -czf sdk-part-macos-${{ matrix.arch }}.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -262,7 +262,7 @@ jobs:
           path: packages/*.zip
       - name: SDK part
         run: |
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" ${{ matrix.triplet }}
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" ${{ matrix.triplet }}
           tar -C sdk-part -czf sdk-part-${{ matrix.target }}.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -315,7 +315,7 @@ jobs:
           path: packages/*.tar.gz
       - name: SDK part
         run: |
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
           tar -C sdk-part -czf sdk-part-android.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -345,7 +345,7 @@ jobs:
           path: packages/*.tar.gz
       - name: SDK part
         run: |
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" aarch64-none-elf
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" aarch64-none-elf
           tar -C sdk-part -czf sdk-part-switch.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -370,7 +370,7 @@ jobs:
           ./build.sh web
       - name: SDK part
         run: |
-          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" wasm32-emscripten
+          BGD3_SDK_PARTIAL=1 bash scripts/bgd3/sdk/make_sdk.sh "$PWD/sdk-part" wasm32-emscripten
           tar -C sdk-part -czf sdk-part-web.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -393,7 +393,7 @@ jobs:
         run: |
           mkdir bgd3-sdk packages
           for f in parts/*.tar.gz; do tar -C bgd3-sdk -xzf "$f"; done
-          python3 scripts/bgd3/sdk/make_sdk.py --finish bgd3-sdk
+          bash scripts/bgd3/sdk/make_sdk.sh --finish bgd3-sdk
           tar -czf packages/bgd3-sdk-linux-x86_64.tar.gz bgd3-sdk
       - name: Try it
         # from the package, with the sources out of the way: compile, run and package for two platforms

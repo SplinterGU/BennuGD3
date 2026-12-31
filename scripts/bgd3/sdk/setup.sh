@@ -61,7 +61,7 @@ SRC=$(realpath -m "$SRC")
 need git curl
 if [ ! -f "$SRC/build.sh" ]; then git clone --recurse-submodules "$REPO" "$SRC" || die "could not download the sources"
 else git -C "$SRC" submodule update --init --recursive || die "could not download the submodules"; fi
-[ -f "$SRC/scripts/bgd3/sdk/make_sdk.py" ] || die "these sources have no SDK support (scripts/bgd3/sdk/make_sdk.py)"
+[ -f "$SRC/scripts/bgd3/sdk/make_sdk.sh" ] || die "these sources have no SDK support (scripts/bgd3/sdk/make_sdk.sh)"
 if [ $PACKAGES = 1 ]; then
     "$SRC/scripts/bgd3/setup.sh" --install $(printf '%s\n' "${PLATFORMS[@]}" | grep -x 'linux\|windows\|android') ||
         echo "setup: some packages are missing; the platforms that need them will fail" >&2
@@ -232,7 +232,7 @@ for p in "${PLATFORMS[@]}"; do
     fi
 done
 
-( set -a; . "$ENVFILE"; set +a; python3 "$SRC/scripts/bgd3/sdk/make_sdk.py" "$SDK" "${TARGETS[@]}" ) || die "could not assemble the SDK"
+( set -a; . "$ENVFILE"; set +a; bash "$SRC/scripts/bgd3/sdk/make_sdk.sh" "$SDK" "${TARGETS[@]}" ) || die "could not assemble the SDK"
 { echo "# source this file: . $SDK/env.sh"
   sort -u "$ENVFILE" | sed 's/^/export /'
   echo "export PATH=\"$SDK/bin:\$PATH\""

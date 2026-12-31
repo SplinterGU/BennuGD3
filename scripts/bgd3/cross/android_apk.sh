@@ -48,16 +48,13 @@ printf 'package %s;\nimport org.libsdl.app.SDLActivity;\npublic class Activity_%
 javac -source 8 -target 8 -cp "$AJ" -d "$W/cls" $(find "$W/src" -name '*.java') 2>&1 | grep -v "^Note\|warning" || true
 $BT/d8 --min-api 21 --lib "$AJ" --output "$W/dex" $(find "$W/cls" -name '*.class')
 # manifiesto y recursos
-python3 -I - "$T/AndroidManifest.xml" "$W/AndroidManifest.xml" "$PKG" "$NAME" "$API" <<'P'
-import re,sys
-s=open(sys.argv[1],encoding='utf-8').read(); pkg=sys.argv[3]; name=sys.argv[4]
-s=s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android"','<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="%s"'%pkg)
-s=s.replace('<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>','')
-s=re.sub(r'<meta-data\s+android:name="com.google.android.gms.ads.APPLICATION_ID".*?/>','',s,flags=re.S)
-s=s.replace('android:name="SDLActivity"','android:name="%s.Activity_%s"'%(pkg,name)).replace('android:name="Activity_hello"','android:name="%s.Activity_%s"'%(pkg,name))
-s=s.replace('<application ','<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="%s"/>\n    <application '%sys.argv[5],1)
-open(sys.argv[2],'w',encoding='utf-8').write(s)
-P
+sed -z -e "s|<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"|& package=\"$PKG\"|g" \
+    -e 's|<uses-permission android:name="com.google.android.gms.permission.AD_ID"/>||g' \
+    -e 's|<meta-data[[:space:]]\+android:name="com.google.android.gms.ads.APPLICATION_ID"[^>]*/>||g' \
+    -e "s|android:name=\"SDLActivity\"|android:name=\"$PKG.Activity_$NAME\"|g" \
+    -e "s|android:name=\"Activity_hello\"|android:name=\"$PKG.Activity_$NAME\"|g" \
+    -e "s|<application |<uses-sdk android:minSdkVersion=\"21\" android:targetSdkVersion=\"$API\"/>\n    <application |" \
+    "$T/AndroidManifest.xml" > "$W/AndroidManifest.xml"
 rm -rf "$W/res"; mkdir -p "$W/res"; cp -r $T/res/. "$W/res/"
 LABEL=$(printf '%s' "${BGD_APP_NAME:-$NAME}" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e "s/['\"]/\\\\&/g")
 printf '<resources><string name="app_name">%s</string></resources>\n' "$LABEL" > "$W/res/values/strings.xml"
@@ -122,14 +119,8 @@ if [ -n "$BGD_STORE$BGD_KEYSTORE" ]; then
     exit 0
 fi
 cp "$W/dex/classes.dex" "$W/stage/"
-python3 -I - "$W" <<'P'
-import zipfile,os,shutil,sys
-w=sys.argv[1]; shutil.copy(w+'/base.apk',w+'/unsigned.apk'); z=zipfile.ZipFile(w+'/unsigned.apk','a',zipfile.ZIP_DEFLATED)
-for root,_,fs in os.walk(w+'/stage'):
-    for f in fs:
-        p=os.path.join(root,f); z.write(p,os.path.relpath(p,w+'/stage'))
-z.close()
-P
+cp "$W/base.apk" "$W/unsigned.apk"
+jar --update --no-manifest --file "$W/unsigned.apk" -C "$W/stage" .
 # la clave de depuracion de Android (la misma que usa Gradle): asi el juego se actualiza aunque se compile en otra carpeta
 DK=${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore
 [ -f "$DK" ] || { mkdir -p "$(dirname "$DK")"; keytool -genkeypair -keystore "$DK" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1; }
