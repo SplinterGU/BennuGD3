@@ -746,6 +746,7 @@ static inline int64_t bgdn_gfx_graphic_info( int64_t p0, int64_t p1, int64_t p2 
             return graph->surface->format->BitsPerPixel;
 #endif
 #ifdef USE_SDL2_GPU
+            bgc_gfx_texture_sync( graph );
             if ( !graph->tex ) return -1;
             return 32; // Only 32 bpp is supported
 #endif
