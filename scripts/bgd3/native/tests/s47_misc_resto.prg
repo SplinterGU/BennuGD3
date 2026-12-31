@@ -12,6 +12,7 @@ begin
     say("distance " + distance(0.0, 0.0, 3.0, 4.0) + " " + fget_dist(1.0, 1.0, 4.0, 5.0));
     say("near_angle " + near_angle(0, 90000, 1000) + " " + near_angle(0, 500, 1000) + " " + near_angle(0, 270000, 1000));
     say("wrap " + wrap(11, 0, 10) + " " + wrap(-1, 0, 10) + " " + wrap(5, 0, 10));
+    say("case " + toupper(97) + " " + tolower(65) + " " + toupper(49) + " latin1 " + toupper(241) + " " + tolower(209));
 
     s = "año ÑANDÚ, río";
     say("utf8 len " + utf8_len(s) + " asc " + utf8_asc("ñ") + " chr " + utf8_chr(241));
