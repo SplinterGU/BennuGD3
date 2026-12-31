@@ -1,3 +1,3 @@
-# libmod_ads.wrap.bgdn - envoltorios de libmod_ads copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+# libmod_ads.wrap.bgdn - envoltorios de libmod_ads copiados tal cual (maintained by hand)
 @include <bgdcore/native_compat.h>
 

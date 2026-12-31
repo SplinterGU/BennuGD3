@@ -67,12 +67,9 @@ El lanzador `bgd3 build|run` llama a los dos.
   `PKGDIR=<paquetes>` (por defecto `release/native`) y `SMOKEDIR=<salida>` (por defecto `tmp/native/smoke`).
 * **`ref_shot.sh <grupo/dir> <prg sin extensión> [segundos]`** - captura de referencia con bgd3i bajo xvfb en `tmp/native/ref/` (para comparar con la del C).
 
-### Mantenimiento de los manifiestos `.bgdn` de los módulos
+### Manifiestos `.bgdn` de los módulos
 * **`gen_bgdn.py <dir del módulo> [salida.bgdn]`** - genera el manifiesto desde las tablas `FUNC` del módulo: plantilla directa si el envoltorio es un único `return f(params[0], ...)`,
   `@pending` el resto; conserva las líneas escritas a mano.
-* **`gen_wrappers.py <dir del módulo> <dir de build>`** - copia los envoltorios tal cual a `<módulo>.wrap.bgdn` y marca `@wrap` los que compilan sin el módulo. **Escribe en `bgdmodules/`**.
-* **`typed_wraps.py <módulo> [--apply] [--verbose]`** - convierte los `@wrap` (ABI `INSTANCE *my, int64_t *params`) en funciones con firma C real. Sin `--apply` solo informa.
-* **`thin_wraps.py <módulo> [--apply]`** - convierte los `@wrap` que son una capa fina sobre el core en plantillas directas.
-* **`unalign_bgdn.py fichero.bgdn [...] [--check]`** - pasa los accesos a memoria del programa a tipos sin alinear (`bgdn_i64`...). `--check` solo cuenta 
-* **`why.py <símbolo>`** - explica por qué un envoltorio no se pudo copiar (qué identificador no se resuelve).
+* Las firmas con cadenas, decimales o punteros se escriben a mano (ver `docs/manual/04-modules.md`).
+
 * **`modulo_usuario.sh`** y **`onerror_modulo.sh`** - prueban el módulo de `examples/24-user-module` y el error de un módulo con `ONERROR`.

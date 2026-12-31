@@ -73,7 +73,7 @@ static inline int64_t bgdn_write_in_map2(int64_t fpg, int64_t gr, int64_t font, 
 }
 @end
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_gfx_advance
 #define PDOUBLE( n )    ( *( double * ) &p##n )
 static inline int64_t bgdn_gfx_advance( INSTANCE * my, double p0 ) {

@@ -7,7 +7,7 @@
 static inline int bgdn_snd_ready(void) { return bgc_audio_is_initialized() || bgdn_sound_init() != -1; }
 @end
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_sound_init
 static inline int64_t bgdn_sound_init( void ) {
     int freq = (*(uint64_t *)( bgdn_glo + $glo(sound.freq) ));

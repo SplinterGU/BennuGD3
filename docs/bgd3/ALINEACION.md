@@ -6,8 +6,8 @@ desplazamiento impar. El interprete lo tolera en x86, pero desreferenciar `int64
 
 - **Tipos sin alinear** (`bgdcore/native.h`): `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` (`aligned(1)`; en x86 siguen siendo una instruccion).
   El core (`native.h`, `native_compat.h`: fijar cadenas, soltar/usar cadenas de las variables, `COPY_STRUCT`) ya los usa.
-- **Plantillas `.bgdn`**: `scripts/bgd3/native/unalign_bgdn.py fichero.bgdn` convierte las desreferencias de punteros del programa (`( int64_t * )( intptr_t )`,
-  `( int64_t * )( bgdn_glo ...`, parametros `slot`/`arr`/`args`/`out`/`reg`). `--check` solo cuenta los cambios.
+- **Plantillas `.bgdn`**: las desreferencias de punteros del programa (`( bgdn_i64 * )( intptr_t )`, `( bgdn_i64 * )( bgdn_glo ...`,
+  parametros `slot`/`arr`/`args`/`out`/`reg`) se escriben con los tipos sin alinear.
 - **Backend C** (`bgdapps/bgdc/c_backend.c`): emite esos tipos en los accesos a variables. El C generado se compila además con `-fwrapv`
   (los enteros de BGD dan la vuelta; el desbordamiento con signo de C sería indefinido).
 - **Comprobacion**: `scripts/bgd3/native/ubsan.sh <dir> [prg...]` compila el C con `-fsanitize=alignment,undefined -fwrapv` y compara con `bgd3i`; test dedicado `tests/x02_align.prg`

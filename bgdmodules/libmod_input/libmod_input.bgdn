@@ -2,7 +2,7 @@
 # Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
 @include <bgdcore/bgdcore.h>
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_input_joy_set_specific2
 static inline int64_t bgdn_input_joy_set_specific2( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
     int64_t arg2;

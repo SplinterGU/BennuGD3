@@ -3,7 +3,7 @@
 @include <bgdcore/bgdcore.h>
 @include <bgdcore/ads.h>
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_ads_initialize
 static inline int64_t bgdn_ads_initialize( void ) { return bgc_ads_initialize(  ); }
 @end

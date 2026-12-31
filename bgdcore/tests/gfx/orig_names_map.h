@@ -1,4 +1,4 @@
-/* GENERADO por scripts/bgd3/port_gfx.py - no editar. Mapea los nombres de libbggfx (BGD2) a los de bgdcore. */
+/* Maps the names of libbggfx (BGD2) to those of bgdcore. Maintained by hand. */
 #ifndef ORIG_NAMES_MAP_H
 #define ORIG_NAMES_MAP_H
 

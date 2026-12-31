@@ -14,7 +14,7 @@
 static inline char * bgdn_net_remote_addr(void *n) { char ip[128]; return bgc_nstr_dup( bgc_net_remote_addr( ( bgc_net * ) n, ip, sizeof ip ) == 0 ? ip : "" ); }
 @end
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_net_send
 #define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
 static inline int64_t bgdn_net_send( int64_t p0, int64_t p1, int64_t p2 ) {

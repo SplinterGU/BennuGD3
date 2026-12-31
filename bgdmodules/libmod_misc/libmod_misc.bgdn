@@ -248,7 +248,7 @@ static inline int64_t bgdn_say(const char *s) {
 @end
 
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_misc_file_save
 static inline int64_t bgdn_misc_file_save( const char * p0, int64_t p1, int64_t p2, int64_t p3 ) {
     file * fp;

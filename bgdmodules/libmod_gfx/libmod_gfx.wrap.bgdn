@@ -1,4 +1,4 @@
-# libmod_gfx.wrap.bgdn - envoltorios de libmod_gfx copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+# libmod_gfx.wrap.bgdn - envoltorios de libmod_gfx copiados tal cual (maintained by hand)
 @include <bgdcore/native_compat.h>
 @include <bgdcore/gfx/drawobj.h>
 @include <bgdcore/gfx/glyph.h>

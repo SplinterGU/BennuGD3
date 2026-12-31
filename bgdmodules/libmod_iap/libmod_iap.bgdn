@@ -3,7 +3,7 @@
 @include <bgdcore/bgdcore.h>
 @include <bgdcore/iap.h>
 
-# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+# --- funciones con firma C ---
 @helper bgdn_iap_initialize
 static inline int64_t bgdn_iap_initialize( void ) { return bgc_iap_initialize(  ); }
 @end

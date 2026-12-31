@@ -160,7 +160,7 @@ static inline void bgdn_string_dump( int ( *pr )( const char *, ... ) ) { (void)
 
 /* en el C generado `my` ya es el bgc_instance */
 #define BGD_INSTANCE( x ) ( x )
-/* en BGD string_concat modifica la cadena en sitio (el REWRITE de gen_wrappers lo convierte en `x = string_concat( x, ... )`): si la vieja
+/* en BGD string_concat modifica la cadena en sitio (aqui es `x = string_concat( x, ... )`): si la vieja
    no la usa nadie (contador 0, recien creada) se libera, para no perder una por cada trozo anadido */
 static inline int64_t string_concat( int64_t a, const char * b ) {
     char * n = bgdn_strcat( string_get( a ), b );
