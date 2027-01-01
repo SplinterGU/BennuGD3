@@ -11,6 +11,9 @@
     { void g3d_native_fini( void ); g3d_native_fini(); }
 @end
 
+@helper g3dn_animator_aim
+int64_t g3dn_animator_aim( int64_t p0, int64_t p1, int64_t p2, float p3, float p4, float p5, float p6 );
+@end
 @helper g3dn_animator_blend
 int64_t g3dn_animator_blend( int64_t p0, int64_t p1, int64_t p2, float p3 );
 @end
@@ -85,18 +88,6 @@ int64_t g3dn_bsp_entity_find( const char * p0, int64_t p1 );
 @end
 @helper bgdn_w_g3d_bsp_entity_value_bgd
 int64_t bgdn_w_g3d_bsp_entity_value_bgd( bgc_instance * me, int64_t * p );
-@end
-@helper g3dn_bsp_entity_x
-float g3dn_bsp_entity_x( int64_t p0 );
-@end
-@helper g3dn_bsp_entity_y
-float g3dn_bsp_entity_y( int64_t p0 );
-@end
-@helper g3dn_bsp_entity_yaw
-float g3dn_bsp_entity_yaw( int64_t p0 );
-@end
-@helper g3dn_bsp_entity_z
-float g3dn_bsp_entity_z( int64_t p0 );
 @end
 @helper g3dn_bsp_feet
 float g3dn_bsp_feet( void );
@@ -515,6 +506,9 @@ int64_t g3dn_instances_set_distance( int64_t p0, float p1 );
 @helper g3dn_instances_set_lod
 int64_t g3dn_instances_set_lod( int64_t p0, float p1 );
 @end
+@helper g3dn_instances_set_shadow
+int64_t g3dn_instances_set_shadow( int64_t p0, float p1 );
+@end
 @helper g3dn_instances_set_wind
 int64_t g3dn_instances_set_wind( int64_t p0, float p1 );
 @end
@@ -623,6 +617,9 @@ int64_t g3dn_material_set_map( int64_t p0, int64_t p1, int64_t p2 );
 @helper g3dn_material_set_metallic
 int64_t g3dn_material_set_metallic( int64_t p0, float p1 );
 @end
+@helper g3dn_material_set_notile
+int64_t g3dn_material_set_notile( int64_t p0, float p1 );
+@end
 @helper g3dn_material_set_outline
 int64_t g3dn_material_set_outline( int64_t p0, int64_t p1 );
 @end
@@ -634,6 +631,9 @@ int64_t g3dn_material_set_roughness( int64_t p0, float p1 );
 @end
 @helper g3dn_material_set_texture
 int64_t g3dn_material_set_texture( int64_t p0, int64_t p1, int64_t p2 );
+@end
+@helper g3dn_material_set_world_uv
+int64_t g3dn_material_set_world_uv( int64_t p0, float p1 );
 @end
 @helper g3dn_mirror_clear
 int64_t g3dn_mirror_clear( void );
@@ -725,11 +725,17 @@ int64_t g3dn_model_set_gpu_skin( int64_t p0, int64_t p1 );
 @helper g3dn_model_set_material_map
 int64_t g3dn_model_set_material_map( int64_t p0, const char * p1, int64_t p2, int64_t p3 );
 @end
+@helper g3dn_model_set_material_notile
+int64_t g3dn_model_set_material_notile( int64_t p0, const char * p1, float p2 );
+@end
 @helper g3dn_model_set_material_parallax
 int64_t g3dn_model_set_material_parallax( int64_t p0, const char * p1, float p2 );
 @end
 @helper g3dn_model_set_material_splat
 int64_t g3dn_model_set_material_splat( int64_t p0, const char * p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, float p7 );
+@end
+@helper g3dn_model_set_material_world_uv
+int64_t g3dn_model_set_material_world_uv( int64_t p0, const char * p1, float p2 );
 @end
 @helper g3dn_model_size
 float g3dn_model_size( int64_t p0 );
@@ -1385,6 +1391,9 @@ int64_t g3dn_set_check( int64_t p0 );
 @helper g3dn_set_clear_color
 int64_t g3dn_set_clear_color( float p0, float p1, float p2, float p3 );
 @end
+@helper g3dn_set_contact_shadows
+int64_t g3dn_set_contact_shadows( int64_t p0, float p1 );
+@end
 @helper g3dn_set_culling
 int64_t g3dn_set_culling( int64_t p0 );
 @end
@@ -1433,11 +1442,17 @@ int64_t g3dn_set_heat_haze( int64_t p0 );
 @helper g3dn_set_ibl
 int64_t g3dn_set_ibl( int64_t p0, float p1 );
 @end
+@helper g3dn_set_impostor_screen
+int64_t g3dn_set_impostor_screen( float p0 );
+@end
 @helper g3dn_set_lens
 int64_t g3dn_set_lens( float p0, float p1, float p2 );
 @end
 @helper g3dn_set_lod
 int64_t g3dn_set_lod( float p0 );
+@end
+@helper g3dn_set_lod_screen
+int64_t g3dn_set_lod_screen( float p0 );
 @end
 @helper g3dn_set_log_level
 int64_t g3dn_set_log_level( int64_t p0 );
@@ -1457,6 +1472,9 @@ int64_t g3dn_set_output( int64_t p0, int64_t p1, int64_t p2 );
 @helper g3dn_set_raytracing
 int64_t g3dn_set_raytracing( int64_t p0 );
 @end
+@helper g3dn_set_shadow_lod
+int64_t g3dn_set_shadow_lod( float p0 );
+@end
 @helper g3dn_set_shadow_resolution
 int64_t g3dn_set_shadow_resolution( int64_t p0 );
 @end
@@ -1474,6 +1492,9 @@ int64_t g3dn_set_spawn_parent( int64_t p0 );
 @end
 @helper g3dn_set_ssao
 int64_t g3dn_set_ssao( int64_t p0, float p1, float p2 );
+@end
+@helper g3dn_set_ssr
+int64_t g3dn_set_ssr( int64_t p0, float p1, float p2 );
 @end
 @helper g3dn_set_strict
 int64_t g3dn_set_strict( int64_t p0 );
@@ -1504,6 +1525,9 @@ int64_t g3dn_set_volumetric_fog_light( float p0, float p1, float p2 );
 @end
 @helper g3dn_set_wireframe_mode
 int64_t g3dn_set_wireframe_mode( int64_t p0 );
+@end
+@helper g3dn_sky_set_cloud_type
+int64_t g3dn_sky_set_cloud_type( float p0, float p1 );
 @end
 @helper g3dn_sky_set_clouds
 int64_t g3dn_sky_set_clouds( float p0, float p1 );
@@ -1748,6 +1772,9 @@ int64_t g3dn_water_set_splash( float p0, float p1 );
 @helper g3dn_water_set_ssr
 int64_t g3dn_water_set_ssr( int64_t p0, float p1 );
 @end
+@helper g3dn_water_set_styles
+int64_t g3dn_water_set_styles( int64_t p0, int64_t p1, int64_t p2 );
+@end
 @helper g3dn_water_set_surf
 int64_t g3dn_water_set_surf( float p0, float p1, float p2, float p3 );
 @end
@@ -1768,6 +1795,33 @@ int64_t g3dn_water_set_waves( float p0, float p1, float p2 );
 @end
 @helper g3dn_water_splash
 int64_t g3dn_water_splash( float p0, float p1, float p2, float p3 );
+@end
+@helper g3dn_water_style_color
+int64_t g3dn_water_style_color( int64_t p0, float p1, float p2, float p3, float p4, float p5, float p6, float p7 );
+@end
+@helper g3dn_water_style_foam
+int64_t g3dn_water_style_foam( int64_t p0, float p1 );
+@end
+@helper g3dn_water_style_free
+int64_t g3dn_water_style_free( int64_t p0 );
+@end
+@helper g3dn_water_style_new
+int64_t g3dn_water_style_new( void );
+@end
+@helper g3dn_water_style_ripples
+int64_t g3dn_water_style_ripples( int64_t p0, float p1, float p2 );
+@end
+@helper g3dn_water_style_texture
+int64_t g3dn_water_style_texture( int64_t p0, const char * p1, const char * p2 );
+@end
+@helper g3dn_water_style_zone_box
+int64_t g3dn_water_style_zone_box( int64_t p0, float p1, float p2, float p3, float p4, float p5 );
+@end
+@helper g3dn_water_style_zone_circle
+int64_t g3dn_water_style_zone_circle( int64_t p0, float p1, float p2, float p3, float p4 );
+@end
+@helper g3dn_water_style_zones_clear
+int64_t g3dn_water_style_zones_clear( void );
 @end
 @helper g3dn_water_surf_height
 float g3dn_water_surf_height( float p0, float p1 );
@@ -1862,15 +1916,6 @@ int64_t g3dn_wld_convert( const char * p0, const char * p1, float p2 );
 @helper bgdn_w_g3d_wld_dir_bgd
 int64_t bgdn_w_g3d_wld_dir_bgd( bgc_instance * me, int64_t * p );
 @end
-@helper g3dn_wld_flag_x
-float g3dn_wld_flag_x( int64_t p0 );
-@end
-@helper g3dn_wld_flag_y
-float g3dn_wld_flag_y( int64_t p0 );
-@end
-@helper g3dn_wld_flag_z
-float g3dn_wld_flag_z( int64_t p0 );
-@end
 @helper g3dn_wld_floor_at
 float g3dn_wld_floor_at( float p0, float p1, float p2 );
 @end
@@ -1946,15 +1991,6 @@ int64_t g3dn_wld_object_tag( int64_t p0 );
 @helper bgdn_w_g3d_wld_object_text_bgd
 int64_t bgdn_w_g3d_wld_object_text_bgd( bgc_instance * me, int64_t * p );
 @end
-@helper g3dn_wld_object_x
-float g3dn_wld_object_x( int64_t p0 );
-@end
-@helper g3dn_wld_object_y
-float g3dn_wld_object_y( int64_t p0 );
-@end
-@helper g3dn_wld_object_z
-float g3dn_wld_object_z( int64_t p0 );
-@end
 @helper g3dn_wld_objects
 int64_t g3dn_wld_objects( int64_t p0 );
 @end
@@ -2027,6 +2063,18 @@ int64_t g3dn_zone_init( int64_t p0, float p1 );
 @helper g3dn_zone_load
 int64_t g3dn_zone_load( const char * p0 );
 @end
+@helper g3dn_bsp_entity_x
+float g3dn_bsp_entity_x( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_bsp_entity_y
+float g3dn_bsp_entity_y( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_bsp_entity_yaw
+float g3dn_bsp_entity_yaw( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_bsp_entity_z
+float g3dn_bsp_entity_z( bgc_instance * my, int64_t p0 );
+@end
 @helper g3dn_cloud_hole
 int64_t g3dn_cloud_hole( bgc_instance * my, int64_t p0, float p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8 );
 @end
@@ -2053,6 +2101,24 @@ int64_t g3dn_rigidbody_create_convex_model( bgc_instance * my, float p0, float p
 @end
 @helper g3dn_wall_ray
 float g3dn_wall_ray( bgc_instance * my, float p0, float p1, float p2, float p3, float p4, float p5, float p6 );
+@end
+@helper g3dn_wld_flag_x
+float g3dn_wld_flag_x( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_wld_flag_y
+float g3dn_wld_flag_y( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_wld_flag_z
+float g3dn_wld_flag_z( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_wld_object_x
+float g3dn_wld_object_x( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_wld_object_y
+float g3dn_wld_object_y( bgc_instance * my, int64_t p0 );
+@end
+@helper g3dn_wld_object_z
+float g3dn_wld_object_z( bgc_instance * my, int64_t p0 );
 @end
 @helper g3dn_xray_update
 int64_t g3dn_xray_update( bgc_instance * my, float p0, float p1, float p2, float p3, float p4, float p5, float p6, float p7, float p8 );
@@ -2121,10 +2187,10 @@ G3D_BSP_MAP_NAME                   SI           : @wrap g3d_bsp_map_name_bgd
 G3D_BSP_ENTITY_COUNT               -            : g3dn_bsp_entity_count(  )
 G3D_BSP_ENTITY_FIND                SI           : g3dn_bsp_entity_find( $s0, $1 )
 G3D_BSP_ENTITY_VALUE               IS           : @wrap g3d_bsp_entity_value_bgd
-G3D_BSP_ENTITY_X                   I            : g3dn_bsp_entity_x( $0 )
-G3D_BSP_ENTITY_Y                   I            : g3dn_bsp_entity_y( $0 )
-G3D_BSP_ENTITY_Z                   I            : g3dn_bsp_entity_z( $0 )
-G3D_BSP_ENTITY_YAW                 I            : g3dn_bsp_entity_yaw( $0 )
+G3D_BSP_ENTITY_X                   I            : g3dn_bsp_entity_x( me, $0 )
+G3D_BSP_ENTITY_Y                   I            : g3dn_bsp_entity_y( me, $0 )
+G3D_BSP_ENTITY_Z                   I            : g3dn_bsp_entity_z( me, $0 )
+G3D_BSP_ENTITY_YAW                 I            : g3dn_bsp_entity_yaw( me, $0 )
 G3D_BSP_LIGHTS                     F            : g3dn_bsp_lights( $0 )
 G3D_BSP_MOVERS                     I            : g3dn_bsp_movers( $0 )
 G3D_BSP_MOVERS_CLEAR               -            : g3dn_bsp_movers_clear(  )
@@ -2138,9 +2204,9 @@ G3D_BSP_NEXT_MAP                   -            : @wrap g3d_bsp_next_map_bgd
 G3D_BSP_ARRIVE                     I            : g3dn_bsp_arrive( $0 )
 G3D_BSP_RIDE_TURN                  I            : g3dn_bsp_ride_turn( $0 )
 G3D_BSP_LIGHTMAPS                  F            : g3dn_bsp_lightmaps( $0 )
-G3D_WLD_FLAG_X                     I            : g3dn_wld_flag_x( $0 )
-G3D_WLD_FLAG_Y                     I            : g3dn_wld_flag_y( $0 )
-G3D_WLD_FLAG_Z                     I            : g3dn_wld_flag_z( $0 )
+G3D_WLD_FLAG_X                     I            : g3dn_wld_flag_x( me, $0 )
+G3D_WLD_FLAG_Y                     I            : g3dn_wld_flag_y( me, $0 )
+G3D_WLD_FLAG_Z                     I            : g3dn_wld_flag_z( me, $0 )
 G3D_WLD_FLOOR                      FF           : g3dn_wld_floor( $0, $1 )
 G3D_WLD_CEIL                       FF           : g3dn_wld_ceil( $0, $1 )
 G3D_WLD_FLOOR_AT                   FFF          : g3dn_wld_floor_at( $0, $1, $2 )
@@ -2185,9 +2251,9 @@ G3D_WLD_SOUND_PAN                  I            : g3dn_wld_sound_pan( $0 )
 G3D_WLD_SOUND_ACTIVE               I            : g3dn_wld_sound_active( $0 )
 G3D_WLD_SOUND_NEXT                 -            : g3dn_wld_sound_next(  )
 G3D_WLD_SOUND_PLAY                 I            : g3dn_wld_sound_play( $0 )
-G3D_WLD_OBJECT_X                   I            : g3dn_wld_object_x( $0 )
-G3D_WLD_OBJECT_Y                   I            : g3dn_wld_object_y( $0 )
-G3D_WLD_OBJECT_Z                   I            : g3dn_wld_object_z( $0 )
+G3D_WLD_OBJECT_X                   I            : g3dn_wld_object_x( me, $0 )
+G3D_WLD_OBJECT_Y                   I            : g3dn_wld_object_y( me, $0 )
+G3D_WLD_OBJECT_Z                   I            : g3dn_wld_object_z( me, $0 )
 G3D_WLD_ZONE_AT                    FFF          : g3dn_wld_zone_at( $0, $1, $2 )
 G3D_LOAD_FBX                       S            : g3dn_model_load_fbx( $s0 )
 G3D_MODEL_MESH                     I            : g3dn_model_mesh( $0 )
@@ -2220,6 +2286,7 @@ G3D_ANIMATOR_ROOT_DZ               I            : g3dn_animator_root_dz( $0 )
 G3D_ANIMATOR_IK                    IIIFFFF      : g3dn_animator_ik( $0, $1, $2, $3, $4, $5, $6 )
 G3D_ANIMATOR_IK_POLE               IIFFF        : g3dn_animator_ik_pole( $0, $1, $2, $3, $4 )
 G3D_ANIMATOR_LOOK_AT               IIIFFFFF     : g3dn_animator_look_at( $0, $1, $2, $3, $4, $5, $6, $7 )
+G3D_ANIMATOR_AIM                   IIIFFFF      : g3dn_animator_aim( $0, $1, $2, $3, $4, $5, $6 )
 G3D_ANIMATOR_IK_OFF                II           : g3dn_animator_ik_off( $0, $1 )
 G3D_MODEL_ANIMATE_ALL              IFI          : g3dn_model_animate_all( $0, $1, $2 )
 G3D_MODEL_REST_POSE                I            : g3dn_model_rest_pose( $0 )
@@ -2289,6 +2356,7 @@ G3D_SET_FOG_SKY                    F            : g3dn_set_fog_sky( $0 )
 G3D_SKY_SET_GRADIENT               FFFFFF       : g3dn_sky_set_gradient( $0, $1, $2, $3, $4, $5 )
 G3D_SKY_SET_CLOUDS                 FF           : g3dn_sky_set_clouds( $0, $1 )
 G3D_SKY_SET_LOW_CLOUDS             FFFF         : g3dn_sky_set_low_clouds( $0, $1, $2, $3 )
+G3D_SKY_SET_CLOUD_TYPE             FF           : g3dn_sky_set_cloud_type( $0, $1 )
 G3D_CLOUD_HOLE                     IFFFFFFFF    : g3dn_cloud_hole( me, $0, $1, $2, $3, $4, $5, $6, $7, $8 )
 G3D_CHAR_CREATE                    FFFFF        : g3dn_char_create( $0, $1, $2, $3, $4 )
 G3D_CHAR_DESTROY                   I            : g3dn_char_destroy( $0 )
@@ -2427,6 +2495,8 @@ G3D_SET_EXPOSURE                   F            : g3dn_set_exposure( $0 )
 G3D_SET_BLOOM                      IFF          : g3dn_set_bloom( $0, $1, $2 )
 G3D_SET_TONEMAP                    I            : g3dn_set_tonemap( $0 )
 G3D_SET_SSAO                       IFF          : g3dn_set_ssao( $0, $1, $2 )
+G3D_SET_CONTACT_SHADOWS            IF           : g3dn_set_contact_shadows( $0, $1 )
+G3D_SET_SSR                        IFF          : g3dn_set_ssr( $0, $1, $2 )
 G3D_WATER_SET_SSR                  IF           : g3dn_water_set_ssr( $0, $1 )
 G3D_SET_UNDERWATER                 IFFFF        : g3dn_set_underwater( $0, $1, $2, $3, $4 )
 G3D_WATER_SET_OCEAN                FFF          : g3dn_water_set_ocean( $0, $1, $2 )
@@ -2448,6 +2518,16 @@ G3D_CULLED                         -            : g3dn_culled(  )
 G3D_WATERSIM_SET_EVAPORATION       F            : g3dn_watersim_set_evaporation( $0 )
 G3D_WATER_SET_CAUSTICS             F            : g3dn_water_set_caustics( $0 )
 G3D_WATER_SET_INLAND               F            : g3dn_water_set_inland( $0 )
+G3D_WATER_STYLE_CREATE             -            : g3dn_water_style_new(  )
+G3D_WATER_STYLE_DESTROY            I            : g3dn_water_style_free( $0 )
+G3D_WATER_STYLE_SET_COLOR          IFFFFFFF     : g3dn_water_style_color( $0, $1, $2, $3, $4, $5, $6, $7 )
+G3D_WATER_STYLE_SET_FOAM           IF           : g3dn_water_style_foam( $0, $1 )
+G3D_WATER_STYLE_SET_RIPPLES        IFF          : g3dn_water_style_ripples( $0, $1, $2 )
+G3D_WATER_STYLE_SET_TEXTURE        ISS          : g3dn_water_style_texture( $0, $s1, $s2 )
+G3D_WATER_SET_STYLES               III          : g3dn_water_set_styles( $0, $1, $2 )
+G3D_WATER_STYLE_ZONE               IFFFF        : g3dn_water_style_zone_circle( $0, $1, $2, $3, $4 )
+G3D_WATER_STYLE_ZONE_RECT          IFFFFF       : g3dn_water_style_zone_box( $0, $1, $2, $3, $4, $5 )
+G3D_WATER_STYLE_CLEAR_ZONES        -            : g3dn_water_style_zones_clear(  )
 G3D_WATER_SET_UNDERWATER_LOOK      FF           : g3dn_water_set_underwater_look( $0, $1 )
 G3D_WATER_VOLUME_ADD               FFFFFFFFFFF  : g3dn_water_volume_add( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 )
 G3D_WATER_VOLUME_CLEAR             -            : g3dn_water_volume_clear(  )
@@ -2557,6 +2637,9 @@ G3D_MODEL_SUBMESH_LOD              III          : g3dn_model_submesh_lod( $0, $1
 G3D_INSTANCES_SET_WIND             IF           : g3dn_instances_set_wind( $0, $1 )
 G3D_INSTANCES_SET_ALPHA_CUT        II           : g3dn_instances_set_alpha_cut( $0, $1 )
 G3D_SET_LOD                        F            : g3dn_set_lod( $0 )
+G3D_SET_LOD_SCREEN                 F            : g3dn_set_lod_screen( $0 )
+G3D_SET_IMPOSTOR_SCREEN            F            : g3dn_set_impostor_screen( $0 )
+G3D_SET_SHADOW_LOD                 F            : g3dn_set_shadow_lod( $0 )
 G3D_SET_CULLING                    I            : g3dn_set_culling( $0 )
 G3D_SET_BACKFACE_CULL              I            : g3dn_set_backface_cull( $0 )
 G3D_WORLD_REBASE                   FFF          : g3dn_world_rebase( $0, $1, $2 )
@@ -2576,6 +2659,7 @@ G3D_WORLDGEN_TILE_FREE             I            : g3dn_worldgen_tile_free( $0 )
 G3D_WORLDGEN_SET_WATER_DEPTH       F            : g3dn_worldgen_set_water_depth( $0 )
 G3D_WORLDGEN_SET_BIOME_TEXTURES    IIIIF        : g3dn_worldgen_set_biome_textures( $0, $1, $2, $3, $4 )
 G3D_INSTANCES_SET_DISTANCE         IF           : g3dn_instances_set_distance( $0, $1 )
+G3D_INSTANCES_SET_SHADOW           IF           : g3dn_instances_set_shadow( $0, $1 )
 G3D_INSTANCES_SET_LOD              IF           : g3dn_instances_set_lod( $0, $1 )
 G3D_INSTANCES_CLEAR                I            : g3dn_instances_clear( $0 )
 G3D_INSTANCES_COUNT                I            : g3dn_instances_count( $0 )
@@ -2723,10 +2807,14 @@ G3D_ENTITY_SET_BLEND               II           : g3dn_entity_set_blend( $0, $1 
 G3D_MATERIAL_SET_TEXTURE           III          : g3dn_material_set_texture( $0, $1, $2 )
 G3D_MATERIAL_SET_MAP               III          : g3dn_material_set_map( $0, $1, $2 )
 G3D_MATERIAL_SET_PARALLAX          IF           : g3dn_material_set_parallax( $0, $1 )
+G3D_MATERIAL_SET_WORLD_UV          IF           : g3dn_material_set_world_uv( $0, $1 )
+G3D_MATERIAL_SET_NOTILE            IF           : g3dn_material_set_notile( $0, $1 )
 G3D_MATERIAL_SET_OUTLINE           II           : g3dn_material_set_outline( $0, $1 )
 G3D_MODEL_SUBMESH_MAP              III          : g3dn_model_submesh_map( $0, $1, $2 )
 G3D_MODEL_SET_MATERIAL_MAP         ISII         : g3dn_model_set_material_map( $0, $s1, $2, $3 )
 G3D_MODEL_SET_MATERIAL_PARALLAX    ISF          : g3dn_model_set_material_parallax( $0, $s1, $2 )
+G3D_MODEL_SET_MATERIAL_WORLD_UV    ISF          : g3dn_model_set_material_world_uv( $0, $s1, $2 )
+G3D_MODEL_SET_MATERIAL_NOTILE      ISF          : g3dn_model_set_material_notile( $0, $s1, $2 )
 G3D_MODEL_SET_MATERIAL_SPLAT       ISIIIIIF     : g3dn_model_set_material_splat( $0, $s1, $2, $3, $4, $5, $6, $7 )
 G3D_MODEL_SUBMESH_MATERIAL         II           : @wrap g3d_model_submesh_material_bgd
 G3D_SET_AUTO_RELIEF                F            : g3dn_set_auto_relief( $0 )
